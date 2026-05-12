@@ -1,202 +1,310 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { 
-  Server, Database, Monitor, Settings, Cpu, HardDrive, Wifi, 
-  Activity, RefreshCw, Loader2, AlertCircle, CheckCircle, AlertTriangle
+import { Button } from '@/components/ui/button'
+import {
+  Activity, AlertTriangle, CheckCircle, RefreshCw,
+  Loader2, Zap, Clock, Server, TrendingUp
 } from 'lucide-react'
-import { useSystemHealth } from '@/hooks/useApi'
+import { getHealth, getHealthErrors, getHealthQueues, getHealthTenants } from '@/lib/api/super-admin-api'
+import type { HealthOverview, HealthError } from '@/lib/api/super-admin.types'
+
+type QueueData = Record<string, { waiting: number; active: number; failed: number }>
+type TenantHealth = { tenant_id: string; tenant_name: string; error_rate: number; p95_latency_ms: number; status: string }
+
+function statusColor(status: string): string {
+  switch (status) {
+    case 'healthy': return 'text-green-600'
+    case 'degraded': return 'text-amber-600'
+    case 'critical': return 'text-red-600'
+    default: return 'text-gray-600'
+  }
+}
+
+function statusBg(status: string): string {
+  switch (status) {
+    case 'healthy': return 'bg-green-100 dark:bg-green-900/20'
+    case 'degraded': return 'bg-amber-100 dark:bg-amber-900/20'
+    case 'critical': return 'bg-red-100 dark:bg-red-900/20'
+    default: return 'bg-gray-100 dark:bg-gray-700'
+  }
+}
+
+function statusBadge(status: string): 'default' | 'secondary' | 'destructive' {
+  switch (status) {
+    case 'healthy': return 'default'
+    case 'degraded': return 'secondary'
+    case 'critical': return 'destructive'
+    default: return 'secondary'
+  }
+}
 
 export default function SystemTab() {
-  const { data: systemHealth, loading: healthLoading, error: healthError, refetch: refetchHealth } = useSystemHealth()
+  const [health, setHealth] = useState<HealthOverview | null>(null)
+  const [errors, setErrors] = useState<HealthError[]>([])
+  const [queues, setQueues] = useState<QueueData>({})
+  const [tenants, setTenants] = useState<TenantHealth[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  if (healthLoading) {
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const [healthRes, errorsRes, queuesRes, tenantsRes] = await Promise.all([
+        getHealth(),
+        getHealthErrors({ per_page: 10 }),
+        getHealthQueues(),
+        getHealthTenants(),
+      ])
+      setHealth(healthRes)
+      setErrors(errorsRes.data)
+      setQueues(queuesRes.queues)
+      setTenants(tenantsRes.data)
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } }
+      setError(e?.error?.message ?? 'Failed to load system health data')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { fetchData() }, [fetchData])
+
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600 mx-auto mb-4" />
+          <Loader2 className="h-8 w-8 animate-spin text-blue-500 mx-auto mb-3" />
           <p className="text-gray-600 dark:text-gray-400">Loading system health...</p>
         </div>
       </div>
     )
   }
 
-  if (healthError) {
+  if (error) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-orange-500 mx-auto mb-4" />
+          <AlertTriangle className="h-12 w-12 text-orange-500 mx-auto mb-4" />
           <p className="text-gray-900 dark:text-white font-semibold mb-2">Failed to load system health</p>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">{healthError}</p>
-          <Button onClick={() => refetchHealth()}>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">{error}</p>
+          <Button onClick={fetchData} variant="outline">
             <RefreshCw className="h-4 w-4 mr-2" />
-            Retry
+            Try again
           </Button>
         </div>
       </div>
     )
   }
 
+  if (!health) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <Server className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <p className="text-gray-600 dark:text-gray-400">No system health data available</p>
+        </div>
+      </div>
+    )
+  }
+
+  const cards = [
+    {
+      label: 'Platform Status',
+      value: health.status.charAt(0).toUpperCase() + health.status.slice(1),
+      sub: `${health.active_tenants_24h} active tenants (24h)`,
+      icon: Activity,
+      color: statusColor(health.status),
+      bg: statusBg(health.status),
+    },
+    {
+      label: 'Error Rate (1h)',
+      value: `${health.error_rate_1h.toFixed(2)}%`,
+      sub: `24h avg: ${health.error_rate_24h.toFixed(2)}%`,
+      icon: AlertTriangle,
+      color: health.error_rate_1h < 1 ? 'text-green-600' : health.error_rate_1h < 5 ? 'text-amber-600' : 'text-red-600',
+      bg: health.error_rate_1h < 1 ? 'bg-green-100 dark:bg-green-900/20' : health.error_rate_1h < 5 ? 'bg-amber-100 dark:bg-amber-900/20' : 'bg-red-100 dark:bg-red-900/20',
+    },
+    {
+      label: 'P95 Latency',
+      value: `${health.p95_latency_ms}ms`,
+      sub: `Avg: ${health.avg_latency_ms}ms`,
+      icon: Clock,
+      color: health.p95_latency_ms < 500 ? 'text-green-600' : health.p95_latency_ms < 2000 ? 'text-amber-600' : 'text-red-600',
+      bg: health.p95_latency_ms < 500 ? 'bg-green-100 dark:bg-green-900/20' : health.p95_latency_ms < 2000 ? 'bg-amber-100 dark:bg-amber-900/20' : 'bg-red-100 dark:bg-red-900/20',
+    },
+    {
+      label: 'Total Requests (24h)',
+      value: health.total_requests_24h.toLocaleString(),
+      sub: `Across ${health.active_tenants_24h} tenants`,
+      icon: Zap,
+      color: 'text-blue-600',
+      bg: 'bg-blue-100 dark:bg-blue-900/20',
+    },
+  ]
+
+  const queueEntries = Object.entries(queues)
+  const totalQueueFailed = queueEntries.reduce((sum, [, q]) => sum + q.failed, 0)
+
   return (
     <div className="space-y-6">
+
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">System Management & Monitoring</h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            Real-time system health and performance metrics
-          </p>
-        </div>
-        <Button variant="outline" onClick={() => refetchHealth()}>
-          <RefreshCw className="h-4 w-4 mr-2" />
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">System Health</h2>
+        <Button onClick={fetchData} variant="outline" size="sm" disabled={loading}>
+          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
           Refresh
         </Button>
       </div>
 
-      {/* System Health Metrics */}
-      {!systemHealth ? (
-        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-          <CardContent className="p-12">
-            <div className="text-center">
-              <Server className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                No System Health Data Available
-              </h3>
-              <p className="text-gray-600 dark:text-gray-400">
-                System health data will appear here once available from the backend.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400 flex items-center">
-                <Cpu className="h-4 w-4 mr-2" />
-                CPU Usage
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {systemHealth.cpuUsage !== undefined ? `${systemHealth.cpuUsage.toFixed(1)}%` : 'N/A'}
-              </div>
-              <Badge 
-                variant={systemHealth.cpuUsage && systemHealth.cpuUsage > 80 ? 'destructive' : systemHealth.cpuUsage && systemHealth.cpuUsage > 60 ? 'secondary' : 'default'}
-                className="mt-2"
-              >
-                {systemHealth.cpuUsage && systemHealth.cpuUsage > 80 ? 'High' : systemHealth.cpuUsage && systemHealth.cpuUsage > 60 ? 'Moderate' : 'Normal'}
-              </Badge>
-            </CardContent>
-          </Card>
+      {/* Summary cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {cards.map((c, i) => {
+          const Icon = c.icon
+          return (
+            <Card key={i} className="bg-white/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">{c.label}</CardTitle>
+                <div className={`${c.bg} p-2 rounded-lg`}>
+                  <Icon className={`h-4 w-4 ${c.color}`} />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className={`text-2xl font-bold mb-1 ${c.color}`}>{c.value}</div>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{c.sub}</p>
+              </CardContent>
+            </Card>
+          )
+        })}
+      </div>
 
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400 flex items-center">
-                <HardDrive className="h-4 w-4 mr-2" />
-                Memory Usage
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {systemHealth.memoryUsage !== undefined ? `${systemHealth.memoryUsage.toFixed(1)}%` : 'N/A'}
-              </div>
-              <Badge 
-                variant={systemHealth.memoryUsage && systemHealth.memoryUsage > 80 ? 'destructive' : systemHealth.memoryUsage && systemHealth.memoryUsage > 60 ? 'secondary' : 'default'}
-                className="mt-2"
-              >
-                {systemHealth.memoryUsage && systemHealth.memoryUsage > 80 ? 'High' : systemHealth.memoryUsage && systemHealth.memoryUsage > 60 ? 'Moderate' : 'Normal'}
-              </Badge>
-            </CardContent>
-          </Card>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400 flex items-center">
-                <Database className="h-4 w-4 mr-2" />
-                Disk Usage
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {systemHealth.diskUsage !== undefined ? `${systemHealth.diskUsage.toFixed(1)}%` : 'N/A'}
-              </div>
-              <Badge 
-                variant={systemHealth.diskUsage && systemHealth.diskUsage > 80 ? 'destructive' : systemHealth.diskUsage && systemHealth.diskUsage > 60 ? 'secondary' : 'default'}
-                className="mt-2"
-              >
-                {systemHealth.diskUsage && systemHealth.diskUsage > 80 ? 'High' : systemHealth.diskUsage && systemHealth.diskUsage > 60 ? 'Moderate' : 'Normal'}
-              </Badge>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400 flex items-center">
-                <Activity className="h-4 w-4 mr-2" />
-                System Status
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center space-x-2">
-                {systemHealth.status === 'healthy' ? (
-                  <>
-                    <CheckCircle className="h-6 w-6 text-green-500" />
-                    <span className="text-lg font-bold text-green-600">Healthy</span>
-                  </>
-                ) : (
-                  <>
-                    <AlertTriangle className="h-6 w-6 text-red-500" />
-                    <span className="text-lg font-bold text-red-600">Unhealthy</span>
-                  </>
-                )}
-              </div>
-              {systemHealth.uptime && (
-                <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
-                  Uptime: {systemHealth.uptime.toFixed(1)}%
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* System Information */}
-      {systemHealth && (
-        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
+        {/* Queue status */}
+        <Card className="bg-white/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
           <CardHeader>
-            <CardTitle>System Information</CardTitle>
-            <CardDescription>Detailed system metrics and status</CardDescription>
+            <CardTitle className="flex items-center justify-between">
+              <span className="flex items-center">
+                <Server className="h-5 w-5 mr-2 text-blue-500" />
+                Job Queues
+              </span>
+              <Badge variant={totalQueueFailed > 0 ? 'destructive' : 'default'}>
+                {totalQueueFailed} failed
+              </Badge>
+            </CardTitle>
+            <CardDescription>Background job queue depths and failure counts</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {systemHealth.version && (
-                <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Version</p>
-                  <p className="text-lg font-semibold text-gray-900 dark:text-white">{systemHealth.version}</p>
+            {queueEntries.length === 0 ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="text-center">
+                  <CheckCircle className="h-8 w-8 text-green-500 mx-auto mb-2" />
+                  <p className="text-sm text-gray-600 dark:text-gray-400">No queue data available</p>
                 </div>
-              )}
-              {systemHealth.environment && (
-                <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Environment</p>
-                  <p className="text-lg font-semibold text-gray-900 dark:text-white">{systemHealth.environment}</p>
-                </div>
-              )}
-              {systemHealth.timestamp && (
-                <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Last Updated</p>
-                  <p className="text-lg font-semibold text-gray-900 dark:text-white">
-                    {new Date(systemHealth.timestamp).toLocaleString()}
-                  </p>
-                </div>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {queueEntries.map(([name, q]) => (
+                  <div key={name} className="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-gray-900 dark:text-white capitalize">{name}</span>
+                      {q.failed > 0 && (
+                        <Badge variant="destructive" className="text-xs">{q.failed} failed</Badge>
+                      )}
+                    </div>
+                    <div className="flex gap-4 text-xs text-gray-500">
+                      <span>Waiting: <strong className="text-gray-900 dark:text-white">{q.waiting}</strong></span>
+                      <span>Active: <strong className="text-gray-900 dark:text-white">{q.active}</strong></span>
+                      <span>Failed: <strong className={q.failed > 0 ? 'text-red-600' : 'text-gray-900 dark:text-white'}>{q.failed}</strong></span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
-      )}
+
+        {/* Top failing tenants */}
+        <Card className="bg-white/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <TrendingUp className="h-5 w-5 mr-2 text-orange-500" />
+              Tenant Health
+            </CardTitle>
+            <CardDescription>Tenants with elevated error rates or latency</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {tenants.length === 0 ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="text-center">
+                  <CheckCircle className="h-8 w-8 text-green-500 mx-auto mb-2" />
+                  <p className="text-sm text-gray-600 dark:text-gray-400">All tenants healthy</p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {tenants.slice(0, 6).map((t) => (
+                  <div key={t.tenant_id} className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{t.tenant_name}</p>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Error rate: {t.error_rate.toFixed(2)}% · P95: {t.p95_latency_ms}ms
+                      </p>
+                    </div>
+                    <Badge variant={statusBadge(t.status)} className="ml-3 flex-shrink-0">
+                      {t.status}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+      </div>
+
+      {/* Top error routes */}
+      <Card className="bg-white/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <AlertTriangle className="h-5 w-5 mr-2 text-red-500" />
+            Top Error Routes
+          </CardTitle>
+          <CardDescription>API routes with the highest 5xx error counts</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {errors.length === 0 ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="text-center">
+                <CheckCircle className="h-8 w-8 text-green-500 mx-auto mb-2" />
+                <p className="text-sm text-gray-600 dark:text-gray-400">No 5xx errors in recent period</p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {errors.map((e, i) => (
+                <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <Badge variant="outline" className="text-xs font-mono">{e.method}</Badge>
+                      <span className="text-sm font-mono text-gray-900 dark:text-white truncate">{e.route}</span>
+                    </div>
+                    <p className="text-xs text-gray-500">{e.tenant_name}</p>
+                  </div>
+                  <span className="text-sm font-bold text-red-600 ml-3 flex-shrink-0">
+                    {e.count_5xx} errors
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
     </div>
   )
 }
