@@ -1,79 +1,106 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Settings, Globe, Palette, Zap, RefreshCw, Loader2, 
-  AlertCircle, CheckCircle, Save, AlertTriangle
+import {
+  Settings, RefreshCw, Loader2, AlertTriangle,
+  CheckCircle, Globe, Bell, Palette, Server
 } from 'lucide-react'
-import { useSettings } from '@/hooks/useApi'
-import { apiClient } from '@/lib/api'
+import { getPlatformSettings, updatePlatformSettings } from '@/lib/api/super-admin-api'
+import type { PlatformSettings } from '@/lib/api/super-admin.types'
 
-export default function SettingsTab() {
-  const { data: settingsData, loading: settingsLoading, error: settingsError, refetch: refetchSettings } = useSettings()
-  const [isSaving, setIsSaving] = useState(false)
-  const [saveError, setSaveError] = useState<string | null>(null)
-  const [saveSuccess, setSaveSuccess] = useState(false)
-  
-  // Local state for settings form
-  const [settings, setSettings] = useState<any>(settingsData || {})
-
-  // Update local state when API data loads
-  useEffect(() => {
-    if (settingsData) {
-      setSettings(settingsData)
-    }
-  }, [settingsData])
-
-  const handleSave = async () => {
-    setIsSaving(true)
-    setSaveError(null)
-    setSaveSuccess(false)
-
-    try {
-      await apiClient.updateSettings(settings)
-      setSaveSuccess(true)
-      await refetchSettings()
-      setTimeout(() => setSaveSuccess(false), 3000)
-    } catch (error: unknown) {
-      setSaveError(error instanceof Error ? error.message : 'Failed to save settings')
-    } finally {
-      setIsSaving(false)
+function deepMerge<T extends object>(base: T, partial: Partial<T>): T {
+  const result = { ...base }
+  for (const key of Object.keys(partial) as (keyof T)[]) {
+    const val = partial[key]
+    if (val && typeof val === 'object' && !Array.isArray(val)) {
+      result[key] = deepMerge(base[key] as object, val as object) as T[keyof T]
+    } else if (val !== undefined) {
+      result[key] = val as T[keyof T]
     }
   }
+  return result
+}
 
-  const handleSettingChange = (key: string, value: unknown) => {
-    setSettings((prev: Record<string, unknown>) => ({
+const DEFAULT_SETTINGS: PlatformSettings = {
+  general: { platformName: '', supportEmail: '', timezone: 'Asia/Kolkata' },
+  features: { maintenanceMode: false, allowRegistration: false, emailNotifications: true },
+  integrations: { smtpHost: '', smtpPort: 587 },
+  branding: { primaryColor: '#3b82f6', logoUrl: '' },
+}
+
+export default function SettingsTab() {
+  const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_SETTINGS)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [saveSuccess, setSaveSuccess] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+
+  const fetchSettings = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const data = await getPlatformSettings()
+      setSettings(data)
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } }
+      setError(e?.error?.message ?? 'Failed to load settings')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { fetchSettings() }, [fetchSettings])
+
+  const handleChange = (section: keyof PlatformSettings, key: string, value: string | boolean | number) => {
+    setSettings(prev => ({
       ...prev,
-      [key]: value
+      [section]: { ...prev[section], [key]: value },
     }))
   }
 
-  if (settingsLoading) {
+  const handleSave = async () => {
+    try {
+      setSaving(true)
+      setSaveError(null)
+      setSaveSuccess(false)
+      await updatePlatformSettings(settings)
+      setSaveSuccess(true)
+      setTimeout(() => setSaveSuccess(false), 3000)
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } }
+      setSaveError(e?.error?.message ?? 'Failed to save settings')
+      setTimeout(() => setSaveError(null), 4000)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600 mx-auto mb-4" />
+          <Loader2 className="h-8 w-8 animate-spin text-blue-500 mx-auto mb-3" />
           <p className="text-gray-600 dark:text-gray-400">Loading settings...</p>
         </div>
       </div>
     )
   }
 
-  if (settingsError) {
+  if (error) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-orange-500 mx-auto mb-4" />
+          <AlertTriangle className="h-12 w-12 text-orange-500 mx-auto mb-4" />
           <p className="text-gray-900 dark:text-white font-semibold mb-2">Failed to load settings</p>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">{settingsError}</p>
-          <Button onClick={() => refetchSettings()}>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">{error}</p>
+          <Button onClick={fetchSettings} variant="outline">
             <RefreshCw className="h-4 w-4 mr-2" />
-            Retry
+            Try again
           </Button>
         </div>
       </div>
@@ -82,223 +109,193 @@ export default function SettingsTab() {
 
   return (
     <div className="space-y-6">
+
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Platform Settings & Configuration</h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            Global platform settings, feature flags, and customization options
-          </p>
-        </div>
-        <Button onClick={handleSave} disabled={isSaving} className="bg-gradient-to-r from-blue-600 to-purple-600">
-          {isSaving ? (
-            <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Saving...
-            </>
-          ) : (
-            <>
-              <Save className="h-4 w-4 mr-2" />
-              Save Settings
-            </>
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Platform Settings</h2>
+        <div className="flex items-center gap-2">
+          {saveSuccess && (
+            <span className="flex items-center gap-1 text-sm text-green-600">
+              <CheckCircle className="h-4 w-4" />
+              Saved
+            </span>
           )}
-        </Button>
+          {saveError && (
+            <span className="flex items-center gap-1 text-sm text-red-600">
+              <AlertTriangle className="h-4 w-4" />
+              {saveError}
+            </span>
+          )}
+          <Button onClick={fetchSettings} variant="outline" size="sm" disabled={loading || saving}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+          <Button onClick={handleSave} disabled={saving}>
+            {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Settings className="h-4 w-4 mr-2" />}
+            {saving ? 'Saving...' : 'Save Settings'}
+          </Button>
+        </div>
       </div>
 
-      {/* Save Status */}
-      {saveSuccess && (
-        <Card className="bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
-          <CardContent className="p-4">
-            <div className="flex items-center">
-              <CheckCircle className="h-5 w-5 text-green-600 mr-2" />
-              <p className="text-sm text-green-800 dark:text-green-200">Settings saved successfully!</p>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        {/* General */}
+        <Card className="bg-white/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Globe className="h-5 w-5 mr-2 text-blue-500" />
+              General
+            </CardTitle>
+            <CardDescription>Platform identity and contact</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="platformName">Platform Name</Label>
+              <Input
+                id="platformName"
+                value={settings.general.platformName}
+                onChange={(e) => handleChange('general', 'platformName', e.target.value)}
+                placeholder="Etelios"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="supportEmail">Support Email</Label>
+              <Input
+                id="supportEmail"
+                type="email"
+                value={settings.general.supportEmail}
+                onChange={(e) => handleChange('general', 'supportEmail', e.target.value)}
+                placeholder="support@etelios.com"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="timezone">Timezone</Label>
+              <Input
+                id="timezone"
+                value={settings.general.timezone}
+                onChange={(e) => handleChange('general', 'timezone', e.target.value)}
+                placeholder="Asia/Kolkata"
+              />
             </div>
           </CardContent>
         </Card>
-      )}
 
-      {saveError && (
-        <Card className="bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800">
-          <CardContent className="p-4">
-            <div className="flex items-center">
-              <AlertTriangle className="h-5 w-5 text-red-600 mr-2" />
-              <p className="text-sm text-red-800 dark:text-red-200">{saveError}</p>
+        {/* Feature Flags */}
+        <Card className="bg-white/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Bell className="h-5 w-5 mr-2 text-purple-500" />
+              Feature Flags
+            </CardTitle>
+            <CardDescription>Toggle platform-wide features</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {([
+              { key: 'maintenanceMode', label: 'Maintenance Mode', description: 'Block all tenant logins' },
+              { key: 'allowRegistration', label: 'Allow Registration', description: 'New tenants can self-register' },
+              { key: 'emailNotifications', label: 'Email Notifications', description: 'Send system emails to tenants' },
+            ] as { key: keyof PlatformSettings['features']; label: string; description: string }[]).map(({ key, label, description }) => (
+              <div key={key} className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-gray-900 dark:text-white">{label}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{description}</p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
+                  <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    checked={settings.features[key]}
+                    onChange={(e) => handleChange('features', key, e.target.checked)}
+                  />
+                  <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+                </label>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        {/* SMTP */}
+        <Card className="bg-white/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Server className="h-5 w-5 mr-2 text-green-500" />
+              SMTP Configuration
+            </CardTitle>
+            <CardDescription>Outgoing email server settings</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="smtpHost">SMTP Host</Label>
+              <Input
+                id="smtpHost"
+                value={settings.integrations.smtpHost}
+                onChange={(e) => handleChange('integrations', 'smtpHost', e.target.value)}
+                placeholder="smtp.sendgrid.net"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="smtpPort">SMTP Port</Label>
+              <Input
+                id="smtpPort"
+                type="number"
+                value={settings.integrations.smtpPort}
+                onChange={(e) => handleChange('integrations', 'smtpPort', Number(e.target.value))}
+                placeholder="587"
+              />
             </div>
           </CardContent>
         </Card>
-      )}
 
-      {/* Settings Form */}
-      {!settingsData ? (
-        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-          <CardContent className="p-12">
-            <div className="text-center">
-              <Settings className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                No Settings Data Available
-              </h3>
-              <p className="text-gray-600 dark:text-gray-400">
-                Settings will appear here once available from the backend.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* General Settings */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Settings className="h-5 w-5 mr-2" />
-                General Settings
-              </CardTitle>
-              <CardDescription>Basic platform configuration</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="platformName">Platform Name</Label>
-                <Input
-                  id="platformName"
-                  value={settings.platformName || ''}
-                  onChange={(e) => handleSettingChange('platformName', e.target.value)}
-                  placeholder="Enter platform name"
-                />
-              </div>
-              <div>
-                <Label htmlFor="supportEmail">Support Email</Label>
-                <Input
-                  id="supportEmail"
-                  type="email"
-                  value={settings.supportEmail || ''}
-                  onChange={(e) => handleSettingChange('supportEmail', e.target.value)}
-                  placeholder="support@example.com"
-                />
-              </div>
-              <div>
-                <Label htmlFor="timezone">Default Timezone</Label>
-                <Input
-                  id="timezone"
-                  value={settings.timezone || 'UTC'}
-                  onChange={(e) => handleSettingChange('timezone', e.target.value)}
-                  placeholder="UTC"
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Feature Flags */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Zap className="h-5 w-5 mr-2" />
-                Feature Flags
-              </CardTitle>
-              <CardDescription>Enable or disable platform features</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>Maintenance Mode</Label>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Temporarily disable platform access</p>
-                </div>
+        {/* Branding */}
+        <Card className="bg-white/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Palette className="h-5 w-5 mr-2 text-pink-500" />
+              Branding
+            </CardTitle>
+            <CardDescription>Platform visual identity</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="primaryColor">Primary Color</Label>
+              <div className="flex items-center gap-3">
                 <input
-                  type="checkbox"
-                  checked={settings.maintenanceMode || false}
-                  onChange={(e) => handleSettingChange('maintenanceMode', e.target.checked)}
-                  className="rounded border-gray-300"
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>New User Registration</Label>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Allow new user signups</p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={settings.allowRegistration !== false}
-                  onChange={(e) => handleSettingChange('allowRegistration', e.target.checked)}
-                  className="rounded border-gray-300"
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>Email Notifications</Label>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Send email notifications</p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={settings.emailNotifications !== false}
-                  onChange={(e) => handleSettingChange('emailNotifications', e.target.checked)}
-                  className="rounded border-gray-300"
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Integrations */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Globe className="h-5 w-5 mr-2" />
-                Integrations
-              </CardTitle>
-              <CardDescription>Third-party service integrations</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="smtpHost">SMTP Host</Label>
-                <Input
-                  id="smtpHost"
-                  value={settings.smtpHost || ''}
-                  onChange={(e) => handleSettingChange('smtpHost', e.target.value)}
-                  placeholder="smtp.example.com"
-                />
-              </div>
-              <div>
-                <Label htmlFor="smtpPort">SMTP Port</Label>
-                <Input
-                  id="smtpPort"
-                  type="number"
-                  value={settings.smtpPort || 587}
-                  onChange={(e) => handleSettingChange('smtpPort', parseInt(e.target.value))}
-                  placeholder="587"
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Branding */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Palette className="h-5 w-5 mr-2" />
-                Branding & Themes
-              </CardTitle>
-              <CardDescription>Platform appearance and branding</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="primaryColor">Primary Color</Label>
-                <Input
-                  id="primaryColor"
                   type="color"
-                  value={settings.primaryColor || '#3B82F6'}
-                  onChange={(e) => handleSettingChange('primaryColor', e.target.value)}
+                  id="primaryColor"
+                  value={settings.branding.primaryColor}
+                  onChange={(e) => handleChange('branding', 'primaryColor', e.target.value)}
+                  className="h-9 w-14 rounded border border-gray-300 dark:border-gray-600 cursor-pointer"
                 />
-              </div>
-              <div>
-                <Label htmlFor="logoUrl">Logo URL</Label>
                 <Input
-                  id="logoUrl"
-                  value={settings.logoUrl || ''}
-                  onChange={(e) => handleSettingChange('logoUrl', e.target.value)}
-                  placeholder="https://example.com/logo.png"
+                  value={settings.branding.primaryColor}
+                  onChange={(e) => handleChange('branding', 'primaryColor', e.target.value)}
+                  placeholder="#3b82f6"
+                  className="flex-1 font-mono"
                 />
               </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="logoUrl">Logo URL</Label>
+              <Input
+                id="logoUrl"
+                value={settings.branding.logoUrl}
+                onChange={(e) => handleChange('branding', 'logoUrl', e.target.value)}
+                placeholder="https://cdn.etelios.com/logo.png"
+              />
+              {settings.branding.logoUrl && (
+                <img
+                  src={settings.branding.logoUrl}
+                  alt="Logo preview"
+                  className="mt-2 h-10 object-contain rounded border border-gray-200 dark:border-gray-700 p-1"
+                  onError={(e) => (e.currentTarget.style.display = 'none')}
+                />
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+      </div>
+
     </div>
   )
 }

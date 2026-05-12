@@ -2,7 +2,7 @@ import type {
   TenantListResponse, TenantDetail, TenantEvent, BillingOverview,
   BillingRecord, HealthOverview, HealthError, SecuritySession,
   AuditLogEntry, SecurityAlert, IntegrationListResponse, Integration,
-  OverviewResponse, Pagination, AnalyticsResponse
+  OverviewResponse, Pagination, AnalyticsResponse, PlatformSettings
 } from './super-admin.types'
 
 const BASE = '/api/super-admin'
@@ -123,3 +123,13 @@ export const updateIntegrationStatus = (id: string, status: Integration['status'
 // Analytics
 export const getAnalytics = (range: '7d' | '30d' | '90d' | '1y' = '30d') =>
   apiFetch<AnalyticsResponse>(`/analytics?range=${range}`)
+
+// Settings
+export const getPlatformSettings = () =>
+  apiFetch<PlatformSettings>('/settings')
+
+export const updatePlatformSettings = (settings: Partial<PlatformSettings>) =>
+  apiFetch<PlatformSettings>('/settings', {
+    method: 'PATCH',
+    body: JSON.stringify(settings),
+  })

@@ -216,3 +216,24 @@ export interface AnalyticsResponse {
     peak_requests_day: string
   }
 }
+
+export interface PlatformSettings {
+  general: {
+    platformName: string
+    supportEmail: string
+    timezone: string
+  }
+  features: {
+    maintenanceMode: boolean
+    allowRegistration: boolean
+    emailNotifications: boolean
+  }
+  integrations: {
+    smtpHost: string
+    smtpPort: number
+  }
+  branding: {
+    primaryColor: string
+    logoUrl: string
+  }
+}
