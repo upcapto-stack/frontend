@@ -177,3 +177,42 @@ export interface ApiError {
     field: string | null
   }
 }
+
+export interface AnalyticsDataPoint {
+  date: string
+  value: number
+}
+
+export interface TopTenant {
+  tenant_id: string
+  tenant_name: string
+  mrr: number
+  user_count: number
+  request_count_24h: number
+  status: string
+}
+
+export interface AnalyticsResponse {
+  range: string
+  revenue_trend: AnalyticsDataPoint[]
+  tenant_growth: Array<{
+    date: string
+    new_tenants: number
+    churned_tenants: number
+    total_active: number
+  }>
+  api_health_trend: Array<{
+    date: string
+    total_requests: number
+    error_rate: number
+    avg_latency_ms: number
+  }>
+  top_tenants_by_revenue: TopTenant[]
+  top_tenants_by_activity: TopTenant[]
+  summary: {
+    total_revenue_in_range: number
+    net_tenant_growth: number
+    avg_error_rate: number
+    peak_requests_day: string
+  }
+}
