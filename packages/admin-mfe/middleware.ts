@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getShellLoginUrl } from '@etelios/shared/lib/auth-redirect'
 
 /**
  * PRODUCTION-SAFE Middleware for Admin MFE
@@ -36,7 +37,6 @@ async function userMayAccessAdminMfe(user: Record<string, unknown> | null | unde
 
 function getShellLoginUrlSafe(request: NextRequest): string {
   try {
-    const { getShellLoginUrl } = require('@etelios/shared/lib/auth-redirect')
     return getShellLoginUrl(request.url)
   } catch (error) {
     console.error('❌ Error getting Shell login URL:', error)
@@ -209,6 +209,7 @@ export async function middleware(request: NextRequest) {
     '/platform',
     '/system',
     '/security',
+    '/billing',
     '/analytics',
     '/reports',
     '/settings',

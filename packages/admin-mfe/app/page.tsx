@@ -148,7 +148,8 @@ export default function AdminDashboard() {
               <span className="text-lg text-gray-600">👥</span>
             </div>
             <div>
-              <div className="text-2xl font-bold text-gray-900 mb-1">1,247</div>
+              {/* TODO: wire to real API */}
+              <div className="text-2xl font-bold text-gray-900 mb-1">—</div>
               <p className="text-xs text-gray-600">+12% from last month</p>
             </div>
           </div>
@@ -159,7 +160,8 @@ export default function AdminDashboard() {
               <span className="text-lg text-gray-600">🟢</span>
             </div>
             <div>
-              <div className="text-2xl font-bold text-gray-900 mb-1">89</div>
+              {/* TODO: wire to real API */}
+              <div className="text-2xl font-bold text-gray-900 mb-1">—</div>
               <p className="text-xs text-gray-600">Currently online</p>
             </div>
           </div>
@@ -170,7 +172,8 @@ export default function AdminDashboard() {
               <span className="text-lg text-gray-600">💚</span>
             </div>
             <div>
-              <div className="text-2xl font-bold text-gray-900 mb-1">99.9%</div>
+              {/* TODO: wire to real API */}
+              <div className="text-2xl font-bold text-gray-900 mb-1">—</div>
               <p className="text-xs text-gray-600">Uptime this month</p>
             </div>
           </div>
@@ -181,7 +184,8 @@ export default function AdminDashboard() {
               <span className="text-lg text-gray-600">💾</span>
             </div>
             <div>
-              <div className="text-2xl font-bold text-gray-900 mb-1">67%</div>
+              {/* TODO: wire to real API */}
+              <div className="text-2xl font-bold text-gray-900 mb-1">—</div>
               <p className="text-xs text-gray-600">2.1TB of 3.2TB</p>
             </div>
           </div>
@@ -203,29 +207,12 @@ export default function AdminDashboard() {
               <a href="/security" className="w-full px-4 py-2 border border-gray-300 bg-white rounded-md text-sm font-medium text-gray-700 flex items-center gap-2 transition-all duration-300 hover:bg-gray-50 hover:border-gray-400 no-underline">
                 🔒 Security
               </a>
-              <a href="/integrations" className="w-full px-4 py-2 border border-gray-300 bg-white rounded-md text-sm font-medium text-gray-700 flex items-center gap-2 transition-all duration-300 hover:bg-gray-50 hover:border-gray-400 no-underline">
+              <a href="/integration" className="w-full px-4 py-2 border border-gray-300 bg-white rounded-md text-sm font-medium text-gray-700 flex items-center gap-2 transition-all duration-300 hover:bg-gray-50 hover:border-gray-400 no-underline">
                 🔗 Integrations
               </a>
             </div>
           </div>
 
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg transition-all duration-300 hover:shadow-xl">
-            <div className="mb-4">
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Monitoring & Logs</h3>
-              <p className="text-sm text-gray-600">System monitoring and logs</p>
-            </div>
-            <div className="flex flex-col gap-3">
-              <a href="/monitoring" className="w-full px-4 py-2 border border-gray-300 bg-white rounded-md text-sm font-medium text-gray-700 flex items-center gap-2 transition-all duration-300 hover:bg-gray-50 hover:border-gray-400 no-underline">
-                📊 System Monitoring
-              </a>
-              <a href="/logs" className="w-full px-4 py-2 border border-gray-300 bg-white rounded-md text-sm font-medium text-gray-700 flex items-center gap-2 transition-all duration-300 hover:bg-gray-50 hover:border-gray-400 no-underline">
-                📋 System Logs
-              </a>
-              <a href="/alerts" className="w-full px-4 py-2 border border-gray-300 bg-white rounded-md text-sm font-medium text-gray-700 flex items-center gap-2 transition-all duration-300 hover:bg-gray-50 hover:border-gray-400 no-underline">
-                🚨 Alerts
-              </a>
-            </div>
-          </div>
         </div>
       </div>
     </div>

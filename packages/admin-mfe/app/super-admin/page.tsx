@@ -20,13 +20,13 @@ import {
 } from 'lucide-react'
 
 // Import API hooks
-import { 
-  usePlatformMetrics, 
-  useTenants, 
-  useSystemAlerts, 
+import {
+  usePlatformMetrics,
+  useSystemAlerts,
   useRecentActivities,
-  useSystemHealth
-} from '@/hooks/useApi'
+  useSystemHealth,
+} from '@/hooks/useAdminReads'
+import { useTenants } from '@/hooks/useTenants'
 
 // Import tab components
 import OverviewTab from './overview-tab'
@@ -113,8 +113,8 @@ export default function SuperAdminDashboard() {
   const { data: recentActivities, loading: activitiesLoading, refetch: refetchActivities } = useRecentActivities(10)
   const { data: systemHealth, loading: healthLoading, refetch: refetchHealth } = useSystemHealth()
 
-  // Extract tenants from API response
-  const tenants = tenantsData?.data || []
+  // Extract tenants from API response (API returns loosely typed payload)
+  const tenants = (tenantsData?.data ?? []) as Tenant[]
   const totalTenants = tenantsData?.total || 0
   
   // Overall loading state - don't block UI for individual API failures
@@ -223,7 +223,7 @@ export default function SuperAdminDashboard() {
 
   // Navigation handlers for other sections
   const handleManageUsers = () => {
-    router.push('/users')
+    router.push('/platform/companies')
   }
 
   const handleViewAnalytics = () => {

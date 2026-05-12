@@ -68,19 +68,19 @@ export default function TenantDashboardSidebar({ isOpen, onClose, isDarkMode = f
       items: [
         { 
           name: 'Dashboard', 
-          href: '/tenant/dashboard', 
+          href: '/tenant-admin/dashboard', 
           icon: Home,
           description: 'Tenant overview and statistics'
         },
         { 
           name: 'Analytics', 
-          href: '/tenant/analytics', 
+          href: '/tenant-admin/analytics', 
           icon: BarChart3,
           description: 'Tenant analytics and insights'
         },
         { 
           name: 'Usage', 
-          href: '/tenant/usage', 
+          href: '/tenant-admin/usage', 
           icon: Activity,
           description: 'Resource usage and metrics'
         }
@@ -92,31 +92,31 @@ export default function TenantDashboardSidebar({ isOpen, onClose, isDarkMode = f
       items: [
         { 
           name: 'Settings', 
-          href: '/tenant/settings', 
+          href: '/tenant-admin/settings', 
           icon: Settings,
           description: 'Tenant configuration'
         },
         { 
           name: 'Branch Management', 
-          href: '/tenant/branches', 
+          href: '/tenant-admin/branches', 
           icon: Building2,
           description: 'Manage stores, warehouses, and offices'
         },
         { 
           name: 'Branding', 
-          href: '/tenant/branding', 
+          href: '/tenant-admin/branding', 
           icon: Palette,
           description: 'Customize tenant branding'
         },
         { 
           name: 'Limits', 
-          href: '/tenant/limits', 
+          href: '/tenant-admin/limits', 
           icon: Scale,
           description: 'Resource limits and quotas'
         },
         { 
           name: 'Scaling', 
-          href: '/tenant/scaling', 
+          href: '/tenant-admin/scaling', 
           icon: TrendingUp,
           description: 'Scale tenant resources'
         }
@@ -128,19 +128,19 @@ export default function TenantDashboardSidebar({ isOpen, onClose, isDarkMode = f
       items: [
         { 
           name: 'Security', 
-          href: '/tenant/security', 
+          href: '/tenant-admin/security', 
           icon: Shield,
           description: 'Security settings and policies'
         },
         { 
           name: 'Compliance', 
-          href: '/tenant/compliance', 
+          href: '/tenant-admin/compliance', 
           icon: CheckCircle,
           description: 'Compliance and regulations'
         },
         { 
           name: 'Isolation', 
-          href: '/tenant/isolation', 
+          href: '/tenant-admin/isolation', 
           icon: Lock,
           description: 'Data isolation settings'
         }
@@ -152,19 +152,19 @@ export default function TenantDashboardSidebar({ isOpen, onClose, isDarkMode = f
       items: [
         { 
           name: 'Billing', 
-          href: '/tenant/billing', 
+          href: '/tenant-admin/billing', 
           icon: CreditCard,
           description: 'Billing and subscriptions'
         },
         { 
           name: 'Onboarding', 
-          href: '/tenant/onboarding', 
+          href: '/tenant-admin/onboarding', 
           icon: Users,
           description: 'Tenant onboarding process'
         },
         { 
           name: 'Migration', 
-          href: '/tenant/migration', 
+          href: '/tenant-admin/migration', 
           icon: Upload,
           description: 'Data migration tools'
         }
@@ -176,13 +176,13 @@ export default function TenantDashboardSidebar({ isOpen, onClose, isDarkMode = f
       items: [
         { 
           name: 'Backup', 
-          href: '/tenant/backup', 
+          href: '/tenant-admin/backup', 
           icon: Database,
           description: 'Backup configuration'
         },
         { 
           name: 'Restore', 
-          href: '/tenant/restore', 
+          href: '/tenant-admin/restore', 
           icon: Download,
           description: 'Restore from backup'
         }
@@ -392,7 +392,7 @@ export default function TenantDashboardSidebar({ isOpen, onClose, isDarkMode = f
               Quick Actions
             </h3>
             <div className="space-y-2">
-              <Link href="/tenant/onboarding">
+              <Link href="/tenant-admin/onboarding">
                 <Button
                   variant="outline"
                   size="sm"
@@ -403,7 +403,7 @@ export default function TenantDashboardSidebar({ isOpen, onClose, isDarkMode = f
                   New Tenant
                 </Button>
               </Link>
-              <Link href="/tenant/analytics">
+              <Link href="/tenant-admin/analytics">
                 <Button
                   variant="outline"
                   size="sm"
