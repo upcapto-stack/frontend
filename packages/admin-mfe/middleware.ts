@@ -215,9 +215,6 @@ export async function middleware(request: NextRequest) {
     '/settings',
     '/audit',
     '/domain-mapping',
-    '/theme-manager',
-    '/theme-customizer',
-    '/tenant-branding',
     '/activity-log',
     '/login-analytics',
     '/integration'
