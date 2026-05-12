@@ -126,11 +126,11 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
           <div className="flex items-center space-x-4 mb-4">
             <Button
               variant="outline"
-              onClick={() => router.push('/platform/companies')}
+              onClick={() => router.push('/super-admin?tab=tenants')}
               className="flex items-center space-x-2"
             >
               <ArrowLeft className="h-4 w-4" />
-              <span>Back to Companies</span>
+              <span>Back to Tenants</span>
             </Button>
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

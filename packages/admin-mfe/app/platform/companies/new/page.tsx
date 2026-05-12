@@ -2,14 +2,14 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import AdminLayout from '@/components/layout/AdminLayout'
-import { ArrowLeft, Building2, Globe, Mail, Phone, MapPin, CreditCard, Package, Save, X, Copy, Check, AlertCircle } from 'lucide-react'
-import { apiClient } from '@/lib/api'
+import { ArrowLeft, Building2, Globe, Mail, Phone, MapPin, CreditCard, Package, Save, X, Copy, Check, AlertCircle, CheckCircle2 } from 'lucide-react'
 
 interface TenantFormData {
   name: string
@@ -42,7 +42,10 @@ interface CreatedTenantData {
 
 export default function NewCompanyPage() {
   const router = useRouter()
+  const token = useAuthStore((state) => state.token)
   const [loading, setLoading] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [submitSuccess, setSubmitSuccess] = useState('')
   const [showPasswordModal, setShowPasswordModal] = useState(false)
   const [createdTenantData, setCreatedTenantData] = useState<CreatedTenantData | null>(null)
   const [copiedField, setCopiedField] = useState<string>('')
@@ -136,11 +139,19 @@ export default function NewCompanyPage() {
     setShowPasswordModal(false)
     setCreatedTenantData(null)
     setConfirmSaved(false)
-    router.push('/platform/companies')
+    router.push('/super-admin?tab=tenants')
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setSubmitError('')
+    setSubmitSuccess('')
+
+    if (!token) {
+      setSubmitError('Session expired. Please log in again.')
+      return
+    }
+
     setLoading(true)
 
     try {
@@ -161,9 +172,9 @@ export default function NewCompanyPage() {
         payload.subdomain = formData.subdomain.trim().toLowerCase()
       }
 
-      const hasAddressFields = formData.address.street || formData.address.city || 
+      const hasAddressFields = formData.address.street || formData.address.city ||
                                formData.address.state || formData.address.country
-      
+
       if (hasAddressFields) {
         payload.address = {
           street: formData.address.street || undefined,
@@ -188,41 +199,44 @@ export default function NewCompanyPage() {
         }
       })
 
-      console.log('📤 Creating company:', payload)
-      const result = await apiClient.createTenant(payload)
-      
-      // Check if backend returned temporary passwords
-      if (result.data) {
-        const adminUser = result.data.adminUser || result.adminUser
-        const superAdminUser = result.data.superAdminUser || result.superAdminUser
-        const tenant = result.data.tenant || result.data || result
-        
-        if (adminUser && adminUser.temporaryPassword) {
-          // Show password modal
-          setCreatedTenantData({
-            tenantName: tenant.name || formData.name,
-            adminEmail: adminUser.email || formData.email,
-            adminPassword: adminUser.temporaryPassword,
-            superAdminEmail: superAdminUser?.email,
-            superAdminPassword: superAdminUser?.temporaryPassword
-          })
-          setShowPasswordModal(true)
-          console.log('✅ Temporary passwords received - showing modal')
-        } else {
-          // No passwords in response, just show success and redirect
-          alert('✅ Company created successfully!')
-          router.push('/platform/companies')
-        }
-      } else {
-        alert('✅ Company created successfully!')
-        router.push('/platform/companies')
+      const res = await fetch('/api/admin/companies', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      })
+
+      const result = await res.json().catch(() => null)
+
+      if (!res.ok || (result && result.success === false)) {
+        setSubmitError(result?.message || result?.error || 'Failed to create company. Please try again.')
+        return
       }
+
+      // Temporary-password flow (existing UI) — backend may return adminUser + temporaryPassword
+      const data = result?.data ?? result
+      const adminUser = data?.adminUser ?? result?.adminUser
+      const superAdminUser = data?.superAdminUser ?? result?.superAdminUser
+      const tenant = data?.tenant ?? data ?? result
+
+      if (adminUser?.temporaryPassword) {
+        setCreatedTenantData({
+          tenantName: tenant?.name ?? formData.name,
+          adminEmail: adminUser.email ?? formData.email,
+          adminPassword: adminUser.temporaryPassword,
+          superAdminEmail: superAdminUser?.email,
+          superAdminPassword: superAdminUser?.temporaryPassword,
+        })
+        setShowPasswordModal(true)
+        return
+      }
+
+      setSubmitSuccess('Company created')
+      setTimeout(() => router.push('/super-admin?tab=tenants'), 800)
     } catch (error: any) {
-      console.error('❌ Error creating company:', error)
-      const errorMessage = error?.response?.data?.message || 
-                          error?.message || 
-                          'Error creating company. Please try again.'
-      alert(`❌ ${errorMessage}`)
+      setSubmitError(error?.message || 'Something went wrong. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -250,6 +264,25 @@ export default function NewCompanyPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
+            {submitError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 p-4 text-red-800 dark:border-red-700 dark:bg-red-900/20 dark:text-red-200"
+              >
+                <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0" />
+                <p className="text-sm">{submitError}</p>
+              </div>
+            )}
+            {submitSuccess && (
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-lg border border-green-300 bg-green-50 p-4 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-200"
+              >
+                <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0" />
+                <p className="text-sm">{submitSuccess}</p>
+              </div>
+            )}
+
             {/* Basic Information */}
             <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
               <CardHeader>
