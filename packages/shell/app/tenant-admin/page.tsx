@@ -1,19 +1,29 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import AdminLayout from '@/components/layout/AdminLayout'
+import { ShellRouteLoading } from '@/components/ShellRouteLoading'
+
+const AdminLayout = dynamic(() => import('@/components/layout/AdminLayout'), {
+  loading: () => <ShellRouteLoading />,
+})
+import { appendShellAuthToCrossOriginUrl } from '@/lib/append-shell-auth-cross-origin'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
 import {
-  apiUtils,
   useAuthClient as useAuth,
   hasAnyPermission,
   TENANT_ADMIN_AREA_PERMISSION_CODES,
 } from '@etelios/shared'
+import {
+  getAccessToken,
+  getRefreshToken,
+  readUserDataJson,
+} from '@etelios/shared/lib/auth/tokenManager'
 import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import { Building2,
   Users,
@@ -91,46 +101,10 @@ import { Building2,
   Calculator,
   ArrowRightLeft,
   Zap,
+  type LucideIcon,
 } from 'lucide-react'
 
-interface CompanyStats {
-  totalEmployees: number
-  activeEmployees: number
-  departments: number
-  locations: number
-  monthlyRevenue: number
-  monthlyExpenses: number
-  profitMargin: number
-  growthRate: number
-  totalCustomers: number
-  newCustomers: number
-  totalStock: number
-  deadStock: number
-  lowStock: number
-  totalSales: number
-  topSalesAmount: number
-}
-
-interface TopPerformer {
-  id: string
-  name: string
-  role: string
-  department: string
-  sales: number
-  targets: number
-  achievement: number
-  avatar?: string
-}
-
-interface TopSale {
-  id: string
-  product: string
-  category: string
-  quantity: number
-  amount: number
-  date: string
-  customer: string
-}
+import { useTenantAdminDashboard } from '@/hooks/useTenantAdminDashboard'
 
 interface DeadStockTransfer {
   id: string
@@ -176,20 +150,11 @@ interface SalesTrend {
   variance?: number
 }
 
-interface RecentActivity {
-  id: string
-  type: 'employee' | 'department' | 'location' | 'financial' | 'system'
-  action: string
-  user: string
-  timestamp: string
-  status: 'success' | 'warning' | 'error' | 'info'
-}
-
 interface QuickAction {
   id: string
   title: string
   description: string
-  icon: any
+  icon: LucideIcon
   route: string
   color: string
 }
@@ -261,63 +226,88 @@ const TENANT_ADMIN_QUICK_ACTIONS_BASE: QuickAction[] = [
   },
 ]
 
+/** Fixed decimals without `toFixed` / `Intl` (avoids broken prototypes + bad source-map attribution). */
+function fmtFixed(n: unknown, digits: number): string {
+  try {
+    let d = Math.trunc(Number(digits))
+    if (!Number.isFinite(d)) d = 0
+    d = Math.min(100, Math.max(0, d))
+
+    let x: number
+    if (typeof n === 'bigint') {
+      try {
+        x = Number(n)
+      } catch {
+        x = Number.NaN
+      }
+    } else {
+      x = Number(n)
+    }
+    if (!Number.isFinite(x)) x = 0
+
+    if (d === 0) {
+      return String(Math.round(x))
+    }
+
+    const neg = x < 0 && x !== 0
+    const ax = Math.abs(x)
+    const mult = 10 ** d
+    const asInt = Math.round(ax * mult)
+    if (asInt === 0) {
+      return `0.${'0'.repeat(d)}`
+    }
+    const intPart = Math.trunc(asInt / mult)
+    const frac = Math.abs(asInt - intPart * mult)
+    const fracStr = String(frac).padStart(d, '0')
+    return (neg ? '-' : '') + intPart + '.' + fracStr
+  } catch {
+    return '0'
+  }
+}
+
+/** Rupee amount → lakhs label (÷ 1e5), one decimal. */
+function fmtLakhs(rupees: unknown): string {
+  return fmtFixed((Number(rupees) || 0) / 100_000, 1)
+}
+
+/** Rupee amount → thousands (÷ 1e3), integer digits. */
+function fmtThousands(rupees: unknown): string {
+  return fmtFixed((Number(rupees) || 0) / 1000, 0)
+}
+
 export default function TenantAdminDashboard() {
   const readAccessToken = (): string | null => {
     try {
-      const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
       return getAccessToken()
     } catch {
-      return localStorage.getItem('access_token') || localStorage.getItem('accessToken') || localStorage.getItem('token')
+      return null
     }
   }
   const readRefreshToken = (): string | null => {
     try {
-      const { getRefreshToken } = require('@etelios/shared/lib/auth/tokenManager')
-      return getRefreshToken()
+      const t = getRefreshToken()
+      if (t) return t
     } catch {
-      return localStorage.getItem('refresh_token')
+      /* fall through */
     }
+    return localStorage.getItem('refresh_token')
   }
   const readUserData = (): string | null => {
     try {
-      const { readUserDataJson } = require('@etelios/shared/lib/auth/tokenManager')
-      return readUserDataJson()
+      const t = readUserDataJson()
+      if (t) return t
     } catch {
-      return localStorage.getItem('user_data') || localStorage.getItem('userData')
+      /* fall through */
     }
+    return localStorage.getItem('user_data') || localStorage.getItem('userData')
   }
 
   const router = useRouter()
   const { user: authUser } = useAuth()
   const hrmsNavTierForSdk = authUser ? getNavTierForUser(authUser as { role?: string | null; permissions?: unknown }) : 'employee'
-  const [loading, setLoading] = useState(true)
+  const { companyStats, topPerformers, topSales, recentActivities, isLoading } = useTenantAdminDashboard()
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedPeriod, setSelectedPeriod] = useState('monthly')
-
-  // State for company stats - will be fetched from API (NO MOCK DATA)
-  const [companyStats, setCompanyStats] = useState<CompanyStats>({
-    totalEmployees: 0,
-    activeEmployees: 0,
-    departments: 0,
-    locations: 0,
-    monthlyRevenue: 0,
-    monthlyExpenses: 0,
-    profitMargin: 0,
-    growthRate: 0,
-    totalCustomers: 0,
-    newCustomers: 0,
-    totalStock: 0,
-    deadStock: 0,
-    lowStock: 0,
-    totalSales: 0,
-    topSalesAmount: 0
-  })
-
-  // NO MOCK DATA - Will be fetched from API
-  const [topPerformers, setTopPerformers] = useState<TopPerformer[]>([])
-
-  // NO MOCK DATA - Will be fetched from API
-  const [topSales, setTopSales] = useState<TopSale[]>([])
 
   const [deadStockTransfers] = useState<DeadStockTransfer[]>([
     {
@@ -439,9 +429,6 @@ export default function TenantAdminDashboard() {
     { month: 'Mar 2025', actual: null, forecast: 2780000 }
   ])
 
-  // NO MOCK DATA - Will be fetched from API
-  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([])
-
   // Helper function to get microservice URL
   const getMicroserviceUrl = (path: string): string | null => {
     const HRMS_URL = getHRMSUrl()
@@ -458,7 +445,7 @@ export default function TenantAdminDashboard() {
         path.startsWith('/performance') || path.startsWith('/training') || path.startsWith('/recruitment') ||
         path.startsWith('/compliance') || path.startsWith('/roster') || path.startsWith('/stores') ||
         path.startsWith('/transfers') || path.startsWith('/fnf') || path.startsWith('/statutory') ||
-        path.startsWith('/letters') || path.startsWith('/audit') || path.startsWith('/reports') ||
+        path.startsWith('/letters') || path.startsWith('/audit') ||
         path.startsWith('/settings')) {
       // Special handling: /hr or /hr/dashboard should go to HRMS root
       if (path === '/hr' || path === '/hr/dashboard') {
@@ -481,7 +468,7 @@ export default function TenantAdminDashboard() {
         path.startsWith('/product-master') || path.startsWith('/products') || path.startsWith('/categories') ||
         path.startsWith('/variants') || path.startsWith('/suppliers') || path.startsWith('/warehouse') ||
         path.startsWith('/stock') || path.startsWith('/low-stock') || path.startsWith('/add-item') ||
-        path.startsWith('/search-filter') || path.startsWith('/reports') || path.startsWith('/analytics') ||
+        path.startsWith('/search-filter') || path.startsWith('/analytics') ||
         path.startsWith('/mobile') || path.startsWith('/prescriptions') || path.startsWith('/dashboard')) {
       // Special handling: /dashboard should go to inventory dashboard
       if (path === '/dashboard') {
@@ -504,7 +491,7 @@ export default function TenantAdminDashboard() {
         path.startsWith('/customers') || path.startsWith('/retail') || path.startsWith('/storefront') ||
         path.startsWith('/returns') || path.startsWith('/promotions') || path.startsWith('/quotations') ||
         path.startsWith('/incentive') || path.startsWith('/discount') || path.startsWith('/analytics') ||
-        path.startsWith('/reports') || path === '/') {
+        path === '/') {
       // Special handling: /sales should go to /sales in sales microservice
       if (path === '/sales') {
         return buildMicroserviceUrl(SALES_URL, '/sales')
@@ -527,7 +514,7 @@ export default function TenantAdminDashboard() {
         path.startsWith('/appointments') || path.startsWith('/campaigns') || path.startsWith('/loyalty') ||
         path.startsWith('/wallet') || path.startsWith('/family') || path.startsWith('/communications') ||
         path.startsWith('/notes') || path.startsWith('/opportunities') ||
-        path.startsWith('/pipeline') || path.startsWith('/reports') || path.startsWith('/analytics') ||
+        path.startsWith('/pipeline') || path.startsWith('/analytics') ||
         path.startsWith('/automation') || path.startsWith('/calendar') || path.startsWith('/segments') ||
         path.startsWith('/scoring') || path.startsWith('/engagement') || path.startsWith('/conversion') ||
         path.startsWith('/feedback') || path.startsWith('/surveys') || path.startsWith('/meetings')) {
@@ -546,7 +533,7 @@ export default function TenantAdminDashboard() {
     if (path.startsWith('/admin') || path.startsWith('/activity-log') || path.startsWith('/analytics') ||
         path.startsWith('/audit') || path.startsWith('/domain-mapping') || path.startsWith('/employees') ||
         path.startsWith('/integration') || path.startsWith('/login-analytics') || path.startsWith('/organizations') ||
-        path.startsWith('/reports') || path.startsWith('/roles') || path.startsWith('/security') ||
+        path.startsWith('/roles') || path.startsWith('/security') ||
         path.startsWith('/settings') || path.startsWith('/super-admin') || path.startsWith('/system') ||
         path.startsWith('/tenant') || path.startsWith('/tenant-branding') || path.startsWith('/tenants') ||
         path.startsWith('/theme-customizer') || path.startsWith('/theme-manager') || path.startsWith('/users')) {
@@ -659,7 +646,21 @@ export default function TenantAdminDashboard() {
       } catch (e) {
         console.warn('[tenant-admin] Failed to add token to URL:', e)
       }
-      
+
+      const isFinanceHandoffRoute =
+        route.startsWith('/financial') ||
+        route.startsWith('/finance') ||
+        route.startsWith('/expenses') ||
+        route.startsWith('/billing') ||
+        route.startsWith('/accounts') ||
+        route.startsWith('/tax-management') ||
+        route.startsWith('/profit-loss') ||
+        route.startsWith('/management-reports') ||
+        route.startsWith('/transactions')
+      if (typeof window !== 'undefined' && isFinanceHandoffRoute) {
+        finalUrl = appendShellAuthToCrossOriginUrl(finalUrl, window.location.origin)
+      }
+
       window.location.href = finalUrl
     } else {
       router.push(route)
@@ -706,133 +707,6 @@ export default function TenantAdminDashboard() {
     ]
   }, [authUser])
 
-  // Fetch data from backend API - Optimized with parallel calls and timeout
-  useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        setLoading(true)
-        const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL
-
-        // Only fetch from API if backend URL is configured
-        if (API_BASE_URL && API_BASE_URL.trim() !== '') {
-          try {
-            // Create a timeout promise (10 seconds for faster failure)
-            const timeoutPromise = new Promise<never>((_, reject) => {
-              setTimeout(() => reject(new Error('Request timeout')), 10000)
-            })
-
-            // Fetch all data in parallel for faster loading
-            const fetchWithTimeout = async <T,>(promise: Promise<T>): Promise<T | null> => {
-              try {
-                return await Promise.race([promise, timeoutPromise])
-              } catch (error) {
-                if (process.env.NODE_ENV === 'development') {
-                  console.debug('Dashboard API call timeout or error (UI will show empty data):', error instanceof Error ? error.message : error)
-                }
-                return null
-              }
-            }
-
-            // Execute all API calls in parallel (must use /api prefix to hit Shell API routes)
-            const [statsResponse, performersResponse, salesResponse, activitiesResponse] = await Promise.allSettled([
-              fetchWithTimeout(apiUtils.get<CompanyStats>('/api/dashboard/stats')),
-              fetchWithTimeout(apiUtils.get<TopPerformer[]>('/api/dashboard/top-performers')),
-              fetchWithTimeout(apiUtils.get<TopSale[]>('/api/dashboard/top-sales')),
-              fetchWithTimeout(apiUtils.get<RecentActivity[]>('/api/dashboard/recent-activities'))
-            ])
-
-            // Update state for each successful response (NO MOCK DATA MERGING)
-            if (statsResponse.status === 'fulfilled' && statsResponse.value) {
-              // Use API response directly - no mock data merging
-              const apiStats = statsResponse.value
-              setCompanyStats({
-                totalEmployees: apiStats.totalEmployees ?? 0,
-                activeEmployees: apiStats.activeEmployees ?? 0,
-                departments: apiStats.departments ?? 0,
-                locations: apiStats.locations ?? 0,
-                monthlyRevenue: apiStats.monthlyRevenue ?? 0,
-                monthlyExpenses: apiStats.monthlyExpenses ?? 0,
-                profitMargin: apiStats.profitMargin ?? 0,
-                growthRate: apiStats.growthRate ?? 0,
-                totalCustomers: apiStats.totalCustomers ?? 0,
-                newCustomers: apiStats.newCustomers ?? 0,
-                totalStock: apiStats.totalStock ?? 0,
-                deadStock: apiStats.deadStock ?? 0,
-                lowStock: apiStats.lowStock ?? 0,
-                totalSales: apiStats.totalSales ?? 0,
-                topSalesAmount: apiStats.topSalesAmount ?? 0,
-              })
-              console.log('✅ Dashboard stats fetched from API:', apiStats)
-            } else {
-              console.warn('⚠️ Dashboard stats API failed, keeping zero values (no mock data)')
-            }
-
-            if (performersResponse.status === 'fulfilled' && performersResponse.value && Array.isArray(performersResponse.value)) {
-              setTopPerformers(performersResponse.value)
-              console.log('✅ Top performers fetched from API:', performersResponse.value.length)
-            } else {
-              console.warn('⚠️ Top performers API failed, keeping empty array (no mock data)')
-            }
-
-            if (salesResponse.status === 'fulfilled' && salesResponse.value && Array.isArray(salesResponse.value)) {
-              setTopSales(salesResponse.value)
-              console.log('✅ Top sales fetched from API:', salesResponse.value.length)
-            } else {
-              console.warn('⚠️ Top sales API failed, keeping empty array (no mock data)')
-            }
-
-            if (activitiesResponse.status === 'fulfilled' && activitiesResponse.value && Array.isArray(activitiesResponse.value)) {
-              setRecentActivities(activitiesResponse.value)
-              console.log('✅ Recent activities fetched from API:', activitiesResponse.value.length)
-            } else {
-              console.warn('⚠️ Recent activities API failed, keeping empty array (no mock data)')
-            }
-
-            // Log if any requests failed
-            const failures = [
-              statsResponse.status === 'rejected' && 'stats',
-              performersResponse.status === 'rejected' && 'top-performers',
-              salesResponse.status === 'rejected' && 'top-sales',
-              activitiesResponse.status === 'rejected' && 'recent-activities'
-            ].filter(Boolean)
-
-            if (failures.length > 0) {
-              console.warn('⚠️ Some API calls failed, showing empty data (no mock data) for:', failures.join(', '))
-            }
-          } catch (apiError: any) {
-            // If API fails, keep zero/empty values (NO MOCK DATA)
-            const errorStatus = apiError?.response?.status
-            const errorMessage = apiError?.response?.data?.message || apiError?.message || 'Unknown error'
-            
-            if (errorStatus === 500) {
-              console.warn(
-                '⚠️ Backend API returned 500 error. Keeping zero/empty values (no mock data).',
-                '\nThis is expected if the backend is not fully configured or the endpoint is not available.',
-                '\nError details:', errorMessage
-              )
-            } else {
-              console.warn('⚠️ API fetch failed, keeping zero/empty values (no mock data):', {
-                status: errorStatus,
-                message: errorMessage,
-                endpoint: apiError?.config?.url
-              })
-            }
-          }
-        } else {
-          // No backend URL configured, keep zero/empty values (NO MOCK DATA)
-          console.log('No backend URL configured, keeping zero/empty values (no mock data)')
-        }
-      } catch (error) {
-        console.error('Error fetching dashboard data:', error)
-        // Keep mock data on error
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchDashboardData()
-  }, [])
-
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'success': return 'text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/20'
@@ -864,7 +738,7 @@ export default function TenantAdminDashboard() {
     }
   }
 
-  if (loading) {
+  if (isLoading) {
     return (
       <AdminLayout>
         <div className="flex items-center justify-center min-h-[60vh]">
@@ -888,8 +762,19 @@ export default function TenantAdminDashboard() {
                 Company Dashboard
               </h1>
               <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 mt-1 sm:mt-2">
-                Welcome back! Here's what's happening in your company today.
+                Welcome back! Here&apos;s what&apos;s happening in your company today.
               </p>
+              {(authUser?.companyName || authUser?.tenantId) && (
+                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-2">
+                  Metrics are scoped to{' '}
+                  <span className="font-medium text-gray-700 dark:text-gray-300">
+                    {authUser?.companyName || authUser?.tenantId}
+                  </span>
+                  {authUser?.companyName && authUser?.tenantId && authUser.companyName !== authUser.tenantId ? (
+                    <span className="text-gray-500 dark:text-gray-500"> ({authUser.tenantId})</span>
+                  ) : null}
+                </p>
+              )}
             </div>
             <div className="flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
               <div className="flex items-center bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
@@ -936,7 +821,7 @@ export default function TenantAdminDashboard() {
               <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 dark:text-green-400 flex-shrink-0" />
                 </div>
             <div className="mt-2 sm:mt-3 text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-              ₹{((companyStats.totalSales ?? 0) / 100000).toFixed(1)}L
+              ₹{fmtLakhs(companyStats.totalSales ?? 0)}L
                 </div>
             <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
               <span className="text-green-600 dark:text-green-400">+{companyStats.growthRate ?? 0}%</span> from last month
@@ -996,7 +881,7 @@ export default function TenantAdminDashboard() {
               <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
                       </div>
             <div className="mt-2 sm:mt-3 text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-              ₹{(((companyStats.monthlyRevenue ?? 0) - (companyStats.monthlyExpenses ?? 0)) / 1000).toFixed(0)}K
+              ₹{fmtThousands((Number(companyStats.monthlyRevenue) || 0) - (Number(companyStats.monthlyExpenses) || 0))}K
                       </div>
             <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
               Margin: {companyStats.profitMargin ?? 0}%
@@ -1012,7 +897,11 @@ export default function TenantAdminDashboard() {
               {(companyStats.deadStock ?? 0).toLocaleString()}
             </div>
             <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-              {((companyStats.deadStock ?? 0) / (companyStats.totalStock ?? 1) * 100).toFixed(1)}% of total
+              {fmtFixed(
+                ((Number(companyStats.deadStock) || 0) / Math.max(Number(companyStats.totalStock) || 0, 1)) * 100,
+                1
+              )}
+              % of total
             </p>
               </div>
 
@@ -1265,14 +1154,14 @@ export default function TenantAdminDashboard() {
                 </div>
                 <div className="mb-3">
                   <div className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-1">
-                    ₹{(forecast.predictedSales / 100000).toFixed(1)}L
+                    ₹{fmtLakhs(forecast.predictedSales)}L
                   </div>
                   <div className="flex items-center space-x-2">
                     <span className={`text-xs sm:text-sm font-semibold ${forecast.trend === 'up' ? 'text-green-600 dark:text-green-400' : forecast.trend === 'down' ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'}`}>
                       {forecast.trend === 'up' ? '+' : forecast.trend === 'down' ? '-' : ''}{forecast.growthRate}%
                     </span>
                     <span className="text-xs text-gray-500 dark:text-gray-400">
-                      vs ₹{(forecast.previousPeriod / 100000).toFixed(1)}L
+                      vs ₹{fmtLakhs(forecast.previousPeriod)}L
                     </span>
                   </div>
                 </div>
@@ -1317,28 +1206,36 @@ export default function TenantAdminDashboard() {
                         {trend.month}
                       </span>
                       <div className="flex items-center space-x-4">
-                        {trend.actual !== null ? (
+                        {trend.actual != null && Number.isFinite(Number(trend.actual)) ? (
                           <>
                             <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
-                              Actual: <span className="font-semibold text-gray-900 dark:text-white">₹{(trend.actual / 100000).toFixed(1)}L</span>
+                              Actual: <span className="font-semibold text-gray-900 dark:text-white">₹{fmtLakhs(trend.actual)}L</span>
                             </span>
-                            {trend.variance && (
-                              <span className={`text-xs font-semibold ${trend.variance > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                                {trend.variance > 0 ? '+' : ''}{trend.variance}%
+                            {trend.variance != null && Number.isFinite(Number(trend.variance)) ? (
+                              <span
+                                className={`text-xs font-semibold ${Number(trend.variance) > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
+                              >
+                                {Number(trend.variance) > 0 ? '+' : ''}
+                                {Number(trend.variance)}%
                               </span>
-                            )}
+                            ) : null}
                           </>
                         ) : (
                           <span className="text-xs sm:text-sm text-blue-600 dark:text-blue-400 font-semibold">
-                            Forecast: ₹{(trend.forecast / 100000).toFixed(1)}L
+                            Forecast: ₹{fmtLakhs(trend.forecast)}L
                           </span>
                         )}
                       </div>
                     </div>
                     <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 relative">
                       <div
-                        className={`h-2 rounded-full ${trend.actual !== null ? 'bg-blue-500' : 'bg-blue-300 dark:bg-blue-700'}`}
-                        style={{ width: `${Math.min(((trend.actual || trend.forecast) / 3000000) * 100, 100)}%` }}
+                        className={`h-2 rounded-full ${trend.actual != null && Number.isFinite(Number(trend.actual)) ? 'bg-blue-500' : 'bg-blue-300 dark:bg-blue-700'}`}
+                        style={{
+                          width: `${Math.min(
+                            ((Number(trend.actual) || Number(trend.forecast) || 0) / 3_000_000) * 100,
+                            100
+                          )}%`,
+                        }}
                       ></div>
                     </div>
                   </div>
@@ -1391,23 +1288,29 @@ export default function TenantAdminDashboard() {
                   <div className="mt-3 space-y-1">
                     <div className="flex justify-between text-xs">
                       <span className="text-gray-600 dark:text-gray-400">Sales:</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">₹{(performer.sales / 1000).toFixed(0)}K</span>
+                      <span className="font-semibold text-gray-900 dark:text-white">
+                        ₹{fmtThousands(performer.sales)}K
+                      </span>
                     </div>
                     <div className="flex justify-between text-xs">
                       <span className="text-gray-600 dark:text-gray-400">Target:</span>
-                      <span className="text-gray-900 dark:text-white">₹{(performer.targets / 1000).toFixed(0)}K</span>
+                      <span className="text-gray-900 dark:text-white">
+                        ₹{fmtThousands(performer.targets)}K
+                      </span>
               </div>
                     <div className="mt-2 pt-2 border-t border-gray-200 dark:border-gray-600">
                       <div className="flex justify-between items-center">
                         <span className="text-xs text-gray-600 dark:text-gray-400">Achievement</span>
-                        <span className={`text-xs font-bold ${performer.achievement >= 100 ? 'text-green-600 dark:text-green-400' : 'text-yellow-600 dark:text-yellow-400'}`}>
-                          {performer.achievement.toFixed(1)}%
+                        <span
+                          className={`text-xs font-bold ${(Number(performer.achievement) || 0) >= 100 ? 'text-green-600 dark:text-green-400' : 'text-yellow-600 dark:text-yellow-400'}`}
+                        >
+                          {fmtFixed(performer.achievement, 1)}%
                         </span>
                       </div>
                       <div className="mt-1 w-full bg-gray-200 dark:bg-gray-600 rounded-full h-1.5">
                         <div
-                          className={`h-1.5 rounded-full ${performer.achievement >= 100 ? 'bg-green-500' : 'bg-yellow-500'}`}
-                          style={{ width: `${Math.min(performer.achievement, 100)}%` }}
+                          className={`h-1.5 rounded-full ${(Number(performer.achievement) || 0) >= 100 ? 'bg-green-500' : 'bg-yellow-500'}`}
+                          style={{ width: `${Math.min(Number(performer.achievement) || 0, 100)}%` }}
                         ></div>
                       </div>
                     </div>
@@ -1451,8 +1354,10 @@ export default function TenantAdminDashboard() {
                           </div>
                   <div className="flex items-center space-x-4 flex-shrink-0">
                     <div className="text-right">
-                      <p className="text-sm font-bold text-gray-900 dark:text-white">₹{sale.amount.toLocaleString()}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Qty: {sale.quantity}</p>
+                      <p className="text-sm font-bold text-gray-900 dark:text-white">
+                        ₹{(Number(sale.amount) || 0).toLocaleString('en-IN')}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Qty: {sale.quantity ?? 0}</p>
                     </div>
                     <div className="text-xs text-gray-400 dark:text-gray-500">
                       {new Date(sale.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
