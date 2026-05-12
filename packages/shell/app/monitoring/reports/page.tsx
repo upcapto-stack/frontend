@@ -70,7 +70,6 @@ import {
   Music,
   Play,
   Pause,
-  CircleStop as Stop,
   SkipBack,
   SkipForward,
   Repeat,
