@@ -11,10 +11,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { 
   Building2, Users, Settings, Plus, Search, Filter, MoreVertical, Edit, Trash2, Eye, 
-  BarChart3, Globe, Shield, Activity, TrendingUp, AlertCircle, CheckCircle, Clock, 
+  BarChart3, Globe, Shield, Activity, TrendingUp, CheckCircle, Clock,
   DollarSign, User, Star, Check, Crown, Database, Server, Zap, RefreshCw, Bell,
   ArrowUp, ArrowDown, Minus, PieChart, LineChart, Calendar, Download, Upload,
-  Lock, Unlock, AlertTriangle, Info, HelpCircle, ExternalLink, Copy, Mail,
+  Lock, Unlock, HelpCircle, ExternalLink, Copy, Mail,
   Phone, MapPin, CreditCard, Package, ShoppingCart, Briefcase, FileText,
   Monitor, Cpu, HardDrive, Wifi, CloudUpload, CloudDownload, Layers
 } from 'lucide-react'
