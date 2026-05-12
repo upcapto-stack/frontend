@@ -1,0 +1,179 @@
+export interface Tenant {
+  _id: string
+  name: string
+  slug: string
+  status: 'active' | 'suspended' | 'trial' | 'churned'
+  plan_type: 'starter' | 'professional' | 'enterprise'
+  plan_expires_at: string | null
+  owner_email: string
+  user_count: number
+  max_users: number
+  last_active_at: string | null
+  createdAt: string
+}
+
+export interface TenantDetail extends Tenant {
+  suspended_at: string | null
+  suspended_reason: string | null
+  deleted_at: string | null
+  updatedAt: string
+}
+
+export interface TenantEvent {
+  _id: string
+  tenant_id: string
+  event_type: string
+  severity: 'info' | 'warning' | 'error' | 'critical'
+  actor_id: string | null
+  actor_role: string | null
+  metadata: Record<string, unknown> | null
+  ip_address: string | null
+  createdAt: string
+}
+
+export interface Pagination {
+  page: number
+  per_page: number
+  total: number
+  total_pages: number
+}
+
+export interface TenantListResponse {
+  data: Tenant[]
+  pagination: Pagination
+  summary: {
+    total: number
+    active: number
+    suspended: number
+    trial: number
+  }
+}
+
+export interface BillingRecord {
+  _id: string
+  tenant_id: string
+  gateway: 'stripe' | 'razorpay' | 'manual'
+  gateway_payment_id: string
+  amount: number
+  currency: string
+  status: 'paid' | 'pending' | 'failed' | 'refunded' | 'overdue'
+  plan_type: string
+  billing_period_start: string | null
+  billing_period_end: string | null
+  invoice_url: string | null
+  failure_reason: string | null
+  paid_at: string | null
+  createdAt: string
+}
+
+export interface BillingOverview {
+  mrr: number
+  arr: number
+  total_revenue_all_time: number
+  active_subscriptions: number
+  overdue_count: number
+  overdue_amount: number
+  churn_rate_30d: number
+  new_subscriptions_30d: number
+  currency: string
+}
+
+export interface HealthOverview {
+  status: 'healthy' | 'degraded' | 'critical'
+  error_rate_1h: number
+  error_rate_24h: number
+  avg_latency_ms: number
+  p95_latency_ms: number
+  active_tenants_24h: number
+  total_requests_24h: number
+  queues: Record<string, { waiting: number; active: number; failed: number }>
+}
+
+export interface HealthError {
+  _id: string
+  tenant_id: string
+  tenant_name: string
+  route: string
+  method: string
+  count_5xx: number
+  hour_bucket: string
+}
+
+export interface SecuritySession {
+  sessionId: string
+  userId: string
+  tenantId: string
+  role: string
+  ip: string
+  createdAt: string
+}
+
+export interface AuditLogEntry {
+  _id: string
+  tenant_id: string
+  tenant_name: string
+  event_type: string
+  severity: 'info' | 'warning' | 'error' | 'critical'
+  actor_id: string | null
+  actor_role: string | null
+  ip_address: string | null
+  metadata: Record<string, unknown> | null
+  createdAt: string
+}
+
+export interface SecurityAlert {
+  _id: string
+  tenant_id: string
+  tenant_name: string
+  alert_type: string
+  severity: 'warning' | 'error' | 'critical'
+  description: string
+  ip_address: string | null
+  createdAt: string
+  resolved: boolean
+}
+
+export interface Integration {
+  _id: string
+  tenant_id: string
+  tenant_name: string
+  integration_type: string
+  status: 'connected' | 'disconnected' | 'error' | 'pending'
+  last_sync_at: string | null
+  last_error_at: string | null
+  last_error_message: string | null
+  sync_count_today: number
+  error_count_today: number
+}
+
+export interface IntegrationListResponse {
+  data: Integration[]
+  summary: {
+    total_connections: number
+    connected: number
+    error: number
+    disconnected: number
+  }
+}
+
+export interface OverviewResponse {
+  tenants: { total: number; active: number; suspended: number; trial: number }
+  billing: { mrr: number; overdue_count: number; overdue_amount: number }
+  health: { status: string; error_rate_1h: number; p95_latency_ms: number }
+  security: { active_sessions: number; failed_logins_1h: number; open_alerts: number }
+  integrations: { total_connections: number; error_count: number }
+  recent_events: Array<{
+    tenant_name: string
+    event_type: string
+    severity: string
+    createdAt: string
+  }>
+}
+
+export interface ApiError {
+  error: {
+    code: string
+    message: string
+    field: string | null
+  }
+}
