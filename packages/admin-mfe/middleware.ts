@@ -208,16 +208,6 @@ export async function middleware(request: NextRequest) {
     '/tenants',
     '/platform',
     '/system',
-    '/security',
-    '/billing',
-    '/analytics',
-    '/reports',
-    '/settings',
-    '/audit',
-    '/domain-mapping',
-    '/activity-log',
-    '/login-analytics',
-    '/integration'
   ]
   
   // Public routes
