@@ -3,7 +3,8 @@ import type {
   BillingRecord, HealthOverview, HealthError, SecuritySession,
   AuditLogEntry, SecurityAlert, IntegrationListResponse, Integration,
   OverviewResponse, Pagination, AnalyticsResponse, PlatformSettings,
-  TenantBranding, TenantBrandingUpdate, CloudinarySignature
+  TenantBranding, TenantBrandingUpdate, CloudinarySignature,
+  CreateTenantPayload, CreateTenantResponse
 } from './super-admin.types'
 
 const BASE = '/api/super-admin'
@@ -48,6 +49,9 @@ export const getTenant = (id: string) =>
 
 export const updateTenant = (id: string, body: Partial<Pick<TenantDetail, 'name' | 'plan_type' | 'max_users'>>) =>
   apiFetch<{ data: TenantDetail }>(`/tenants/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
+
+export const createTenant = (body: CreateTenantPayload) =>
+  apiFetch<CreateTenantResponse>('/tenants', { method: 'POST', body: JSON.stringify(body) })
 
 export const suspendTenant = (id: string, reason: string) =>
   apiFetch<{ data: TenantDetail }>(`/tenants/${id}/suspend`, { method: 'POST', body: JSON.stringify({ reason }) })

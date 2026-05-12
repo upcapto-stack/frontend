@@ -259,3 +259,17 @@ export interface CloudinarySignature {
   api_key: string
   folder: string
 }
+
+export interface CreateTenantPayload {
+  name: string
+  slug?: string
+  owner_email: string
+  plan_type: 'starter' | 'professional' | 'enterprise'
+  max_users?: number
+}
+
+export interface CreateTenantResponse {
+  data: TenantDetail
+  adminUser?: { email: string; temporaryPassword: string }
+  superAdminUser?: { email: string; temporaryPassword: string }
+}
