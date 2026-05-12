@@ -12,19 +12,6 @@ import {
 import { getPlatformSettings, updatePlatformSettings } from '@/lib/api/super-admin-api'
 import type { PlatformSettings } from '@/lib/api/super-admin.types'
 
-function deepMerge<T extends object>(base: T, partial: Partial<T>): T {
-  const result = { ...base }
-  for (const key of Object.keys(partial) as (keyof T)[]) {
-    const val = partial[key]
-    if (val && typeof val === 'object' && !Array.isArray(val)) {
-      result[key] = deepMerge(base[key] as object, val as object) as T[keyof T]
-    } else if (val !== undefined) {
-      result[key] = val as T[keyof T]
-    }
-  }
-  return result
-}
-
 const DEFAULT_SETTINGS: PlatformSettings = {
   general: { platformName: '', supportEmail: '', timezone: 'Asia/Kolkata' },
   features: { maintenanceMode: false, allowRegistration: false, emailNotifications: true },
