@@ -354,14 +354,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       id: 'admin',
       label: 'Admin Panel',
       icon: Settings,
-      children: [
-        { id: 'admin-dashboard', label: 'Admin Dashboard', icon: BarChart3, href: `${ADMIN_URL}` },
-        { id: 'users', label: 'User Management', icon: Users, href: `${ADMIN_URL}/users` },
-        { id: 'roles', label: 'Role Management', icon: Shield, href: `${ADMIN_URL}/roles` },
-        { id: 'settings', label: 'System Settings', icon: Settings, href: `${ADMIN_URL}/settings` },
-        { id: 'security', label: 'Security', icon: Shield, href: `${ADMIN_URL}/security` },
-        { id: 'logs', label: 'System Logs', icon: FileText, href: `${ADMIN_URL}/logs` }
-      ]
+      href: `${ADMIN_URL}`
     },
     {
       id: 'analytics',
@@ -403,17 +396,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         { id: 'all-users', label: 'All Users', icon: Users, href: '/admin/users' },
         { id: 'user-roles', label: 'User Roles', icon: UserCheck, href: '/admin/users/roles' },
         { id: 'user-permissions', label: 'Permissions', icon: Shield, href: '/admin/users/permissions' }
-      ]
-    },
-    {
-      id: 'system',
-      label: 'System Settings',
-      icon: Settings,
-      children: [
-        { id: 'general', label: 'General Settings', icon: Settings, href: '/admin/system/general' },
-        { id: 'security', label: 'Security', icon: Shield, href: '/admin/system/security' },
-        { id: 'integrations', label: 'Integrations', icon: Globe, href: '/admin/system/integrations' },
-        { id: 'backups', label: 'Backups', icon: Database, href: '/admin/system/backups' }
       ]
     },
     {
