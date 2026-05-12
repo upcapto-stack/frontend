@@ -1,31 +1,22 @@
-import { NextRequest, NextResponse } from 'next/server'
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
+import type { NextRequest } from 'next/server'
+import {
+  shellBffRelayGetJsonTwoCandidates,
+  shellBffRelayWriteJsonSequential,
+  shellBffBackendUrlPair,
+} from '@/lib/shell-bff-json-relay'
 
 export async function GET(request: NextRequest) {
-  try {
-    const possibleEndpoints = [
-      `${BACKEND_API_URL}/auth/security`,
-      `${API_BASE_URL}/api/auth/security`
-    ]
-    let response: Response | null = null
-    for (const backendUrl of possibleEndpoints) {
-      try {
-        response = await fetch(backendUrl, {
-          method: 'GET',
-          headers: { 'Content-Type': 'application/json', ...(request.headers.get('authorization') && { 'Authorization': request.headers.get('authorization') || '' }) },
-          credentials: 'include',
-          signal: AbortSignal.timeout(10000)
-        })
-        if (response.ok) {
-          const data = await response.json()
-          return NextResponse.json(data.data || data)
-        }
-      } catch (error) { continue }
-    }
-    return NextResponse.json({ success: false, error: 'Failed to fetch security settings from backend', message: 'Backend API is unavailable. Please try again later.' }, { status: 503 })
-  } catch (error) {
-    return NextResponse.json({ success: false, error: 'Failed to fetch security settings', message: 'Internal server error' }, { status: 500 })
-  }
+  return shellBffRelayGetJsonTwoCandidates(request, 'auth/security', {
+    unavailableLabel: 'Failed to fetch security settings from backend',
+    internalLabel: 'Failed to fetch security settings',
+  })
+}
+
+export async function PATCH(request: NextRequest) {
+  const body = await request.json()
+  const [url1, url2] = shellBffBackendUrlPair('auth/security')
+  return shellBffRelayWriteJsonSequential(request, 'PATCH', [url1, url2], body, {
+    unavailableLabel: 'Failed to save security settings to backend',
+    internalLabel: 'Failed to save security settings',
+  })
 }

@@ -11,10 +11,8 @@ import { Eye,
   EyeOff,
   User as UserIcon,
   Lock,
-  Smartphone,
+  Shield,
   AlertCircle,
-  Mail,
-  Key,
   Check} from 'lucide-react'
 import {
   ensureEffectivePermissionsLoaded,
@@ -28,6 +26,7 @@ import {
   PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
 } from '@etelios/shared'
 import { setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
+import { postShellAuthLoginForm } from '@/core/api/shellAuthFormsApi'
 
 export function LoginForm() {
   const router = useRouter()
@@ -119,16 +118,11 @@ export function LoginForm() {
     setErrors({})
     
     try {
-      const loginResponse = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: formData.email,
-          password: formData.password,
-          rememberMe: formData.rememberMe,
-          ...(tenantId ? { tenantId } : {}),
-        }),
-        credentials: 'include',
+      const loginResponse = await postShellAuthLoginForm({
+        email: formData.email,
+        password: formData.password,
+        rememberMe: formData.rememberMe,
+        ...(tenantId ? { tenantId } : {}),
       })
       
       if (loginResponse.ok) {
@@ -532,36 +526,14 @@ export function LoginForm() {
                 <h3 className="text-base md:text-lg font-bold text-center text-gray-900 dark:text-white mb-3 md:mb-4">
                   ALTERNATIVE LOGIN METHODS
                 </h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
-                  <Button 
-                    variant="outline" 
-                    className="flex items-center justify-center p-4 md:p-6 h-auto min-h-[60px] md:min-h-[80px] border-gray-300 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                    onClick={() => router.push('/auth/2fa')}
-                  >
-                    <Smartphone className="h-6 w-6 md:h-8 md:w-8 text-blue-500" />
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="flex items-center justify-center p-4 md:p-6 h-auto min-h-[60px] md:min-h-[80px] border-gray-300 dark:border-gray-600 hover:bg-green-50 dark:hover:bg-green-900/20"
-                    onClick={() => router.push('/auth/2fa')}
-                  >
-                    <Key className="h-6 w-6 md:h-8 md:w-8 text-green-500" />
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="flex items-center justify-center p-4 md:p-6 h-auto min-h-[60px] md:min-h-[80px] border-gray-300 dark:border-gray-600 hover:bg-purple-50 dark:hover:bg-purple-900/20"
-                    onClick={() => router.push('/auth/2fa')}
-                  >
-                    <Mail className="h-6 w-6 md:h-8 md:w-8 text-purple-500" />
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="flex items-center justify-center p-4 md:p-6 h-auto min-h-[60px] md:min-h-[80px] border-gray-300 dark:border-gray-600 hover:bg-orange-50 dark:hover:bg-orange-900/20"
-                    onClick={() => alert('SSO Login - Coming Soon!')}
-                  >
-                    <Key className="h-6 w-6 md:h-8 md:w-8 text-orange-500" />
-                  </Button>
-                </div>
+                <Button
+                  variant="outline"
+                  className="w-full flex items-center justify-center p-4 md:p-6 h-auto min-h-[60px] md:min-h-[80px] border-gray-300 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                  onClick={() => router.push('/auth/2fa')}
+                >
+                  <Shield className="h-5 w-5 md:h-6 md:w-6 mr-2 text-blue-500" />
+                  Authenticator App
+                </Button>
               </div>
             </div>
           </div>

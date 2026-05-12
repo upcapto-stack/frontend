@@ -30,6 +30,38 @@ export default function TwoFactorAuthPage() {
   const [timeLeft, setTimeLeft] = useState(300) // 5 minutes
   const [deliveryTarget, setDeliveryTarget] = useState(user?.email ?? '')
 
+  // Auth store may be empty on direct nav to /auth/2fa — fetch profile as fallback
+  // so userId/tenantId are available regardless of store hydration state.
+  const [userProfile, setUserProfile] = useState<{
+    userId: string
+    tenantId: string
+    email: string
+  } | null>(null)
+
+  useEffect(() => {
+    fetch('/api/auth/profile', { credentials: 'include' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (!data) return
+        const u = data.data ?? data.user ?? data
+        if (!u || typeof u !== 'object') return
+        setUserProfile({
+          userId: String(u._id ?? u.id ?? ''),
+          tenantId: String(u.tenant_id ?? u.tenantId ?? ''),
+          email: String(u.email ?? ''),
+        })
+        if (!deliveryTarget && u.email) setDeliveryTarget(String(u.email))
+      })
+      .catch(() => {
+        /* non-critical: keep falling back to auth-store values */
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Resolved identifiers: auth-store first, then profile fetch fallback
+  const resolvedUserId = user?.id ?? userProfile?.userId ?? ''
+  const resolvedTenantId = user?.tenantId ?? userProfile?.tenantId ?? ''
+
   // Timer countdown
   useEffect(() => {
     const timer = setInterval(() => {
@@ -86,7 +118,7 @@ export default function TwoFactorAuthPage() {
       return
     }
 
-    if (!user?.id || !user?.tenantId) {
+    if (!resolvedUserId || !resolvedTenantId) {
       setError('Session expired. Please log in again.')
       return
     }
@@ -100,8 +132,8 @@ export default function TwoFactorAuthPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           code: code.join(''),
-          userId: user.id,
-          tenantId: user.tenantId,
+          userId: resolvedUserId,
+          tenantId: resolvedTenantId,
         }),
       })
 
@@ -135,7 +167,7 @@ export default function TwoFactorAuthPage() {
   }, [code, isLoading])
 
   const handleResend = async () => {
-    if (!user?.id || !user?.tenantId) {
+    if (!resolvedUserId || !resolvedTenantId) {
       setError('Session expired. Please log in again.')
       return
     }
@@ -148,7 +180,7 @@ export default function TwoFactorAuthPage() {
       const res = await fetchWithBrowserAuth('/api/auth/resend-2fa', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.id, tenantId: user.tenantId }),
+        body: JSON.stringify({ userId: resolvedUserId, tenantId: resolvedTenantId }),
       })
       const payload = await res.json().catch(() => null)
 
@@ -176,7 +208,7 @@ export default function TwoFactorAuthPage() {
     const mapped = METHOD_MAP[method]
     if (!mapped) return
 
-    if (!user?.id || !user?.tenantId) {
+    if (!resolvedUserId || !resolvedTenantId) {
       setError('Session expired. Please log in again.')
       return
     }
@@ -190,8 +222,8 @@ export default function TwoFactorAuthPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          userId: user.id,
-          tenantId: user.tenantId,
+          userId: resolvedUserId,
+          tenantId: resolvedTenantId,
           channel: mapped.channel,
         }),
       })
