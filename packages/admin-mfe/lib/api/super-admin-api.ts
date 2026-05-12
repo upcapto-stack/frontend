@@ -2,7 +2,8 @@ import type {
   TenantListResponse, TenantDetail, TenantEvent, BillingOverview,
   BillingRecord, HealthOverview, HealthError, SecuritySession,
   AuditLogEntry, SecurityAlert, IntegrationListResponse, Integration,
-  OverviewResponse, Pagination, AnalyticsResponse, PlatformSettings
+  OverviewResponse, Pagination, AnalyticsResponse, PlatformSettings,
+  TenantBranding, TenantBrandingUpdate, CloudinarySignature
 } from './super-admin.types'
 
 const BASE = '/api/super-admin'
@@ -133,3 +134,16 @@ export const updatePlatformSettings = (settings: Partial<PlatformSettings>) =>
     method: 'PATCH',
     body: JSON.stringify(settings),
   })
+
+// Tenant Branding
+export const getTenantBranding = (tenantId: string) =>
+  apiFetch<TenantBranding>(`/tenants/${tenantId}/branding`)
+
+export const updateTenantBranding = (tenantId: string, update: TenantBrandingUpdate) =>
+  apiFetch<TenantBranding>(`/tenants/${tenantId}/branding`, {
+    method: 'PATCH',
+    body: JSON.stringify(update),
+  })
+
+export const getCloudinarySignature = (tenantId: string) =>
+  apiFetch<CloudinarySignature>(`/tenants/${tenantId}/branding/upload-signature`)

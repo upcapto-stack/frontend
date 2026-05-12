@@ -28,11 +28,18 @@ import { redirectToShellLogin } from '../lib/auth-redirect'
 import { getAccessToken } from '../lib/auth/tokenManager'
 import { refreshAccessTokenSingleFlight } from '../lib/auth/refreshManager'
 
+export interface TenantBranding {
+  primary_color: string
+  logo_url: string | null
+  company_display_name: string | null
+}
+
 interface TenantContextValue {
   tenantInfo: TenantInfo | null
   isLoading: boolean
   error: TenantResolverError | null
   refetchTenant: () => void
+  branding: TenantBranding | null
 }
 
 const TenantContext = createContext<TenantContextValue | undefined>(undefined)
@@ -51,6 +58,7 @@ export function TenantProvider({
   const [error, setError] = useState<TenantResolverError | null>(null)
   const [shouldRedirectToLogin, setShouldRedirectToLogin] = useState(false)
   const [hasMounted, setHasMounted] = useState(false)
+  const [branding, setBranding] = useState<TenantBranding | null>(null)
   const lastTokenRef = useRef<string | null>(null)
   const lastTenantIdRef = useRef<string | null>(null)
 
@@ -69,6 +77,26 @@ export function TenantProvider({
     const pathname = window.location.pathname
     return pathname === '/' || pathname.startsWith('/auth/') || pathname === '/auth'
   }
+
+  /**
+   * Fetch tenant branding and apply --tenant-primary CSS variable.
+   * Non-critical — silently no-ops on failure (no logo, default styling).
+   * Endpoint reads tenant from JWT, no path param required.
+   */
+  const applyTenantBranding = useCallback(async () => {
+    if (typeof window === 'undefined') return
+    try {
+      const res = await fetch('/api/tenants/me/branding', { credentials: 'include' })
+      if (!res.ok) return
+      const data = (await res.json()) as TenantBranding
+      setBranding(data)
+      if (data.primary_color) {
+        document.documentElement.style.setProperty('--tenant-primary', data.primary_color)
+      }
+    } catch {
+      // branding is non-critical — never block login on failure
+    }
+  }, [])
 
   /**
    * Resolve tenant from current token (stable callback to avoid context churn)
@@ -103,6 +131,7 @@ export function TenantProvider({
       lastTokenRef.current = token
       lastTenantIdRef.current = resolved.tenantId
       setIsLoading(false)
+      void applyTenantBranding()
     } catch (err) {
       if (err instanceof TenantResolverError && err.code === TenantResolutionError.TOKEN_EXPIRED) {
         void refreshAccessTokenSingleFlight().then((r) => {
@@ -116,6 +145,7 @@ export function TenantProvider({
                 setTenantInfo(resolved)
                 lastTokenRef.current = t
                 lastTenantIdRef.current = resolved.tenantId
+                void applyTenantBranding()
               }
             } catch (e) {
               setError(
@@ -315,8 +345,9 @@ export function TenantProvider({
       isLoading,
       error,
       refetchTenant: resolveTenant,
+      branding,
     }),
-    [tenantInfo, isLoading, error, resolveTenant]
+    [tenantInfo, isLoading, error, resolveTenant, branding]
   )
 
   let content: React.ReactNode = children

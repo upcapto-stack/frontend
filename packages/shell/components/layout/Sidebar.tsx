@@ -18,6 +18,7 @@ import {
 } from '@etelios/shared/lib/auth/tokenManager'
 import { storeTokenWithCode } from '@etelios/shared/lib/secure-token-transfer'
 import { ShellNavigationCoordinator } from '@etelios/shared/lib/navigation-sdk'
+import { useTenantContext } from '@etelios/shared/contexts/TenantContext'
 // Removed: buildHRMSUrlWithToken - now using Navigation SDK with clean paths
 
 interface SidebarProps {
@@ -68,6 +69,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const router = useRouter()
   const pathname = usePathname()
   const { user, isReady, loading } = useAuth()
+  const { branding } = useTenantContext()
   const navUser = useMemo(() => resolveShellNavUser(user), [user])
   const [expandedItems, setExpandedItems] = useState<string[]>(['dashboard'])
   const [menuItems, setMenuItems] = useState<MenuItem[]>([])
@@ -635,11 +637,18 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               `}
             >
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 flex-shrink-0">
+        <div
+          className={`flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0 ${
+            branding?.primary_color
+              ? ''
+              : 'bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20'
+          }`}
+          style={branding?.primary_color ? { background: branding.primary_color } : undefined}
+        >
           <div className="flex items-center space-x-3">
             <img
-              src="/Etelios.png"
-              alt="Etelios Logo"
+              src={branding?.logo_url || '/Etelios.png'}
+              alt={branding?.company_display_name || 'Etelios Logo'}
               className="h-12 w-auto lg:h-14 lg:w-auto object-contain"
               onError={(e) => {
                 // Fallback to gradient icon if logo fails to load

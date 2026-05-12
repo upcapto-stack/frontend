@@ -237,3 +237,25 @@ export interface PlatformSettings {
     logoUrl: string
   }
 }
+
+export interface TenantBranding {
+  tenant_id: string
+  primary_color: string
+  logo_url: string | null
+  company_display_name: string | null
+  updatedAt: string
+}
+
+export interface TenantBrandingUpdate {
+  primary_color?: string
+  logo_url?: string | null
+  company_display_name?: string | null
+}
+
+export interface CloudinarySignature {
+  signature: string
+  timestamp: number
+  cloud_name: string
+  api_key: string
+  folder: string
+}
