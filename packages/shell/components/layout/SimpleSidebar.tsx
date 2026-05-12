@@ -7,6 +7,7 @@ import { cn } from '../../utils/cn'
 import { useAuth } from '../../hooks/useAuth'
 import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import { canAccessRouteForUser, filterMenuItems } from '../../utils/routeAccess'
+import { appendShellAuthToCrossOriginUrl } from '../../lib/append-shell-auth-cross-origin'
 import { buildMicroserviceUrl, getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '../../lib/microservice-urls'
 
 interface SimpleSidebarProps {
@@ -45,16 +46,18 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     if (pathname?.startsWith('/sales') || pathname?.startsWith('/pos') || pathname?.startsWith('/orders')) {
       return 'sales'
     }
-    if (pathname?.startsWith('/crm') || pathname?.startsWith('/optical') || pathname?.startsWith('/medical')) {
+    if (pathname?.startsWith('/crm') || pathname?.startsWith('/optical')) {
       return 'crm'
     }
     if (pathname?.startsWith('/attendance')) {
       return 'attendance'
     }
-    if (pathname?.startsWith('/medical') || pathname?.startsWith('/optical')) {
-      return 'medical'
-    }
-    if (pathname?.startsWith('/tenant-admin') || pathname === '/dashboard' || pathname === '/') {
+    if (
+      pathname?.startsWith('/tenant-admin') ||
+      pathname === '/dashboard' ||
+      pathname === '/reports' ||
+      pathname === '/'
+    ) {
       return 'dashboard'
     }
     return null
@@ -93,24 +96,19 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
 
   // Define shell-only routes (exceptions that should NOT go to microservices)
   // These routes are explicitly handled in the shell app
-  // NOTE: /settings and /reports are NOT in this list because they exist in HRMS
-  // The routing logic checks microservice patterns FIRST, so HRMS routes will route correctly
+  // NOTE: /settings is omitted here so /settings can route to HRMS; /reports is shell-only (hub).
   const SHELL_ONLY_ROUTES = [
     '/tenant-admin',
     '/company-overview',
     '/analytics',
     '/activity',
+    '/reports',
     '/dashboard',
     '/dashboard-overview',
     '/modules',
     '/notifications',
-    '/monitoring',
-    '/qsr',
-    '/grocery',
     '/catalog',
     '/procurement',
-    '/storefront', // Shell storefront (not sales storefront)
-    '/medical',
     '/optical',
     '/prescriptions', // Shell prescriptions (not sales prescriptions)
     '/admin/activities',
@@ -141,7 +139,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     
     // HRMS routes - all HR-related paths go to HRMS
     // This includes: /hr/*, /attendance/*, /leaves/*, /payroll/*, /employees/*, etc.
-    // Also includes /settings and /reports (HRMS has these routes)
+    // Also includes /settings (HRMS); /reports is handled as a shell route below.
     if (path.startsWith('/hr') || 
         path.startsWith('/attendance') || 
         path.startsWith('/leaves') ||
@@ -164,8 +162,8 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         path.startsWith('/statutory') ||
         path.startsWith('/letters') ||
         path.startsWith('/audit') ||
-        path === '/settings' ||  // HRMS settings page
-        path === '/reports') {   // HRMS reports page
+        path === '/settings') {
+      // HRMS settings page
       // Special handling: /hr or /hr/dashboard should go to HRMS root
       if (path === '/hr' || path === '/hr/dashboard') {
         return buildMicroserviceUrl(HRMS_URL, '/')
@@ -217,8 +215,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     }
 
     // Sales/POS routes - ALL /sales/*, /pos/*, /orders/* routes go to Sales MFE
-    // Note: /storefront is shell route (already checked above)
-    if (path.startsWith('/sales') || 
+    if (path.startsWith('/sales') ||
         path.startsWith('/pos') || 
         path.startsWith('/orders')) {
       // For /sales/* routes, remove /sales prefix and send to Sales MFE
@@ -334,7 +331,6 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         { name: 'Statutory', path: '/statutory', icon: Shield },
         { name: 'Letters', path: '/letters', icon: FileText },
         { name: 'Audit', path: '/audit', icon: Shield },
-        { name: 'Reports', path: '/reports', icon: BarChart3 },
         { name: 'Settings', path: '/settings', icon: Settings }
       ]
     },
@@ -347,7 +343,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       bgColor: 'bg-green-50 dark:bg-green-900/20',
       items: [
         { name: 'Financial Dashboard', path: '/financial', icon: LayoutDashboard },
-        { name: 'Reports', path: '/financial/reports', icon: FileText },
+        { name: 'Financial reports', path: '/reports/hub', icon: FileText },
         { name: 'Chart of Accounts', path: '/financial/accounts', icon: Layers },
         { name: 'Ledger', path: '/financial/ledger', icon: BookOpen },
         { name: 'Journal Entries', path: '/financial/journal', icon: FileText },
@@ -407,7 +403,6 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         { name: 'Discounts', path: '/sales/discounts', icon: Percent },
         { name: 'Commissions', path: '/sales/commissions', icon: DollarSign },
         { name: 'Analytics', path: '/sales/analytics', icon: BarChart3 },
-        { name: 'Storefront', path: '/storefront', icon: Store },
         { name: 'Territories', path: '/sales/territories', icon: MapPin },
         { name: 'Opportunities', path: '/sales/opportunities', icon: Target }
       ]
@@ -442,13 +437,10 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       id: 'medical',
       title: 'Medical & Optical',
       icon: Stethoscope,
-      path: '/medical',
+      path: '/optical',
       color: 'text-violet-400',
       bgColor: 'bg-violet-50 dark:bg-violet-900/20',
       items: [
-        { name: 'Medical Dashboard', path: '/medical', icon: LayoutDashboard },
-        { name: 'Doctor Management', path: '/medical/doctors', icon: UserCircle },
-        { name: 'Patient Records', path: '/medical/patients', icon: Users },
         { name: 'Prescription Management', path: '/sales/prescriptions', icon: FileText },
         { name: 'Prescriptions', path: '/prescriptions', icon: FileText },
         { name: 'RX Capture', path: '/optical/rx-capture', icon: Eye },
@@ -457,31 +449,6 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         { name: 'LIMS Integration', path: '/optical/lims', icon: ActivitySquare },
         { name: 'Doctor Appointments', path: '/crm/appointments', icon: Calendar },
         { name: 'Appointment Calendar', path: '/crm/appointments/calendar', icon: Calendar }
-      ]
-    },
-    {
-      id: 'qsr',
-      title: 'QSR & Restaurant',
-      icon: UtensilsCrossed,
-      path: '/qsr',
-      color: 'text-amber-400',
-      bgColor: 'bg-amber-50 dark:bg-amber-900/20',
-      items: [
-        { name: 'Table Service', path: '/qsr/table-service', icon: Store },
-        { name: 'Kitchen Display', path: '/qsr/kitchen-display', icon: Monitor },
-        { name: 'Combos', path: '/qsr/combos', icon: Package }
-      ]
-    },
-    {
-      id: 'grocery',
-      title: 'Grocery Management',
-      icon: ShoppingBasket,
-      path: '/grocery',
-      color: 'text-lime-400',
-      bgColor: 'bg-lime-50 dark:bg-lime-900/20',
-      items: [
-        { name: 'Batch Expiry', path: '/grocery/batch-expiry', icon: Calendar },
-        { name: 'Weighted Items', path: '/grocery/weighted-items', icon: Package }
       ]
     },
     {
@@ -520,39 +487,6 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         { name: 'Scheduling', path: '/notifications/scheduling', icon: Calendar },
         { name: 'Settings', path: '/notifications/settings', icon: Settings },
         { name: 'Analytics', path: '/notifications/analytics', icon: BarChart3 }
-      ]
-    },
-    {
-      id: 'monitoring',
-      title: 'System Monitoring',
-      icon: Monitor,
-      path: '/monitoring',
-      color: 'text-red-400',
-      bgColor: 'bg-red-50 dark:bg-red-900/20',
-      items: [
-        { name: 'Dashboard', path: '/monitoring/dashboard', icon: LayoutDashboard },
-        { name: 'Applications', path: '/monitoring/applications', icon: Activity },
-        { name: 'Database', path: '/monitoring/database', icon: Database },
-        { name: 'Infrastructure', path: '/monitoring/infrastructure', icon: Server },
-        { name: 'Logs', path: '/monitoring/logs', icon: FileText },
-        { name: 'Metrics', path: '/monitoring/metrics', icon: BarChart3 },
-        { name: 'Performance', path: '/monitoring/performance', icon: TrendingUp },
-        { name: 'Alerts', path: '/monitoring/alerts', icon: AlertCircle },
-        { name: 'Reports', path: '/monitoring/reports', icon: FileText },
-        { name: 'Settings', path: '/monitoring/settings', icon: Settings }
-      ]
-    },
-    {
-      id: 'storefront',
-      title: 'Storefront',
-      icon: Store,
-      path: '/storefront',
-      color: 'text-blue-400',
-      bgColor: 'bg-blue-50 dark:bg-blue-900/20',
-      items: [
-        { name: 'Storefront', path: '/storefront', icon: Store },
-        { name: 'Products', path: '/storefront/products', icon: Package },
-        { name: 'Cart', path: '/storefront/cart', icon: ShoppingCart }
       ]
     },
     {
@@ -690,9 +624,15 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     }
     
     if (microserviceUrl) {
-      // Other microservice routes - use direct navigation (old method)
-      console.log('✅ [SimpleSidebar] Direct navigation to microservice:', microserviceUrl)
-      window.location.href = microserviceUrl
+      const needsFinanceHandoff =
+        microserviceType === 'financial' ||
+        path.startsWith('/financial') ||
+        path.startsWith('/finance')
+      const dest = needsFinanceHandoff
+        ? appendShellAuthToCrossOriginUrl(microserviceUrl, window.location.origin)
+        : microserviceUrl
+      console.log('✅ [SimpleSidebar] Direct navigation to microservice:', dest.split('?')[0])
+      window.location.href = dest
       onClose()
       return
     }

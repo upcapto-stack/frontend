@@ -11,6 +11,13 @@ import { coalesceEffectivePermissionStrings } from '@etelios/shared'
 import { syncAuthFromBrowserStorageIfNeeded } from '@etelios/shared/stores'
 import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '../../lib/microservice-urls'
+import {
+  getAccessToken,
+  getRefreshToken,
+  readUserDataJson,
+} from '@etelios/shared/lib/auth/tokenManager'
+import { storeTokenWithCode } from '@etelios/shared/lib/secure-token-transfer'
+import { ShellNavigationCoordinator } from '@etelios/shared/lib/navigation-sdk'
 // Removed: buildHRMSUrlWithToken - now using Navigation SDK with clean paths
 
 interface SidebarProps {
@@ -32,27 +39,30 @@ interface MenuItem {
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const readAccessToken = (): string | null => {
     try {
-      const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
-      return getAccessToken()
+      const t = getAccessToken()
+      if (t) return t
     } catch {
-      return localStorage.getItem('access_token') || localStorage.getItem('accessToken') || localStorage.getItem('token')
+      /* fall through */
     }
+    return localStorage.getItem('access_token') || localStorage.getItem('accessToken') || localStorage.getItem('token')
   }
   const readRefreshToken = (): string | null => {
     try {
-      const { getRefreshToken } = require('@etelios/shared/lib/auth/tokenManager')
-      return getRefreshToken()
+      const t = getRefreshToken()
+      if (t) return t
     } catch {
-      return localStorage.getItem('refresh_token')
+      /* fall through */
     }
+    return localStorage.getItem('refresh_token')
   }
   const readUserData = (): string | null => {
     try {
-      const { readUserDataJson } = require('@etelios/shared/lib/auth/tokenManager')
-      return readUserDataJson()
+      const t = readUserDataJson()
+      if (t) return t
     } catch {
-      return localStorage.getItem('user_data') || localStorage.getItem('userData')
+      /* fall through */
     }
+    return localStorage.getItem('user_data') || localStorage.getItem('userData')
   }
 
   const router = useRouter()
@@ -116,7 +126,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
             // Same origin: use secure code for all MFE links (HRMS, CRM, Admin, Financial, etc.)
             try {
-              const { storeTokenWithCode } = require('@etelios/shared/lib/secure-token-transfer')
               const userData = readUserData()
               const refreshToken = readRefreshToken()
               let user: any = null
@@ -375,16 +384,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       href: '/notifications'
     },
     {
-      id: 'monitoring',
-      label: 'System Monitoring',
-      icon: Activity,
-      children: [
-        { id: 'monitoring-dashboard', label: 'Monitoring Dashboard', icon: Activity, href: '/monitoring/dashboard' },
-        { id: 'alerts', label: 'Alerts', icon: AlertTriangle, href: '/monitoring/alerts' },
-        { id: 'logs', label: 'System Logs', icon: FileText, href: '/monitoring/logs' }
-      ]
-    },
-    {
       id: 'tenants',
       label: 'Tenant Management',
       icon: Building2,
@@ -500,9 +499,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 // FORENSIC ANALYSIS FIX: Section 7 - Preserve ACTUAL source URL
                 // Use Navigation SDK for proper context passing
                 if (typeof window !== 'undefined') {
-                  // Import Navigation SDK
-                  const { ShellNavigationCoordinator } = require('@etelios/shared/lib/navigation-sdk')
-                  
                   // Navigation context: tier from effective permissions (not raw role string)
                   let userRole = 'employee'
                   try {

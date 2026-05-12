@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
+import { POS_ROUTES } from '@/lib/pos-routes'
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -34,7 +35,8 @@ import {
   ChevronDown,
   Menu,
   X,
-  MapPin
+  MapPin,
+  Glasses
 } from 'lucide-react'
 
 interface SidebarItem {
@@ -78,7 +80,8 @@ export default function SalesSidebar({ isMobileOpen = false, onMobileClose }: Sa
         { id: 'leads', label: 'Leads', icon: Star, href: '/sales/leads' },
         { id: 'contracts', label: 'Contracts', icon: ClipboardCheck, href: '/sales/contracts' },
         { id: 'territories', label: 'Territories', icon: MapPin, href: '/sales/territories' },
-        { id: 'team', label: 'Team', icon: Users, href: '/sales/team' }
+        { id: 'team', label: 'Team', icon: Users, href: '/sales/team' },
+        { id: 'optical-orders', label: 'Optical orders', icon: Glasses, href: POS_ROUTES.optical.orders }
       ]
     },
     {
@@ -176,12 +179,6 @@ export default function SalesSidebar({ isMobileOpen = false, onMobileClose }: Sa
       label: 'Quotations',
       icon: Quote,
       href: '/quotations'
-    },
-    {
-      id: 'storefront',
-      label: 'Storefront',
-      icon: ShoppingBag,
-      href: '/storefront'
     }
   ]
 

@@ -357,7 +357,7 @@ export function explicitShellPathFromRole(role: unknown): string | null {
     return '/tenant-admin'
   }
   if (r === 'hr' || r === 'hr-head') {
-    return '/dashboard/hr-head'
+    return '/dashboard'
   }
   if (r === 'manager') {
     return '/dashboard'

@@ -6,6 +6,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { Button } from '../ui/button'
 import { Badge } from '../ui/badge'
 import { canAccessRouteForUser, filterMenuItems } from '../../utils/routeAccess'
+import { appendShellAuthToCrossOriginUrl } from '../../lib/append-shell-auth-cross-origin'
 import { buildMicroserviceUrl, getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '../../lib/microservice-urls'
 import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, Calendar, FileText, Building2, Settings, BarChart3, TrendingUp, Shield, UserCheck, Clock, Mail, Phone, Globe, Heart, Briefcase, Database, Zap, Target, PieChart, Activity, ChevronDown, ChevronRight, Home, LogOut, Bell, MessageSquare, User, Crown, Server, Info, Check, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, PieChart as PieChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Phone as PhoneIcon, Shield as ShieldIcon, Database as DatabaseIcon, Server as ServerIcon, Crown as CrownIcon, Target as TargetIcon, Zap as ZapIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, LayoutDashboard as LayoutDashboardIcon, MessageSquare as MessageSquareIcon, Info as InfoIcon, Check as CheckIcon, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserPlus, UsersRound, Building, TrendingDown, ArrowUp, ArrowDown, Award, BookOpen, ClipboardList, FolderOpen, BarChart, LineChart, Calculator, Layers, Grid, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, ClipboardCheck, UserCircle, Star, Gift, CalendarDays, UtensilsCrossed, ShoppingBasket, Grid3x3, ClipboardCheck as ClipboardCheckIcon, Monitor, ScanLine, FileCheck } from 'lucide-react'
 import { clearTokens } from '@etelios/shared/lib/auth/tokenManager'
@@ -53,13 +54,8 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
     '/dashboard-overview',
     '/modules',
     '/notifications',
-    '/monitoring',
-    '/qsr',
-    '/grocery',
     '/catalog',
     '/procurement',
-    '/storefront',
-    '/medical',
     '/optical',
     '/prescriptions',
     '/admin/activities',
@@ -98,7 +94,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
     
     // HRMS routes - all HR-related paths go to HRMS
     // This includes: /hr/*, /attendance/*, /leaves/*, /payroll/*, /employees/*, etc.
-    // Also includes /settings and /reports (HRMS has these routes)
+    // Also includes /settings (HRMS); top-level /reports is the shell hub (see SHELL_ONLY_ROUTES).
     // IMPORTANT: Strip leading /hr so we never get .../hrms/hr/... (double segment); HRMS base is already /hrms
     if (path.startsWith('/hr') || 
         path.startsWith('/attendance') || 
@@ -122,8 +118,8 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         path.startsWith('/statutory') ||
         path.startsWith('/letters') ||
         path.startsWith('/audit') ||
-        path === '/settings' ||  // HRMS settings page
-        path === '/reports') {   // HRMS reports page
+        path === '/settings') {
+      // HRMS settings page
       let hrPath = path
       if (path === '/hr' || path === '/hr/dashboard') {
         return buildMicroserviceUrl(HRMS_URL, '/')
@@ -264,7 +260,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
     
     // If path is already a full URL (starts with http:// or https://), use it directly
     if (path.startsWith('http://') || path.startsWith('https://')) {
-      window.location.href = path
+      window.location.href = appendShellAuthToCrossOriginUrl(path, window.location.origin)
       onClose()
       return
     }
@@ -283,16 +279,19 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
     }
     
     if (microserviceUrl) {
-      // Microservice route - redirect to full URL (separate app services)
-      // Store referrer for back button navigation
       if (microserviceType) {
         const referrerKey = `${microserviceType}_referrer`
         sessionStorage.setItem(referrerKey, window.location.href)
       }
-      
-      // Always use window.location.href for microservice routes (full page navigation)
-      // This ensures we navigate to the correct microservice domain/port
-      window.location.href = microserviceUrl
+
+      const needsFinanceHandoff =
+        microserviceType === 'financial' ||
+        path.startsWith('/financial') ||
+        path.startsWith('/finance')
+      const dest = needsFinanceHandoff
+        ? appendShellAuthToCrossOriginUrl(microserviceUrl, window.location.origin)
+        : microserviceUrl
+      window.location.href = dest
       onClose()
       return
     }
@@ -362,7 +361,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       bgColor: 'bg-green-50 dark:bg-green-900/20',
       items: [
         { name: 'Financial Dashboard', path: '/financial', icon: LayoutDashboard },
-        { name: 'Reports', path: '/financial/reports', icon: FileText },
+        { name: 'Financial reports', path: '/reports/hub', icon: FileText },
         { name: 'Chart of Accounts', path: '/financial/accounts', icon: Layers },
         { name: 'Ledger', path: '/financial/ledger', icon: BookOpen },
         { name: 'Journal Entries', path: '/financial/journal', icon: FileText },
@@ -420,7 +419,6 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         { name: 'Discounts', path: '/sales/discounts', icon: Percent },
         { name: 'Commissions', path: '/sales/commissions', icon: DollarSign },
         { name: 'Analytics', path: '/sales/analytics', icon: BarChart3 },
-        { name: 'Storefront', path: '/storefront', icon: Store },
         { name: 'Territories', path: '/sales/territories', icon: MapPin },
         { name: 'Opportunities', path: '/sales/opportunities', icon: Target }
       ]
@@ -456,9 +454,6 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       color: 'text-violet-400',
       bgColor: 'bg-violet-50 dark:bg-violet-900/20',
       items: [
-        { name: 'Medical Dashboard', path: '/medical', icon: LayoutDashboard },
-        { name: 'Doctor Management', path: '/medical/doctors', icon: UserCircle },
-        { name: 'Patient Records', path: '/medical/patients', icon: Users },
         { name: 'Prescription Management', path: '/sales/prescriptions', icon: FileText },
         { name: 'Prescriptions', path: '/prescriptions', icon: FileText },
         { name: 'RX Capture', path: '/optical/rx-capture', icon: Eye },
@@ -467,29 +462,6 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         { name: 'LIMS Integration', path: '/optical/lims', icon: ActivitySquare },
         { name: 'Doctor Appointments', path: '/crm/appointments', icon: Calendar },
         { name: 'Appointment Calendar', path: '/crm/appointments/calendar', icon: Calendar }
-      ]
-    },
-    {
-      id: 'qsr',
-      title: 'QSR & Restaurant',
-      icon: UtensilsCrossed,
-      color: 'text-amber-400',
-      bgColor: 'bg-amber-50 dark:bg-amber-900/20',
-      items: [
-        { name: 'Table Service', path: '/qsr/table-service', icon: Store },
-        { name: 'Kitchen Display', path: '/qsr/kitchen-display', icon: Monitor },
-        { name: 'Combos', path: '/qsr/combos', icon: Package }
-      ]
-    },
-    {
-      id: 'grocery',
-      title: 'Grocery Management',
-      icon: ShoppingBasket,
-      color: 'text-lime-400',
-      bgColor: 'bg-lime-50 dark:bg-lime-900/20',
-      items: [
-        { name: 'Batch Expiry', path: '/grocery/batch-expiry', icon: Calendar },
-        { name: 'Weighted Items', path: '/grocery/weighted-items', icon: Package }
       ]
     },
     {
@@ -525,37 +497,6 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         { name: 'Scheduling', path: '/notifications/scheduling', icon: Calendar },
         { name: 'Settings', path: '/notifications/settings', icon: Settings },
         { name: 'Analytics', path: '/notifications/analytics', icon: BarChart3 }
-      ]
-    },
-    {
-      id: 'monitoring',
-      title: 'System Monitoring',
-      icon: Monitor,
-      color: 'text-red-400',
-      bgColor: 'bg-red-50 dark:bg-red-900/20',
-      items: [
-        { name: 'Dashboard', path: '/monitoring/dashboard', icon: LayoutDashboard },
-        { name: 'Applications', path: '/monitoring/applications', icon: Activity },
-        { name: 'Database', path: '/monitoring/database', icon: Database },
-        { name: 'Infrastructure', path: '/monitoring/infrastructure', icon: Server },
-        { name: 'Logs', path: '/monitoring/logs', icon: FileText },
-        { name: 'Metrics', path: '/monitoring/metrics', icon: BarChart3 },
-        { name: 'Performance', path: '/monitoring/performance', icon: TrendingUp },
-        { name: 'Alerts', path: '/monitoring/alerts', icon: AlertCircle },
-        { name: 'Reports', path: '/monitoring/reports', icon: FileText },
-        { name: 'Settings', path: '/monitoring/settings', icon: Settings }
-      ]
-    },
-    {
-      id: 'storefront',
-      title: 'Storefront',
-      icon: Store,
-      color: 'text-blue-400',
-      bgColor: 'bg-blue-50 dark:bg-blue-900/20',
-      items: [
-        { name: 'Storefront', path: '/storefront', icon: Store },
-        { name: 'Products', path: '/storefront/products', icon: Package },
-        { name: 'Cart', path: '/storefront/cart', icon: ShoppingCart }
       ]
     },
     {
