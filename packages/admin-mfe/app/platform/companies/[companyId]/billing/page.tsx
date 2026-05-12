@@ -1,139 +1,112 @@
 'use client'
 
-import { useState, useEffect, use } from 'react'
+import { useState, useEffect, useCallback, use } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import AdminLayout from '@/components/layout/AdminLayout'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Building2, ArrowLeft, DollarSign, CreditCard, Calendar, FileText, TrendingUp, Eye, BarChart3 } from 'lucide-react'
-import Link from 'next/link'
-
-interface BillingData {
-  currentPlan: {
-    name: string
-    price: number
-    currency: string
-    billingCycle: 'monthly' | 'yearly'
-    nextBillingDate: string
-  }
-  paymentMethod: {
-    type: string
-    last4: string
-    expiryDate: string
-  }
-  invoices: Array<{
-    id: string
-    date: string
-    amount: number
-    status: 'paid' | 'pending' | 'overdue'
-    description: string
-  }>
-  totalRevenue: number
-  lifetimeValue: number
-}
+import AdminLayout from '@/components/layout/AdminLayout'
+import {
+  ArrowLeft, DollarSign, FileText, Eye, Palette, Loader2,
+  AlertTriangle, RefreshCw, CheckCircle, Clock, Ban, ExternalLink, Receipt
+} from 'lucide-react'
+import { getTenantBilling } from '@/lib/api/super-admin-api'
+import type { BillingRecord } from '@/lib/api/super-admin.types'
 
 interface CompanyBillingPageProps {
   params: Promise<{ companyId: string }>
 }
 
+function formatINR(paise: number): string {
+  return `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
+function formatDate(iso: string | null): string {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })
+}
+
+function statusBadge(status: BillingRecord['status']) {
+  switch (status) {
+    case 'paid':
+      return <Badge className="bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400"><CheckCircle className="h-3 w-3 mr-1" />Paid</Badge>
+    case 'pending':
+      return <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400"><Clock className="h-3 w-3 mr-1" />Pending</Badge>
+    case 'overdue':
+      return <Badge className="bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400"><AlertTriangle className="h-3 w-3 mr-1" />Overdue</Badge>
+    case 'failed':
+      return <Badge className="bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400"><Ban className="h-3 w-3 mr-1" />Failed</Badge>
+    case 'refunded':
+      return <Badge className="bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-300">Refunded</Badge>
+  }
+}
+
 export default function CompanyBillingPage({ params }: CompanyBillingPageProps) {
   const router = useRouter()
   const resolvedParams = use(params)
-  const [billing, setBilling] = useState<BillingData | null>(null)
+  const [records, setRecords] = useState<BillingRecord[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    const fetchBilling = async () => {
+  const fetchBilling = useCallback(async () => {
+    try {
       setLoading(true)
-      try {
-        // TODO: Replace with actual API call using service layer
-        await new Promise(resolve => setTimeout(resolve, 1000))
-        
-        const demoBilling: BillingData = {
-          currentPlan: {
-            name: 'Enterprise',
-            price: 50000,
-            currency: 'INR',
-            billingCycle: 'monthly',
-            nextBillingDate: '2025-02-15'
-          },
-          paymentMethod: {
-            type: 'card',
-            last4: '4242',
-            expiryDate: '12/25'
-          },
-          invoices: [
-            {
-              id: 'INV-001',
-              date: '2024-12-15',
-              amount: 50000,
-              status: 'paid',
-              description: 'Monthly subscription - Enterprise Plan'
-            },
-            {
-              id: 'INV-002',
-              date: '2024-11-15',
-              amount: 50000,
-              status: 'paid',
-              description: 'Monthly subscription - Enterprise Plan'
-            },
-            {
-              id: 'INV-003',
-              date: '2024-10-15',
-              amount: 50000,
-              status: 'paid',
-              description: 'Monthly subscription - Enterprise Plan'
-            }
-          ],
-          totalRevenue: 150000,
-          lifetimeValue: 600000
-        }
-        
-        setBilling(demoBilling)
-      } catch (error) {
-        console.error('Error fetching billing:', error)
-      } finally {
-        setLoading(false)
-      }
+      setError(null)
+      const res = await getTenantBilling(resolvedParams.companyId)
+      setRecords(res.data)
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } }
+      setError(e?.error?.message ?? 'Failed to load billing data')
+    } finally {
+      setLoading(false)
     }
-
-    fetchBilling()
   }, [resolvedParams.companyId])
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'paid':
-        return <Badge className="bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400">Paid</Badge>
-      case 'pending':
-        return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400">Pending</Badge>
-      case 'overdue':
-        return <Badge className="bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400">Overdue</Badge>
-      default:
-        return <Badge variant="secondary">{status}</Badge>
-    }
-  }
+  useEffect(() => { fetchBilling() }, [fetchBilling])
+
+  // Summary derived from invoice list (per-tenant MRR/LTV aren't returned by backend)
+  const totalPaid = records
+    .filter((r) => r.status === 'paid')
+    .reduce((sum, r) => sum + r.amount, 0)
+  const totalPending = records
+    .filter((r) => r.status === 'pending')
+    .reduce((sum, r) => sum + r.amount, 0)
+  const totalOverdue = records
+    .filter((r) => r.status === 'overdue')
+    .reduce((sum, r) => sum + r.amount, 0)
 
   if (loading) {
     return (
       <AdminLayout>
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-            <p className="mt-4 text-gray-200">Loading billing data...</p>
+            <Loader2 className="h-8 w-8 animate-spin text-blue-500 mx-auto mb-3" />
+            <p className="text-gray-700 dark:text-gray-300">Loading billing data...</p>
           </div>
         </div>
       </AdminLayout>
     )
   }
 
-  if (!billing) {
+  if (error) {
     return (
       <AdminLayout>
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className="text-center">
-            <DollarSign className="mx-auto h-12 w-12 text-gray-200" />
-            <h3 className="mt-2 text-sm font-medium text-white">Billing data not found</h3>
+            <AlertTriangle className="mx-auto h-12 w-12 text-orange-500 mb-4" />
+            <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">Failed to load billing</h3>
+            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 mb-4">{error}</p>
+            <div className="flex gap-2 justify-center">
+              <Button variant="outline" onClick={() => router.back()}>
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Go Back
+              </Button>
+              <Button onClick={fetchBilling}>
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Retry
+              </Button>
+            </div>
           </div>
         </div>
       </AdminLayout>
@@ -143,6 +116,7 @@ export default function CompanyBillingPage({ params }: CompanyBillingPageProps) 
   return (
     <AdminLayout>
       <div className="p-4 sm:p-6 lg:p-8">
+
         {/* Header */}
         <div className="mb-6 lg:mb-8">
           <div className="flex items-center space-x-4 mb-4">
@@ -157,10 +131,10 @@ export default function CompanyBillingPage({ params }: CompanyBillingPageProps) 
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl sm:text-3xl font-bold text-white">
-                Billing Overview
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+                Billing
               </h1>
-              <Badge className="bg-yellow-500/20 text-yellow-300 border-yellow-500/50">
+              <Badge className="bg-yellow-500/20 text-yellow-700 border-yellow-500/50 dark:text-yellow-300">
                 READ-ONLY
               </Badge>
             </div>
@@ -171,120 +145,155 @@ export default function CompanyBillingPage({ params }: CompanyBillingPageProps) 
                   Overview
                 </Button>
               </Link>
-              <Link href={`/platform/companies/${resolvedParams.companyId}/usage`}>
+              <Link href={`/platform/companies/${resolvedParams.companyId}/branding`}>
                 <Button variant="outline" size="sm">
-                  <BarChart3 className="h-4 w-4 mr-2" />
-                  Usage
+                  <Palette className="h-4 w-4 mr-2" />
+                  Branding
                 </Button>
               </Link>
             </div>
           </div>
-          <p className="text-gray-200 mt-2">
-            Platform Admin - READ-ONLY Billing Overview. Billing management is tenant-operational.
+          <p className="text-gray-600 dark:text-gray-400 mt-2">
+            Platform Admin — READ-ONLY billing history for this tenant. Billing management is tenant-operational.
           </p>
         </div>
 
-        {/* Revenue Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-            <CardHeader>
-              <CardTitle className="text-white text-sm font-medium">Total Revenue</CardTitle>
+        {/* Summary cards (derived from invoice list) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 lg:mb-8">
+
+          <Card className="bg-white dark:bg-white/10 backdrop-blur-sm border-gray-200 dark:border-gray-700">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Paid</CardTitle>
+              <div className="bg-green-100 dark:bg-green-900/20 p-2 rounded-lg">
+                <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
+              </div>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold text-white">
-                ₹{billing.totalRevenue.toLocaleString()}
-              </p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">{formatINR(totalPaid)}</div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">All-time successful payments</p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-            <CardHeader>
-              <CardTitle className="text-white text-sm font-medium">Lifetime Value</CardTitle>
+          <Card className="bg-white dark:bg-white/10 backdrop-blur-sm border-gray-200 dark:border-gray-700">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Pending</CardTitle>
+              <div className="bg-amber-100 dark:bg-amber-900/20 p-2 rounded-lg">
+                <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              </div>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold text-white">
-                ₹{billing.lifetimeValue.toLocaleString()}
-              </p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">{formatINR(totalPending)}</div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Awaiting payment</p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-            <CardHeader>
-              <CardTitle className="text-white text-sm font-medium">Current Plan</CardTitle>
+          <Card className="bg-white dark:bg-white/10 backdrop-blur-sm border-gray-200 dark:border-gray-700">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Overdue</CardTitle>
+              <div className="bg-red-100 dark:bg-red-900/20 p-2 rounded-lg">
+                <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
+              </div>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-white">{billing.currentPlan.name}</p>
-              <p className="text-sm text-gray-300 mt-1">
-                ₹{billing.currentPlan.price.toLocaleString()}/{billing.currentPlan.billingCycle === 'monthly' ? 'mo' : 'yr'}
-              </p>
+              <div className={`text-2xl font-bold ${totalOverdue > 0 ? 'text-red-600' : 'text-gray-900 dark:text-white'}`}>
+                {formatINR(totalOverdue)}
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Past due date</p>
             </CardContent>
           </Card>
+
+          <Card className="bg-white dark:bg-white/10 backdrop-blur-sm border-gray-200 dark:border-gray-700">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Invoices</CardTitle>
+              <div className="bg-blue-100 dark:bg-blue-900/20 p-2 rounded-lg">
+                <Receipt className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">{records.length.toLocaleString('en-IN')}</div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Total billing records</p>
+            </CardContent>
+          </Card>
+
         </div>
 
-        {/* Current Plan Details */}
-        <Card className="bg-white/10 backdrop-blur-sm border-white/20 mb-6">
+        {/* Invoice list */}
+        <Card className="bg-white dark:bg-white/10 backdrop-blur-sm border-gray-200 dark:border-gray-700">
           <CardHeader>
-            <CardTitle className="text-white">Current Subscription</CardTitle>
+            <CardTitle className="flex items-center text-gray-900 dark:text-white">
+              <FileText className="h-5 w-5 mr-2 text-blue-500" />
+              Billing History
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm text-gray-300 mb-1">Plan Name</p>
-                <p className="text-lg font-semibold text-white">{billing.currentPlan.name}</p>
+            {records.length === 0 ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="text-center">
+                  <Receipt className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+                  <p className="text-gray-900 dark:text-white font-semibold mb-1">No billing records</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">This tenant has no invoices yet.</p>
+                </div>
               </div>
-              <div>
-                <p className="text-sm text-gray-300 mb-1">Billing Cycle</p>
-                <p className="text-lg font-semibold text-white capitalize">{billing.currentPlan.billingCycle}</p>
+            ) : (
+              <div className="space-y-3">
+                {records.map((r) => (
+                  <div
+                    key={r._id}
+                    className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700"
+                  >
+                    <div className="flex items-start space-x-4 min-w-0 flex-1">
+                      <FileText className="h-5 w-5 text-gray-400 flex-shrink-0 mt-0.5" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <p className="font-medium text-gray-900 dark:text-white truncate">
+                            {r.gateway_payment_id || r._id}
+                          </p>
+                          <Badge variant="outline" className="text-xs capitalize">{r.gateway}</Badge>
+                          <Badge variant="outline" className="text-xs capitalize">{r.plan_type}</Badge>
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {r.billing_period_start && r.billing_period_end
+                            ? `${formatDate(r.billing_period_start)} → ${formatDate(r.billing_period_end)}`
+                            : `Created ${formatDate(r.createdAt)}`}
+                        </p>
+                        {r.paid_at && (
+                          <p className="text-xs text-gray-400 mt-0.5">
+                            Paid on {formatDate(r.paid_at)}
+                          </p>
+                        )}
+                        {r.failure_reason && (
+                          <p className="text-xs text-red-600 mt-0.5">
+                            Failure: {r.failure_reason}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-3 flex-shrink-0 ml-3">
+                      <div className="text-right">
+                        <p className="text-lg font-semibold text-gray-900 dark:text-white">
+                          {formatINR(r.amount)}
+                        </p>
+                        <div className="mt-1">{statusBadge(r.status)}</div>
+                      </div>
+                      {r.invoice_url && (
+                        <a
+                          href={r.invoice_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                          title="View invoice"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div>
-                <p className="text-sm text-gray-300 mb-1">Next Billing Date</p>
-                <p className="text-lg font-semibold text-white">
-                  {new Date(billing.currentPlan.nextBillingDate).toLocaleDateString()}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-300 mb-1">Payment Method</p>
-                <p className="text-lg font-semibold text-white">
-                  {billing.paymentMethod.type.toUpperCase()} •••• {billing.paymentMethod.last4}
-                </p>
-              </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 
-        {/* Recent Invoices */}
-        <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-          <CardHeader>
-            <CardTitle className="text-white">Recent Invoices</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {billing.invoices.map((invoice) => (
-                <div
-                  key={invoice.id}
-                  className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/10"
-                >
-                  <div className="flex items-center space-x-4">
-                    <FileText className="h-5 w-5 text-gray-400" />
-                    <div>
-                      <p className="text-white font-medium">{invoice.id}</p>
-                      <p className="text-sm text-gray-400">{invoice.description}</p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        {new Date(invoice.date).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center space-x-4">
-                    <p className="text-lg font-semibold text-white">
-                      ₹{invoice.amount.toLocaleString()}
-                    </p>
-                    {getStatusBadge(invoice.status)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
       </div>
     </AdminLayout>
   )

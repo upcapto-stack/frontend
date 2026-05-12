@@ -8,8 +8,8 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import AdminLayout from '@/components/layout/AdminLayout'
 import {
-  ArrowLeft, Users, DollarSign, Calendar, BarChart3, Activity,
-  CheckCircle, AlertCircle, Clock, TrendingUp, Palette, Loader2,
+  ArrowLeft, Users, DollarSign, Calendar, Activity,
+  CheckCircle, AlertCircle, Clock, Palette, Loader2,
   RefreshCw, AlertTriangle, Ban, Crown
 } from 'lucide-react'
 import { getTenant } from '@/lib/api/super-admin-api'
@@ -147,18 +147,6 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
                 <Button variant="outline" size="sm">
                   <Palette className="h-4 w-4 mr-2" />
                   Branding
-                </Button>
-              </Link>
-              <Link href={`/platform/companies/${routeKey}/usage`}>
-                <Button variant="outline" size="sm">
-                  <BarChart3 className="h-4 w-4 mr-2" />
-                  Usage
-                </Button>
-              </Link>
-              <Link href={`/platform/companies/${routeKey}/limits`}>
-                <Button variant="outline" size="sm">
-                  <TrendingUp className="h-4 w-4 mr-2" />
-                  Limits
                 </Button>
               </Link>
               <Link href={`/platform/companies/${routeKey}/billing`}>
