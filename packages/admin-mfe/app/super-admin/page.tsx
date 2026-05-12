@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,13 +20,9 @@ import {
 } from 'lucide-react'
 
 // Import API hooks
-import {
-  usePlatformMetrics,
-  useSystemAlerts,
-  useRecentActivities,
-  useSystemHealth,
-} from '@/hooks/useAdminReads'
 import { useTenants } from '@/hooks/useTenants'
+import { getOverview } from '@/lib/api/super-admin-api'
+import type { OverviewResponse } from '@/lib/api/super-admin.types'
 
 // Import tab components
 import OverviewTab from './overview-tab'
@@ -101,24 +97,35 @@ export default function SuperAdminDashboard() {
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [activeTab, setActiveTab] = useState('overview')
-  const [timeRange, setTimeRange] = useState('7d')
 
-  // API Hooks for real data - NO MOCK DATA
-  const { data: platformMetrics, loading: metricsLoading, error: metricsError, refetch: refetchMetrics } = usePlatformMetrics()
-  const { data: tenantsData, loading: tenantsLoading, error: tenantsError, refetch: refetchTenants } = useTenants({ 
-    search: searchTerm, 
-    status: filterStatus 
+  // Overview data from real API (replaces 4 mock hooks)
+  const [overview, setOverview] = useState<OverviewResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const fetchOverview = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const data = await getOverview()
+      setOverview(data)
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } }
+      setError(e?.error?.message ?? 'Failed to load overview')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  // Tenants data — kept as hook since TenantsTab consumes it
+  const { data: tenantsData, loading: tenantsLoading, error: tenantsError, refetch: refetchTenants } = useTenants({
+    search: searchTerm,
+    status: filterStatus,
   })
-  const { data: systemAlerts, loading: alertsLoading, refetch: refetchAlerts } = useSystemAlerts()
-  const { data: recentActivities, loading: activitiesLoading, refetch: refetchActivities } = useRecentActivities(10)
-  const { data: systemHealth, loading: healthLoading, refetch: refetchHealth } = useSystemHealth()
 
   // Extract tenants from API response (API returns loosely typed payload)
   const tenants = (tenantsData?.data ?? []) as Tenant[]
   const totalTenants = tenantsData?.total || 0
-  
-  // Overall loading state - don't block UI for individual API failures
-  const loading = false // Let individual components handle their own loading
 
   // Sync token from cookie to localStorage (middleware sets cookie on _auth_code redirect; client checks localStorage)
   const syncTokenFromCookie = (): string | null => {
@@ -176,15 +183,17 @@ export default function SuperAdminDashboard() {
     })()
   }, [])
 
+  // Fetch overview once authentication is confirmed
+  useEffect(() => {
+    if (authChecked) fetchOverview()
+  }, [authChecked, fetchOverview])
+
   // Refresh all data
   const handleRefresh = async () => {
     try {
       await Promise.all([
-        refetchMetrics(),
+        fetchOverview(),
         refetchTenants(),
-        refetchAlerts(),
-        refetchActivities(),
-        refetchHealth()
       ])
     } catch (error) {
       console.error('Error refreshing data:', error)
@@ -221,32 +230,7 @@ export default function SuperAdminDashboard() {
     }
   }
 
-  // Navigation handlers for other sections
-  const handleManageUsers = () => {
-    router.push('/platform/companies')
-  }
-
-  const handleViewAnalytics = () => {
-    router.push('/analytics')
-  }
-
-  const handleSystemSettings = () => {
-    router.push('/system')
-  }
-
-  const handleSecurityCenter = () => {
-    router.push('/security')
-  }
-
-  const handleBillingDashboard = () => {
-    router.push('/billing')
-  }
-
-  const handlePlatformSettings = () => {
-    router.push('/settings')
-  }
-
-  // Helper functions
+  // Helper functions (still used by TenantsTab)
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -257,25 +241,6 @@ export default function SuperAdminDashboard() {
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat('en-US').format(num)
-  }
-
-  const getAlertIcon = (type: string) => {
-    switch (type) {
-      case 'error': return <AlertTriangle className="h-4 w-4 text-red-500" />
-      case 'warning': return <AlertCircle className="h-4 w-4 text-yellow-500" />
-      case 'success': return <CheckCircle className="h-4 w-4 text-green-500" />
-      default: return <Info className="h-4 w-4 text-blue-500" />
-    }
-  }
-
-  const getActivityIcon = (type: string) => {
-    switch (type) {
-      case 'tenant': return <Building2 className="h-4 w-4 text-blue-500" />
-      case 'user': return <Users className="h-4 w-4 text-green-500" />
-      case 'security': return <Shield className="h-4 w-4 text-red-500" />
-      case 'system': return <Server className="h-4 w-4 text-purple-500" />
-      default: return <Activity className="h-4 w-4 text-gray-500" />
-    }
   }
 
   if (!authChecked || loading) {
@@ -377,18 +342,10 @@ export default function SuperAdminDashboard() {
             {/* Tab Contents */}
             <TabsContent value="overview" className="space-y-6">
               <OverviewTab
-                platformMetrics={platformMetrics}
-                systemAlerts={systemAlerts || []}
-                recentActivities={recentActivities || []}
-                formatCurrency={formatCurrency}
-                formatNumber={formatNumber}
-                getAlertIcon={getAlertIcon}
-                getActivityIcon={getActivityIcon}
-                timeRange={timeRange}
-                setTimeRange={setTimeRange}
+                overview={overview}
                 loading={loading}
-                error={metricsError}
-                systemHealth={systemHealth}
+                error={error}
+                onRefresh={fetchOverview}
               />
             </TabsContent>
 
