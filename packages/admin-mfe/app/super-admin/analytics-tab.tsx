@@ -223,7 +223,7 @@ export default function AnalyticsTab() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                 <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `₹${v.toLocaleString('en-IN')}`} />
-                <Tooltip formatter={(v: number) => [`₹${v.toLocaleString('en-IN')}`, 'MRR']} />
+                <Tooltip formatter={(v) => [`₹${Number(v).toLocaleString('en-IN')}`, 'MRR']} />
                 <Area type="monotone" dataKey="mrr" stroke="#22c55e" fill="url(#revenueGrad)" strokeWidth={2} dot={false} />
               </AreaChart>
             </ResponsiveContainer>
