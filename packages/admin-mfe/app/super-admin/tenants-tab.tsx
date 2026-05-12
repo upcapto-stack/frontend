@@ -1,310 +1,210 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { 
-  Building2, Users, Settings, Plus, Search, Filter, MoreVertical, Edit, Trash2, Eye, 
-  BarChart3, Globe, Shield, Activity, TrendingUp, AlertCircle, CheckCircle, Clock, 
-  DollarSign, User, Star, Check, Mail, Phone, MapPin, Calendar, Package,
-  ArrowUp, ArrowDown, ExternalLink, Copy, Download, Upload, Pause, Play, Ban,
-  AlertTriangle, RefreshCw
+import {
+  Building2, Users, Search, Plus, RefreshCw, Loader2, AlertTriangle, Eye,
+  Pause, Play, Trash2, ChevronLeft, ChevronRight, CheckCircle, Clock, Ban, Activity,
 } from 'lucide-react'
+import { getTenants, suspendTenant, activateTenant, deleteTenant } from '@/lib/api/super-admin-api'
+import type { Tenant, Pagination } from '@/lib/api/super-admin.types'
 
-interface Tenant {
-  id: string
-  name: string
-  domain: string
-  status: 'active' | 'inactive' | 'suspended'
-  plan: 'basic' | 'premium' | 'enterprise'
-  users: number
-  createdAt: string
-  lastActive: string
-  revenue: number
-  logo?: string
-  primaryColor: string
-  secondaryColor: string
-  email: string
-  phone: string
-  address: string
-  city: string
-  country: string
-  storageUsed: number
-  storageLimit: number
-  apiCalls: number
-  modules: string[]
+type StatusFilter = 'all' | 'active' | 'suspended' | 'trial' | 'churned'
+type PlanFilter = 'all' | 'starter' | 'professional' | 'enterprise'
+
+function statusBadge(status: Tenant['status']): { variant: 'default' | 'secondary' | 'destructive' | 'outline'; icon: typeof CheckCircle } {
+  switch (status) {
+    case 'active': return { variant: 'default', icon: CheckCircle }
+    case 'trial': return { variant: 'secondary', icon: Clock }
+    case 'suspended': return { variant: 'destructive', icon: Ban }
+    case 'churned': return { variant: 'outline', icon: Activity }
+  }
 }
 
-interface TenantsTabProps {
-  tenants: Tenant[]
-  searchTerm: string
-  setSearchTerm: (term: string) => void
-  filterStatus: string
-  setFilterStatus: (status: string) => void
-  handleAddTenant: () => void
-  handleViewTenant: (tenant: Tenant) => void
-  handleEditTenant: (tenant: Tenant) => void
-  handleDeleteTenant: (tenant: Tenant) => void
-  formatCurrency: (amount: number) => string
-  formatNumber: (num: number) => string
-  loading?: boolean
-  error?: string | null
-  totalTenants?: number
+function planBadgeClass(plan: Tenant['plan_type']): string {
+  switch (plan) {
+    case 'starter': return 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
+    case 'professional': return 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400'
+    case 'enterprise': return 'bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400'
+  }
 }
 
-export default function TenantsTab({
-  tenants,
-  searchTerm,
-  setSearchTerm,
-  filterStatus,
-  setFilterStatus,
-  handleAddTenant,
-  handleViewTenant,
-  handleEditTenant,
-  handleDeleteTenant,
-  formatCurrency,
-  formatNumber,
-  loading = false,
-  error = null,
-  totalTenants = 0
-}: TenantsTabProps) {
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid')
-  const [sortBy, setSortBy] = useState<'name' | 'users' | 'revenue' | 'created'>('name')
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
-  const [selectedTenants, setSelectedTenants] = useState<string[]>([])
+function formatDate(iso: string | null): string {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })
+}
 
-  // Initialize displayTenants first
-  const displayTenants = tenants || []
-  const hasError = error !== null
+const PER_PAGE = 20
 
-  const filteredTenants = displayTenants.filter(tenant => {
-    const matchesSearch = tenant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         tenant.domain.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         tenant.email.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesFilter = filterStatus === 'all' || tenant.status === filterStatus
-    return matchesSearch && matchesFilter
-  })
+export default function TenantsTab() {
+  const router = useRouter()
 
-  const sortedTenants = [...filteredTenants].sort((a, b) => {
-    let aValue: any, bValue: any
-    switch (sortBy) {
-      case 'name':
-        aValue = a.name.toLowerCase()
-        bValue = b.name.toLowerCase()
-        break
-      case 'users':
-        aValue = a.users
-        bValue = b.users
-        break
-      case 'revenue':
-        aValue = a.revenue
-        bValue = b.revenue
-        break
-      case 'created':
-        aValue = new Date(a.createdAt)
-        bValue = new Date(b.createdAt)
-        break
-      default:
-        return 0
+  const [tenants, setTenants] = useState<Tenant[]>([])
+  const [pagination, setPagination] = useState<Pagination | null>(null)
+  const [summary, setSummary] = useState<{ total: number; active: number; suspended: number; trial: number } | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const [searchTerm, setSearchTerm] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [planFilter, setPlanFilter] = useState<PlanFilter>('all')
+  const [page, setPage] = useState(1)
+
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm), 300)
+    return () => clearTimeout(t)
+  }, [searchTerm])
+
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const res = await getTenants({
+        page,
+        per_page: PER_PAGE,
+        search: debouncedSearch || undefined,
+        status: statusFilter === 'all' ? undefined : statusFilter,
+        plan_type: planFilter === 'all' ? undefined : planFilter,
+      })
+      setTenants(res.data)
+      setPagination(res.pagination)
+      setSummary(res.summary)
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } }
+      setError(e?.error?.message ?? 'Failed to load tenants')
+    } finally {
+      setLoading(false)
     }
-    
-    if (sortOrder === 'asc') {
-      return aValue < bValue ? -1 : aValue > bValue ? 1 : 0
-    } else {
-      return aValue > bValue ? -1 : aValue < bValue ? 1 : 0
-    }
-  })
+  }, [page, debouncedSearch, statusFilter, planFilter])
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'active': return 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
-      case 'inactive': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400'
-      case 'suspended': return 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
-      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400'
-    }
-  }
+  useEffect(() => { fetchData() }, [fetchData])
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'active': return <CheckCircle className="h-4 w-4" />
-      case 'inactive': return <Clock className="h-4 w-4" />
-      case 'suspended': return <AlertCircle className="h-4 w-4" />
-      default: return <Activity className="h-4 w-4" />
+  useEffect(() => { setPage(1) }, [debouncedSearch, statusFilter, planFilter])
+
+  const handleAdd = () => router.push('/platform/companies/new')
+  const handleView = (t: Tenant) => router.push(`/platform/companies/${t.slug}/overview`)
+
+  const handleSuspend = async (t: Tenant) => {
+    const reason = window.prompt(`Reason for suspending "${t.name}"?`)
+    if (!reason) return
+    try {
+      setBusyId(t._id)
+      await suspendTenant(t._id, reason)
+      await fetchData()
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } }
+      window.alert(e?.error?.message ?? 'Failed to suspend tenant')
+    } finally {
+      setBusyId(null)
     }
   }
 
-  const getPlanColor = (plan: string) => {
-    switch (plan) {
-      case 'basic': return 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
-      case 'premium': return 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400'
-      case 'enterprise': return 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-400'
-      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400'
+  const handleActivate = async (t: Tenant) => {
+    try {
+      setBusyId(t._id)
+      await activateTenant(t._id)
+      await fetchData()
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } }
+      window.alert(e?.error?.message ?? 'Failed to activate tenant')
+    } finally {
+      setBusyId(null)
     }
   }
 
-  const handleBulkAction = (action: string) => {
-    console.log(`Bulk action: ${action} on tenants:`, selectedTenants)
-    // Implement bulk actions here
-  }
-
-  const toggleTenantSelection = (tenantId: string) => {
-    setSelectedTenants(prev => 
-      prev.includes(tenantId) 
-        ? prev.filter(id => id !== tenantId)
-        : [...prev, tenantId]
-    )
-  }
-
-  const selectAllTenants = () => {
-    if (selectedTenants.length === sortedTenants.length) {
-      setSelectedTenants([])
-    } else {
-      setSelectedTenants(sortedTenants.map(t => t.id))
+  const handleDelete = async (t: Tenant) => {
+    if (!window.confirm(`Delete tenant "${t.name}"? This cannot be undone.`)) return
+    try {
+      setBusyId(t._id)
+      await deleteTenant(t._id)
+      await fetchData()
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } }
+      window.alert(e?.error?.message ?? 'Failed to delete tenant')
+    } finally {
+      setBusyId(null)
     }
   }
+
+  const summaryCards = [
+    { label: 'Total Tenants', value: summary?.total ?? 0, icon: Building2, color: 'text-blue-600', bg: 'bg-blue-100 dark:bg-blue-900/20' },
+    { label: 'Active', value: summary?.active ?? 0, icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-100 dark:bg-green-900/20' },
+    { label: 'Trial', value: summary?.trial ?? 0, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-100 dark:bg-amber-900/20' },
+    { label: 'Suspended', value: summary?.suspended ?? 0, icon: Ban, color: 'text-red-600', bg: 'bg-red-100 dark:bg-red-900/20' },
+  ]
 
   return (
     <div className="space-y-6">
-      {/* Header with Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="bg-gradient-to-r from-blue-500 to-blue-600 text-white">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-blue-100 text-sm">Total Tenants</p>
-                <p className="text-2xl font-bold">{displayTenants.length}</p>
-              </div>
-              <Building2 className="h-8 w-8 text-blue-200" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-gradient-to-r from-green-500 to-green-600 text-white">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-green-100 text-sm">Active Tenants</p>
-                <p className="text-2xl font-bold">{displayTenants.filter(t => t.status === 'active').length}</p>
-              </div>
-              <CheckCircle className="h-8 w-8 text-green-200" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-gradient-to-r from-purple-500 to-purple-600 text-white">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-purple-100 text-sm">Total Users</p>
-                <p className="text-2xl font-bold">{formatNumber(displayTenants.reduce((sum, t) => sum + t.users, 0))}</p>
-              </div>
-              <Users className="h-8 w-8 text-purple-200" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-gradient-to-r from-orange-500 to-orange-600 text-white">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-orange-100 text-sm">Total Revenue</p>
-                <p className="text-2xl font-bold">{formatCurrency(displayTenants.reduce((sum, t) => sum + t.revenue, 0))}</p>
-              </div>
-              <DollarSign className="h-8 w-8 text-orange-200" />
-            </div>
-          </CardContent>
-        </Card>
+
+      {/* Summary */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {summaryCards.map((c, i) => {
+          const Icon = c.icon
+          return (
+            <Card key={i} className="bg-white/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">{c.label}</CardTitle>
+                <div className={`${c.bg} p-2 rounded-lg`}>
+                  <Icon className={`h-4 w-4 ${c.color}`} />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className={`text-2xl font-bold ${c.color}`}>{c.value.toLocaleString('en-IN')}</div>
+              </CardContent>
+            </Card>
+          )
+        })}
       </div>
 
       {/* Controls */}
-      <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
+      <Card className="bg-white/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
         <CardContent className="p-4">
-          {hasError && (
-            <div className="mb-4 p-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-lg">
-              <div className="flex items-center">
-                <AlertTriangle className="h-4 w-4 text-orange-600 mr-2" />
-                <span className="text-sm text-orange-800 dark:text-orange-200">
-                  Demo Mode: API not connected. Showing sample interface.
-                </span>
-              </div>
-            </div>
-          )}
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-            <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center flex-1">
-              {/* Search */}
+          <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+            <div className="flex flex-col sm:flex-row gap-3 flex-1">
               <div className="relative flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
-                  placeholder="Search tenants..."
+                  placeholder="Search by name or email..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
                 />
               </div>
-
-              {/* Filters */}
-              <div className="flex items-center space-x-2">
-                <Filter className="h-4 w-4 text-gray-400" />
-                <select
-                  value={filterStatus}
-                  onChange={(e) => setFilterStatus(e.target.value)}
-                  className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 bg-white dark:bg-gray-700 text-sm"
-                >
-                  <option value="all">All Status</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                  <option value="suspended">Suspended</option>
-                </select>
-              </div>
-
-              {/* Sort */}
-              <div className="flex items-center space-x-2">
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as any)}
-                  className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 bg-white dark:bg-gray-700 text-sm"
-                >
-                  <option value="name">Sort by Name</option>
-                  <option value="users">Sort by Users</option>
-                  <option value="revenue">Sort by Revenue</option>
-                  <option value="created">Sort by Created</option>
-                </select>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-                >
-                  {sortOrder === 'asc' ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
-                </Button>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center space-x-2">
-              {selectedTenants.length > 0 && (
-                <div className="flex items-center space-x-2 mr-4">
-                  <span className="text-sm text-gray-600 dark:text-gray-400">
-                    {selectedTenants.length} selected
-                  </span>
-                  <Button size="sm" variant="outline" onClick={() => handleBulkAction('activate')}>
-                    <Play className="h-4 w-4 mr-1" />
-                    Activate
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => handleBulkAction('suspend')}>
-                    <Pause className="h-4 w-4 mr-1" />
-                    Suspend
-                  </Button>
-                </div>
-              )}
-              
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setViewMode(viewMode === 'grid' ? 'table' : 'grid')}
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+                className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 bg-white dark:bg-gray-700 text-sm"
               >
-                {viewMode === 'grid' ? 'Table View' : 'Grid View'}
+                <option value="all">All status</option>
+                <option value="active">Active</option>
+                <option value="trial">Trial</option>
+                <option value="suspended">Suspended</option>
+                <option value="churned">Churned</option>
+              </select>
+              <select
+                value={planFilter}
+                onChange={(e) => setPlanFilter(e.target.value as PlanFilter)}
+                className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 bg-white dark:bg-gray-700 text-sm"
+              >
+                <option value="all">All plans</option>
+                <option value="starter">Starter</option>
+                <option value="professional">Professional</option>
+                <option value="enterprise">Enterprise</option>
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={fetchData} disabled={loading}>
+                <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
               </Button>
-              
-              <Button onClick={handleAddTenant} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
+              <Button onClick={handleAdd} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
                 <Plus className="h-4 w-4 mr-2" />
                 Add Tenant
               </Button>
@@ -313,224 +213,182 @@ export default function TenantsTab({
         </CardContent>
       </Card>
 
-      {/* Tenants Display */}
-      {sortedTenants.length === 0 ? (
-        /* Empty State */
-        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-          <CardContent className="p-12">
-            <div className="text-center">
-              <Building2 className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {hasError ? 'Demo Mode' : 'No Tenants Found'}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-400 mb-6 max-w-md mx-auto">
-                {hasError 
-                  ? 'Connect your API to see real tenant data. This is a preview of the interface.'
-                  : searchTerm || filterStatus !== 'all' 
-                    ? 'No tenants match your current search and filter criteria.'
-                    : 'Get started by creating your first tenant organization.'
-                }
-              </p>
-              <Button onClick={handleAddTenant} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
-                <Plus className="h-4 w-4 mr-2" />
-                {hasError ? 'Preview Add Tenant' : 'Add First Tenant'}
-              </Button>
+      {/* Table */}
+      <Card className="bg-white/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Building2 className="h-5 w-5 mr-2 text-blue-500" />
+            Tenants
+          </CardTitle>
+          <CardDescription>
+            {pagination ? `Showing ${tenants.length} of ${pagination.total}` : 'Loading…'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          {loading && tenants.length === 0 ? (
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
             </div>
-          </CardContent>
-        </Card>
-      ) : viewMode === 'grid' ? (
-        /* Grid View */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {sortedTenants.map((tenant) => (
-            <Card key={tenant.id} className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-all duration-300">
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center space-x-3">
-                    <input
-                      type="checkbox"
-                      checked={selectedTenants.includes(tenant.id)}
-                      onChange={() => toggleTenantSelection(tenant.id)}
-                      className="rounded border-gray-300"
-                    />
-                    <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center text-white font-bold">
-                      {tenant.name.charAt(0)}
-                    </div>
-                    <div>
-                      <CardTitle className="text-lg">{tenant.name}</CardTitle>
-                      <CardDescription className="flex items-center">
-                        <Globe className="h-3 w-3 mr-1" />
-                        {tenant.domain}
-                      </CardDescription>
-                    </div>
-                  </div>
-                  <div className="flex items-center space-x-1">
-                    <Badge className={getStatusColor(tenant.status)}>
-                      {getStatusIcon(tenant.status)}
-                      <span className="ml-1 capitalize">{tenant.status}</span>
-                    </Badge>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <p className="text-gray-500 dark:text-gray-400">Plan</p>
-                    <Badge className={getPlanColor(tenant.plan)}>
-                      {tenant.plan.charAt(0).toUpperCase() + tenant.plan.slice(1)}
-                    </Badge>
-                  </div>
-                  <div>
-                    <p className="text-gray-500 dark:text-gray-400">Users</p>
-                    <p className="font-semibold">{formatNumber(tenant.users)}</p>
-                  </div>
-                  <div>
-                    <p className="text-gray-500 dark:text-gray-400">Revenue</p>
-                    <p className="font-semibold text-green-600">{formatCurrency(tenant.revenue)}</p>
-                  </div>
-                  <div>
-                    <p className="text-gray-500 dark:text-gray-400">Storage</p>
-                    <p className="font-semibold">{tenant.storageUsed}GB / {tenant.storageLimit}GB</p>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                    <Mail className="h-3 w-3 mr-2" />
-                    {tenant.email}
-                  </div>
-                  <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                    <Phone className="h-3 w-3 mr-2" />
-                    {tenant.phone}
-                  </div>
-                  <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                    <MapPin className="h-3 w-3 mr-2" />
-                    {tenant.city}, {tenant.country}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <div className="flex items-center space-x-2">
-                    <Button size="sm" variant="outline" onClick={() => handleViewTenant(tenant)}>
-                      <Eye className="h-3 w-3 mr-1" />
-                      View Details
-                    </Button>
-                    {/* REMOVED: Edit button - Platform Admin cannot edit company details */}
-                  </div>
-                  <Button size="sm" variant="outline" className="text-red-600 hover:text-red-700" onClick={() => handleDeleteTenant(tenant)}>
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : (
-        /* Table View */
-        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-          <CardContent className="p-0">
+          ) : error ? (
+            <div className="flex items-center justify-center py-16">
+              <div className="text-center">
+                <AlertTriangle className="h-10 w-10 text-orange-500 mx-auto mb-3" />
+                <p className="text-gray-900 dark:text-white font-semibold mb-1">Failed to load tenants</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">{error}</p>
+                <Button variant="outline" size="sm" onClick={fetchData}>
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Retry
+                </Button>
+              </div>
+            </div>
+          ) : tenants.length === 0 ? (
+            <div className="flex items-center justify-center py-16">
+              <div className="text-center">
+                <Building2 className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+                <p className="text-gray-900 dark:text-white font-semibold mb-1">No tenants found</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                  {debouncedSearch || statusFilter !== 'all' || planFilter !== 'all'
+                    ? 'Try adjusting your filters.'
+                    : 'Create the first tenant to get started.'}
+                </p>
+                <Button onClick={handleAdd}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Tenant
+                </Button>
+              </div>
+            </div>
+          ) : (
             <div className="overflow-x-auto">
-              <table className="w-full">
+              <table className="w-full text-sm">
                 <thead className="bg-gray-50 dark:bg-gray-700/50">
                   <tr>
-                    <th className="px-4 py-3 text-left">
-                      <input
-                        type="checkbox"
-                        checked={selectedTenants.length === sortedTenants.length && sortedTenants.length > 0}
-                        onChange={selectAllTenants}
-                        className="rounded border-gray-300"
-                      />
-                    </th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Tenant</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Status</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Plan</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Users</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Revenue</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Created</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Actions</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Owner</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Last Active</th>
+                    <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                  {sortedTenants.map((tenant) => (
-                    <tr key={tenant.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                      <td className="px-4 py-3">
-                        <input
-                          type="checkbox"
-                          checked={selectedTenants.includes(tenant.id)}
-                          onChange={() => toggleTenantSelection(tenant.id)}
-                          className="rounded border-gray-300"
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center text-white font-bold text-sm">
-                            {tenant.name.charAt(0)}
+                  {tenants.map((t) => {
+                    const sb = statusBadge(t.status)
+                    const StatusIcon = sb.icon
+                    const isBusy = busyId === t._id
+                    return (
+                      <tr key={t._id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
+                              {t.name.charAt(0).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-medium text-gray-900 dark:text-white truncate">{t.name}</div>
+                              <div className="text-xs text-gray-500 truncate">{t.slug}</div>
+                            </div>
                           </div>
-                          <div>
-                            <div className="text-sm font-medium text-gray-900 dark:text-white">{tenant.name}</div>
-                            <div className="text-sm text-gray-500 dark:text-gray-400">{tenant.domain}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant={sb.variant} className="capitalize">
+                            <StatusIcon className="h-3 w-3 mr-1" />
+                            {t.status}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge className={`${planBadgeClass(t.plan_type)} capitalize`}>{t.plan_type}</Badge>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1 text-gray-900 dark:text-white">
+                            <Users className="h-3 w-3 text-gray-400" />
+                            {t.user_count.toLocaleString('en-IN')} / {t.max_users.toLocaleString('en-IN')}
                           </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge className={getStatusColor(tenant.status)}>
-                          {getStatusIcon(tenant.status)}
-                          <span className="ml-1 capitalize">{tenant.status}</span>
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge className={getPlanColor(tenant.plan)}>
-                          {tenant.plan.charAt(0).toUpperCase() + tenant.plan.slice(1)}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-900 dark:text-white">{formatNumber(tenant.users)}</td>
-                      <td className="px-4 py-3 text-sm font-medium text-green-600">{formatCurrency(tenant.revenue)}</td>
-                      <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">{new Date(tenant.createdAt).toLocaleDateString()}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center space-x-2">
-                          <Button size="sm" variant="outline" onClick={() => handleViewTenant(tenant)}>
-                            <Eye className="h-3 w-3" />
-                          </Button>
-                          {/* REMOVED: Edit button - Platform Admin cannot edit company details */}
-                          <Button size="sm" variant="outline" className="text-red-600 hover:text-red-700" onClick={() => handleDeleteTenant(tenant)}>
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="px-4 py-3 text-gray-700 dark:text-gray-300 truncate max-w-[200px]">{t.owner_email}</td>
+                        <td className="px-4 py-3 text-gray-500 dark:text-gray-400">{formatDate(t.last_active_at)}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-1">
+                            <Button size="sm" variant="outline" onClick={() => handleView(t)} disabled={isBusy} title="View details">
+                              <Eye className="h-3 w-3" />
+                            </Button>
+                            {t.status === 'suspended' ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleActivate(t)}
+                                disabled={isBusy}
+                                title="Activate"
+                                className="text-green-600 hover:text-green-700"
+                              >
+                                {isBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
+                              </Button>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleSuspend(t)}
+                                disabled={isBusy || t.status === 'churned'}
+                                title="Suspend"
+                                className="text-amber-600 hover:text-amber-700"
+                              >
+                                {isBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Pause className="h-3 w-3" />}
+                              </Button>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleDelete(t)}
+                              disabled={isBusy}
+                              title="Delete"
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Pagination */}
+      {pagination && pagination.total_pages > 1 && (
+        <Card className="bg-white/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Page {pagination.page} of {pagination.total_pages} · {pagination.total.toLocaleString('en-IN')} total
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page <= 1 || loading}
+                >
+                  <ChevronLeft className="h-4 w-4 mr-1" />
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.min(pagination.total_pages, p + 1))}
+                  disabled={page >= pagination.total_pages || loading}
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4 ml-1" />
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
       )}
 
-      {/* Pagination */}
-      {sortedTenants.length > 10 && (
-        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="text-sm text-gray-600 dark:text-gray-400">
-                Showing {Math.min(10, sortedTenants.length)} of {sortedTenants.length} tenants
-              </div>
-              <div className="flex items-center space-x-2">
-                <Button variant="outline" size="sm" disabled>
-                  Previous
-                </Button>
-                <Button variant="outline" size="sm" className="bg-blue-600 text-white">
-                  1
-                </Button>
-                <Button variant="outline" size="sm">
-                  2
-                </Button>
-                <Button variant="outline" size="sm">
-                  Next
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </div>
   )
 }

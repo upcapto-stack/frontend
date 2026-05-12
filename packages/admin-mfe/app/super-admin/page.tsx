@@ -20,7 +20,6 @@ import {
 } from 'lucide-react'
 
 // Import API hooks
-import { useTenants } from '@/hooks/useTenants'
 import { getOverview } from '@/lib/api/super-admin-api'
 import type { OverviewResponse } from '@/lib/api/super-admin.types'
 
@@ -33,32 +32,6 @@ import SystemTab from './system-tab'
 import SecurityTab from './security-tab'
 import BillingTab from './billing-tab'
 import SettingsTab from './settings-tab'
-
-interface Tenant {
-  id: string
-  name: string
-  domain: string
-  /** Legacy field from some APIs; prefer `domain` for routing */
-  subdomain?: string
-  status: 'active' | 'inactive' | 'suspended'
-  plan: 'basic' | 'premium' | 'enterprise'
-  users: number
-  createdAt: string
-  lastActive: string
-  revenue: number
-  logo?: string
-  primaryColor: string
-  secondaryColor: string
-  email: string
-  phone: string
-  address: string
-  city: string
-  country: string
-  storageUsed: number
-  storageLimit: number
-  apiCalls: number
-  modules: string[]
-}
 
 interface PlatformMetrics {
   totalRevenue: number
@@ -97,8 +70,6 @@ export default function SuperAdminDashboard() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [authChecked, setAuthChecked] = useState(false)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [filterStatus, setFilterStatus] = useState<string>('all')
   const [activeTab, setActiveTab] = useState('overview')
 
   // Deep-link support: read ?tab= on mount and switch to that tab if valid.
@@ -127,16 +98,6 @@ export default function SuperAdminDashboard() {
       setLoading(false)
     }
   }, [])
-
-  // Tenants data — kept as hook since TenantsTab consumes it
-  const { data: tenantsData, loading: tenantsLoading, error: tenantsError, refetch: refetchTenants } = useTenants({
-    search: searchTerm,
-    status: filterStatus,
-  })
-
-  // Extract tenants from API response (API returns loosely typed payload)
-  const tenants = (tenantsData?.data ?? []) as Tenant[]
-  const totalTenants = tenantsData?.total || 0
 
   // Sync token from cookie to localStorage (middleware sets cookie on _auth_code redirect; client checks localStorage)
   const syncTokenFromCookie = (): string | null => {
@@ -199,59 +160,13 @@ export default function SuperAdminDashboard() {
     if (authChecked) fetchOverview()
   }, [authChecked, fetchOverview])
 
-  // Refresh all data
+  // Refresh overview (tenants tab manages its own refresh)
   const handleRefresh = async () => {
     try {
-      await Promise.all([
-        fetchOverview(),
-        refetchTenants(),
-      ])
+      await fetchOverview()
     } catch (error) {
       console.error('Error refreshing data:', error)
     }
-  }
-
-  // Navigation handlers with proper routing
-  const handleAddTenant = () => {
-    router.push('/platform/companies/new')
-  }
-
-  const handleViewTenant = (tenant: Tenant) => {
-    // CRITICAL: Use domain (tenantId) for routing, not MongoDB _id
-    const tenantId = tenant.domain || tenant.subdomain || tenant.id
-    console.log('🔍 [Super Admin] Navigating to tenant:', tenantId, '(domain:', tenant.domain, ', id:', tenant.id, ')')
-    router.push(`/platform/companies/${tenantId}/overview`)
-  }
-
-  const handleEditTenant = (tenant: Tenant) => {
-    // REMOVED: Platform Admin cannot edit tenant details
-    // Tenant details editing is tenant-operational
-    const tenantId = tenant.domain || tenant.subdomain || tenant.id
-    router.push(`/platform/companies/${tenantId}/overview`)
-  }
-
-  const handleDeleteTenant = async (tenant: Tenant) => {
-    if (confirm(`Are you sure you want to delete tenant "${tenant.name}"?`)) {
-      try {
-        // API call will be handled by the tenant management component
-        await refetchTenants()
-      } catch (error) {
-        console.error('Error deleting tenant:', error)
-      }
-    }
-  }
-
-  // Helper functions (still used by TenantsTab)
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0
-    }).format(amount)
-  }
-
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('en-US').format(num)
   }
 
   if (!authChecked || loading) {
@@ -361,22 +276,7 @@ export default function SuperAdminDashboard() {
             </TabsContent>
 
             <TabsContent value="tenants" className="space-y-6">
-              <TenantsTab
-                tenants={tenants}
-                searchTerm={searchTerm}
-                setSearchTerm={setSearchTerm}
-                filterStatus={filterStatus}
-                setFilterStatus={setFilterStatus}
-                handleAddTenant={handleAddTenant}
-                handleViewTenant={handleViewTenant}
-                handleEditTenant={handleEditTenant}
-                handleDeleteTenant={handleDeleteTenant}
-                formatCurrency={formatCurrency}
-                formatNumber={formatNumber}
-                loading={tenantsLoading}
-                error={tenantsError}
-                totalTenants={totalTenants}
-              />
+              <TenantsTab />
             </TabsContent>
 
             {/* REMOVED: Users tab content - Platform Admin should NOT manage tenant users */}
