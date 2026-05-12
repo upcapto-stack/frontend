@@ -3,6 +3,8 @@
  * Handles JWT authentication with backend API
  */
 
+import { clearTokens } from '@etelios/shared/lib/auth/tokenManager'
+
 export interface User {
   id: string
   email: string
@@ -493,16 +495,24 @@ class AuthService {
   }
 
   /**
-   * Clear all authentication data
+   * Clear all authentication data.
+   * Delegates the token-key wipe to tokenManager.clearTokens() so all 5 access-key
+   * aliases (access_token, accessToken, token, auth_token, auth-token) AND both
+   * sessionStorage copies are cleared — not just the 3 canonical keys this class
+   * happens to write to. Prevents stale-token resurrection if any code path
+   * (legacy migration, direct localStorage.setItem) wrote to an alias key.
    */
   private clearAuth(): void {
     if (typeof window === 'undefined') return
-    
+
+    // Belt-and-suspenders: keep the original removeItem calls for clarity,
+    // then delegate the full alias-aware wipe to tokenManager.
     localStorage.removeItem(this.accessTokenKey)
     localStorage.removeItem(this.refreshTokenKey)
     localStorage.removeItem(this.userKey)
-    
-    // Clear cookies
+    clearTokens()
+
+    // Clear cookies (tokenManager handles only storage, not cookies)
     document.cookie = 'access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;'
     document.cookie = 'refresh_token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;'
   }

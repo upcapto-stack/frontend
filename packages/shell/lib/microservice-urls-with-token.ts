@@ -4,35 +4,43 @@
  * so "Back to Dashboard" on HRMS returns to the exact shell page (e.g. /dashboard).
  */
 
+import {
+  getAccessToken,
+  getRefreshToken,
+  readUserDataJson,
+} from '@etelios/shared/lib/auth/tokenManager'
+import { storeTokenWithCode } from '@etelios/shared/lib/secure-token-transfer'
+import { useAuthStore } from '@etelios/shared/stores'
 import { getHRMSUrl, buildMicroserviceUrl as baseBuildMicroserviceUrl } from './microservice-urls'
 
 const NAV_PARAMS_CONTEXT = '_nav_ctx'
 
 function readAccessToken(): string | null {
   try {
-    const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
     return getAccessToken()
   } catch {
-    return localStorage.getItem('access_token') || localStorage.getItem('accessToken') || localStorage.getItem('token')
+    return null
   }
 }
 
 function readRefreshToken(): string | null {
   try {
-    const { getRefreshToken } = require('@etelios/shared/lib/auth/tokenManager')
-    return getRefreshToken()
+    const t = getRefreshToken()
+    if (t) return t
   } catch {
-    return localStorage.getItem('refresh_token')
+    /* fall through */
   }
+  return localStorage.getItem('refresh_token')
 }
 
 function readUserDataStr(): string | null {
   try {
-    const { readUserDataJson } = require('@etelios/shared/lib/auth/tokenManager')
-    return readUserDataJson()
+    const t = readUserDataJson()
+    if (t) return t
   } catch {
-    return localStorage.getItem('user_data') || localStorage.getItem('userData')
+    /* fall through */
   }
+  return localStorage.getItem('user_data') || localStorage.getItem('userData')
 }
 
 /**
@@ -72,7 +80,7 @@ export function buildMicroserviceUrlWithToken(
       let token = readAccessToken()
       if (!token || token.length <= 20 || token.includes('mock') || token.startsWith('mock-')) {
         try {
-          const store = require('@etelios/shared/stores').useAuthStore.getState()
+          const store = useAuthStore.getState()
           if (store?.token && store.token.length > 20 && !store.token.includes('mock')) {
             token = store.token
           }
@@ -92,7 +100,6 @@ export function buildMicroserviceUrlWithToken(
         if (!isCrossOrigin) {
           // Same-origin: can use secure code
           try {
-            const { storeTokenWithCode } = require('@etelios/shared/lib/secure-token-transfer')
             const user = userData ? JSON.parse(userData) : null
             const code = storeTokenWithCode(
               token,

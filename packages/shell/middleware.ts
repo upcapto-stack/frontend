@@ -195,7 +195,6 @@ const publicRoutes = [
   '/auth/change-password',
   '/login',
   '/reset-password',
-  '/test-login',
   '/access-denied',
   '/api/health',
   '/manifest.json',

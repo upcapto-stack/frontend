@@ -40,12 +40,10 @@ interface MenuItem {
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const readAccessToken = (): string | null => {
     try {
-      const t = getAccessToken()
-      if (t) return t
+      return getAccessToken()
     } catch {
-      /* fall through */
+      return null
     }
-    return localStorage.getItem('access_token') || localStorage.getItem('accessToken') || localStorage.getItem('token')
   }
   const readRefreshToken = (): string | null => {
     try {
@@ -107,9 +105,20 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             const token = readAccessToken()
             if (!token || token.length < 20 || token.includes('mock') || token.startsWith('mock-')) return updatedItem
 
-            // Cross-origin (e.g. Shell localhost:3000 → HRMS localhost:3002): sessionStorage is not shared,
-            // so secure code cannot be redeemed on the other origin. Pass token in URL so MFE can persist it.
-            if (isCrossOrigin) {
+            // Cross-origin handoff (e.g. Shell localhost:3000 → HRMS localhost:3002):
+            // DEV ONLY — sessionStorage doesn't cross origins, so secure code cannot
+            // be redeemed on the other origin. Token-in-URL is a dev shortcut.
+            //
+            // In PRODUCTION, MFEs must either:
+            //   1) deploy on the same origin as shell (recommended — secure code works), or
+            //   2) use a shared session endpoint that swaps a short-lived code for tokens
+            //      server-to-server.
+            // We deliberately do NOT leak JWTs in URLs in production (they end up in
+            // browser history, Referer headers, and access logs). If isCrossOrigin
+            // is true in production, the same-origin block below will run and try the
+            // secure code path — it will fail to redeem at the MFE, forcing re-auth,
+            // which is the correct security behavior.
+            if (process.env.NODE_ENV === 'development' && isCrossOrigin) {
               if (!urlObj.searchParams.has('token')) {
                 urlObj.searchParams.set('token', token)
                 const userData = readUserData()
@@ -121,7 +130,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 const ref = readRefreshToken()
                 if (ref && ref.length > 20 && !ref.includes('mock')) urlObj.searchParams.set('refreshToken', ref)
                 updatedItem.href = urlObj.toString()
-                console.log('🔐 [Sidebar] Cross-origin: token added to URL so MFE can persist auth')
+                console.log('🔐 [Sidebar] DEV: cross-origin token added to URL so MFE can persist auth')
               }
               return updatedItem
             }

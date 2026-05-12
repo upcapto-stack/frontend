@@ -6,17 +6,15 @@ import {
   PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   resolvePostLoginShellPath,
 } from '@etelios/shared'
+import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
 import { getConfiguredAdminMfeBaseUrl } from '@/lib/microservice-urls'
 
 function readTokenFromBrowser(): string | null {
-  if (typeof window === 'undefined') return null
-  const t =
-    localStorage.getItem('access_token') ||
-    localStorage.getItem('accessToken') ||
-    localStorage.getItem('auth-token') ||
-    ''
-  if (t && t.length > 20 && !t.includes('mock') && !t.startsWith('mock-')) return t
-  return null
+  try {
+    return getAccessToken()
+  } catch {
+    return null
+  }
 }
 
 function readUserRecordFromBrowser(): { permissions?: string[] } | null {
