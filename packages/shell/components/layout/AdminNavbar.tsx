@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '../../hooks/useAuth'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
-import { Search, Bell, MessageSquare, User, Settings, LogOut, Menu, Building2, HelpCircle, Users, DollarSign, Package, ShoppingCart, Clock, BarChart3, TrendingUp, FileText, Calendar, CreditCard, Store, Warehouse, Moon, Sun, Shield, Loader2, AlertCircle } from 'lucide-react'
+import { Search, Bell, MessageSquare, User, Settings, LogOut, Menu, Building2, HelpCircle, Users, DollarSign, Package, ShoppingCart, Clock, BarChart3, TrendingUp, FileText, Calendar, CreditCard, Store, Warehouse, Moon, Sun, Shield, Loader2, AlertCircle, Brain } from 'lucide-react'
 import { useGlobalTheme } from '@shared/hooks/useGlobalTheme'
 import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import {
@@ -19,6 +19,7 @@ import {
   type ShellUniversalSearchResult,
 } from '@/core/api/shellUniversalSearchModel'
 import { useShellUniversalSearchQuery } from '@/hooks/useShellUniversalSearchQuery'
+import BusinessBrain from '@/components/ai/BusinessBrain'
 
 interface AdminNavbarProps {
   onMenuToggle: () => void
@@ -103,6 +104,7 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
   const [messagesLoading, setMessagesLoading] = useState(true)
   const [messagesError, setMessagesError] = useState<string | null>(null)
   const [showUserMenu, setShowUserMenu] = useState(false)
+  const [brainOpen, setBrainOpen] = useState(false)
   const [showSearchResults, setShowSearchResults] = useState(false)
   const [selectedSearchIndex, setSelectedSearchIndex] = useState(0)
   const searchRef = useRef<HTMLDivElement>(null)
@@ -481,6 +483,17 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
               )}
             </div>
 
+            {/* AI Assistant (BusinessBrain) */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setBrainOpen(true)}
+              className="relative text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 p-1.5 sm:p-2"
+              title="AI Assistant"
+            >
+              <Brain className="h-4 w-4" />
+            </Button>
+
             {/* Messages */}
             <div className="relative">
               <Button
@@ -667,6 +680,7 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
           </div>
         </div>
       </div>
+      <BusinessBrain isOpen={brainOpen} onClose={() => setBrainOpen(false)} />
     </nav>
   )
 }
