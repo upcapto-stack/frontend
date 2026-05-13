@@ -111,7 +111,6 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     '/prescriptions', // Shell prescriptions (not sales prescriptions)
     '/admin/activities',
     '/admin/analytics',
-    '/admin/settings',
     '/admin/users',
     '/admin/modules',
     '/admin/audit',
@@ -480,11 +479,11 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       id: 'settings',
       title: 'Settings',
       icon: Settings,
-      path: '/admin/settings',
+      path: '/tenant-admin/settings',
       color: 'text-slate-600',
       bgColor: 'bg-slate-50 dark:bg-slate-900/20',
       items: [
-        { name: 'System Settings', path: '/admin/settings', icon: Settings },
+        { name: 'System Settings', path: '/tenant-admin/settings', icon: Settings },
         { name: 'Stores', path: '/tenant-admin/stores', icon: Store },
         { name: 'Branches', path: '/tenant-admin/settings/branches', icon: Building2 },
         { name: 'User Management', path: '/admin/users', icon: UserCheck },
