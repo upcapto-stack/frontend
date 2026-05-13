@@ -3,10 +3,13 @@
 export const dynamic = 'force-dynamic'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import AdminLayout from '../../components/layout/AdminLayout'
 import { Button } from '@/components/ui/button'
+import { useHomePath } from '@/hooks/useHomePath'
 import {
   Activity,
+  ArrowLeft,
   Clock,
   User,
   Building2,
@@ -69,9 +72,19 @@ function formatTimeAgo(iso?: string): string {
 }
 
 export default function ActivityPage() {
+  const router = useRouter()
+  const homePath = useHomePath()
   const [items, setItems] = useState<ActivityRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  const handleBack = () => {
+    if (homePath.startsWith('http')) {
+      window.location.href = homePath
+    } else {
+      router.push(homePath)
+    }
+  }
 
   const fetchActivities = useCallback(async () => {
     try {
@@ -100,6 +113,15 @@ export default function ActivityPage() {
   return (
     <AdminLayout>
       <div className="p-4 sm:p-6">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleBack}
+          className="flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white mb-4"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back
+        </Button>
         <div className="mb-6 flex items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Activity Feed</h1>

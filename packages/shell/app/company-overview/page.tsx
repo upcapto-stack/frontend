@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { useHomePath } from '@/hooks/useHomePath'
 import {
   ArrowLeft,
   Building2,
@@ -139,6 +140,15 @@ function changeMeta(change?: string): { type: 'positive' | 'negative'; label: st
 
 export default function CompanyOverviewPage() {
   const router = useRouter()
+  const homePath = useHomePath()
+
+  const handleBack = () => {
+    if (homePath.startsWith('http')) {
+      window.location.href = homePath
+    } else {
+      router.push(homePath)
+    }
+  }
 
   const [stats, setStats] = useState<StatsPayload | null>(null)
   const [statsLoading, setStatsLoading] = useState(true)
@@ -270,11 +280,11 @@ export default function CompanyOverviewPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => router.push('/dashboard')}
+              onClick={handleBack}
               className="flex items-center space-x-2"
             >
               <ArrowLeft className="h-4 w-4" />
-              <span>Back to Dashboard</span>
+              <span>Back</span>
             </Button>
             <div>
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Company Overview</h1>
