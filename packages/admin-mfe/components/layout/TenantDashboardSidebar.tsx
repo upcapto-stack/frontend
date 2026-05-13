@@ -33,7 +33,9 @@ import {
   Zap,
   Target,
   Clock,
-  Server
+  Server,
+  Store,
+  Plus,
 } from 'lucide-react'
 
 interface SidebarProps {
@@ -90,20 +92,20 @@ export default function TenantDashboardSidebar({ isOpen, onClose, isDarkMode = f
       title: 'Management',
       icon: Settings,
       items: [
-        { 
-          name: 'Settings', 
-          href: '/tenant-admin/settings', 
+        {
+          name: 'Settings',
+          href: '/tenant-admin/settings',
           icon: Settings,
           description: 'Tenant configuration'
         },
-        { 
-          name: 'Branch Management', 
+        {
+          name: 'Branch Management',
           href: '/tenant-admin/settings/branches',
           icon: Building2,
           description: 'Manage stores, warehouses, and offices'
         },
-        { 
-          name: 'Branding', 
+        {
+          name: 'Branding',
           href: '/tenant-admin/settings/branding',
           icon: Palette,
           description: 'Customize tenant branding'
@@ -113,6 +115,24 @@ export default function TenantDashboardSidebar({ isOpen, onClose, isDarkMode = f
           href: '/tenant-admin/settings/scaling',
           icon: TrendingUp,
           description: 'Scale tenant resources'
+        }
+      ]
+    },
+    {
+      title: 'Stores',
+      icon: Store,
+      items: [
+        {
+          name: 'All Stores',
+          href: '/tenant-admin/stores',
+          icon: Building2,
+          description: 'Manage your store locations'
+        },
+        {
+          name: 'Add New Store',
+          href: '/tenant-admin/stores/new',
+          icon: Plus,
+          description: 'Create a new store location'
         }
       ]
     },

@@ -349,12 +349,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     },
     {
       id: 'store',
-      label: 'Store Management',
+      label: 'Manage Stores',
       icon: Store,
       children: [
         { id: 'store-dashboard', label: 'Store Dashboard', icon: BarChart3, href: '/store-dashboard' },
-        { id: 'store-management', label: 'Store Management', icon: Building2, href: '/store-management' },
-        { id: 'store-details', label: 'Store Details', icon: Store, href: '/store-details' },
+        { id: 'store-management', label: 'Manage Stores', icon: Building2, href: '/tenant-admin/stores' },
         { id: 'store-inventory', label: 'Store Inventory', icon: Package, href: buildMicroserviceUrl(INVENTORY_URL, '/inventory') },
         { id: 'store-staff', label: 'Store Staff', icon: Users, href: buildMicroserviceUrl(HRMS_URL, '/stores') }
       ]
