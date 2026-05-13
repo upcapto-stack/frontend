@@ -1,6 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+export const dynamic = 'force-dynamic'
+
+import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { useAuthStore } from '@etelios/shared'
@@ -8,152 +10,137 @@ import { getNavTierForUser, canSeeNavItem } from '@etelios/shared/lib/hrms-nav-a
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { 
+import {
   ArrowLeft,
   Settings,
   Mail,
   MessageSquare,
   Bell,
-  Megaphone,
   Save,
-  X,
-  Check,
+  Loader2,
   AlertCircle,
-  Clock,
-  Eye,
-  Plus,
+  CheckCircle,
   RefreshCw,
-  Download,
-  Share,
-  Copy,
-  ExternalLink,
-  ArrowRight,
-  ArrowUp,
-  ArrowDown,
-  Minus,
-  Home,
-  Workflow,
-  Activity,
-  Zap,
-  Crown,
-  Shield,
-  Heart,
-  Gift,
-  Star,
-  Target,
-  Award,
-  Package,
-  ShoppingCart,
-  DollarSign,
-  CreditCard,
-  Receipt,
-  Percent,
-  Banknote,
-  Coins,
-  Smartphone,
-  Laptop,
-  Monitor,
-  Mouse,
-  Keyboard,
-  Headphones,
-  Speaker,
-  Camera,
-  Tablet,
-  Watch,
-  Gamepad2,
-  Wifi,
-  Bluetooth,
-  Battery,
-  Cpu,
-  HardDrive,
-  MemoryStick,
-  Usb,
-  Cable,
-  Power,
-  Volume2,
-  Mic,
-  Video,
-  Image,
-  Music,
-  Play,
-  Pause,
-  CircleStop as Stop,
-  SkipBack,
-  SkipForward,
-  Repeat,
-  Shuffle,
-  VolumeX,
-  Volume1,
-  User,
-  Link} from 'lucide-react'
+} from 'lucide-react'
 
-export default function NotificationSettings() {
+interface NotificationSettingsPayload {
+  dailyLimit?: string | number
+  hourlyLimit?: string | number
+  perUserLimit?: string | number
+  maxRetries?: string | number
+  retryInterval?: string | number
+  retryBackoff?: string | number
+  deliveryTimeout?: string | number
+  batchSize?: string | number
+  queueSize?: string | number
+  smtpServer?: string
+  smtpPort?: string | number
+  smtpUsername?: string
+  fromAddress?: string
+  smsProvider?: string
+  smsSenderId?: string
+  appId?: string
+}
+
+const DEFAULTS: NotificationSettingsPayload = {
+  dailyLimit: '',
+  hourlyLimit: '',
+  perUserLimit: '',
+  maxRetries: '',
+  retryInterval: '',
+  retryBackoff: '',
+  deliveryTimeout: '',
+  batchSize: '',
+  queueSize: '',
+  smtpServer: '',
+  smtpPort: '',
+  smtpUsername: '',
+  fromAddress: '',
+  smsProvider: 'twilio',
+  smsSenderId: '',
+  appId: '',
+}
+
+const SMS_PROVIDERS = [
+  { id: 'twilio', name: 'Twilio' },
+  { id: 'aws-sns', name: 'AWS SNS' },
+  { id: 'sendgrid', name: 'SendGrid' },
+  { id: 'messagebird', name: 'MessageBird' },
+]
+
+function fieldVal(v: unknown): string {
+  if (v === null || v === undefined) return ''
+  return String(v)
+}
+
+export default function NotificationSettingsPage() {
   const router = useRouter()
   const authUser = useAuthStore((s) => s.user)
   const tier = getNavTierForUser(authUser ?? null)
   const canAccess = canSeeNavItem(tier, 'admin')
-  const [isLoading, setIsLoading] = useState(false)
-  const [settings, setSettings] = useState({
-    // General Settings
-    dailyLimit: '1000',
-    hourlyLimit: '100',
-    perUserLimit: '10',
-    maxRetries: '3',
-    retryInterval: '5',
-    retryBackoff: '10',
-    deliveryTimeout: '30',
-    batchSize: '50',
-    queueSize: '1000',
-    
-    // Email Settings
-    smtpServer: 'smtp.gmail.com',
-    smtpPort: '587',
-    smtpUsername: '',
-    smtpPassword: '',
-    fromAddress: 'noreply@company.com',
-    
-    // SMS Settings
-    smsProvider: 'twilio',
-    smsApiKey: '',
-    smsApiSecret: '',
-    smsSenderId: 'COMPANY',
-    
-    // Push Settings
-    firebaseKey: '',
-    firebaseSecret: '',
-    appId: ''
-  })
 
-  const smsProviders = [
-    { id: 'twilio', name: 'Twilio' },
-    { id: 'aws-sns', name: 'AWS SNS' },
-    { id: 'sendgrid', name: 'SendGrid' },
-    { id: 'messagebird', name: 'MessageBird' }
-  ]
+  const [settings, setSettings] = useState<NotificationSettingsPayload>(DEFAULTS)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
 
-  // Save settings
-  const saveSettings = async () => {
-    setIsLoading(true)
+  const fetchSettings = useCallback(async () => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000))
-      alert('Settings saved successfully!')
-    } catch (error) {
-      alert('Failed to save settings. Please try again.')
+      setLoading(true)
+      setError(null)
+      const res = await fetch('/api/v1/notifications/settings', { credentials: 'include' })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw body?.error ?? body ?? { error: { message: `Request failed (${res.status})` } }
+      }
+      const payload = (await res.json()) as { data?: NotificationSettingsPayload } | NotificationSettingsPayload
+      const data = (payload as { data?: NotificationSettingsPayload })?.data ?? (payload as NotificationSettingsPayload)
+      setSettings({ ...DEFAULTS, ...(data || {}) })
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } }
+      setError(e?.error?.message ?? 'Failed to load settings')
     } finally {
-      setIsLoading(false)
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { if (canAccess) fetchSettings() }, [canAccess, fetchSettings])
+
+  const saveSettings = async () => {
+    setSaving(true)
+    setSaveError(null)
+    setSaved(false)
+    try {
+      const res = await fetch('/api/v1/notifications/settings', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings),
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw body?.error ?? body ?? { error: { message: `Request failed (${res.status})` } }
+      }
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2500)
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } }
+      setSaveError(e?.error?.message ?? 'Failed to save settings')
+    } finally {
+      setSaving(false)
     }
   }
 
-  // Test connection
-  const testConnection = (type: string) => {
-    alert(`Testing ${type} connection...`)
+  const update = <K extends keyof NotificationSettingsPayload>(k: K, v: NotificationSettingsPayload[K]) => {
+    setSettings((s) => ({ ...s, [k]: v }))
   }
 
   if (!canAccess) {
     return (
       <AdminLayout>
-        <div className="max-w-3xl mx-auto py-10">
+        <div className="max-w-3xl mx-auto py-10 px-6">
           <Card>
             <CardHeader>
               <CardTitle>Access Restricted</CardTitle>
@@ -170,380 +157,167 @@ export default function NotificationSettings() {
   return (
     <AdminLayout>
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-purple-900 p-6">
-        <div className="max-w-4xl mx-auto">
-          {/* Header */}
-          <div className="mb-8">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <Button
-                  variant="outline"
-                  onClick={() => router.push('/notifications')}
-                  className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Back to Notifications</span>
-                </Button>
-                <div className="h-6 w-px bg-gray-300 dark:bg-gray-600"></div>
-                <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 bg-gradient-to-br from-gray-600 to-slate-600 rounded-xl flex items-center justify-center">
-                    <Settings className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-white">⚙️ Notification Settings</h1>
-                    <p className="text-gray-600 dark:text-gray-300">Configure notification system settings</p>
-                  </div>
-                </div>
+        <div className="max-w-4xl mx-auto space-y-6">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Button variant="outline" onClick={() => router.push('/notifications')} className="flex items-center gap-2">
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back</span>
+              </Button>
+              <div className="w-12 h-12 bg-gradient-to-r from-gray-600 to-slate-600 rounded-xl flex items-center justify-center shadow-lg">
+                <Settings className="h-6 w-6 text-white" />
               </div>
-              <div className="flex items-center space-x-3">
-                <Button
-                  onClick={saveSettings}
-                  disabled={isLoading}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
-                >
-                  {isLoading ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4 mr-2" />
-                      Save Settings
-                    </>
-                  )}
-                </Button>
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Notification Settings</h1>
+                <p className="text-gray-600 dark:text-gray-300">Configure delivery limits and providers</p>
               </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={fetchSettings} disabled={loading}>
+                <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                Reload
+              </Button>
+              <Button size="sm" onClick={saveSettings} disabled={loading || saving || !!error}>
+                {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+                Save
+              </Button>
             </div>
           </div>
 
-          {/* General Settings */}
-          <Card className="mb-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
-            <CardHeader className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20">
-              <CardTitle className="text-gray-900 dark:text-white">General Settings</CardTitle>
-              <CardDescription>Configure general notification system settings</CardDescription>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="space-y-6">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Notification Limits</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Daily Limit</label>
-                      <Input
-                        type="number"
-                        value={settings.dailyLimit}
-                        onChange={(e) => setSettings({ ...settings, dailyLimit: e.target.value })}
-                        placeholder="Enter daily limit"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Hourly Limit</label>
-                      <Input
-                        type="number"
-                        value={settings.hourlyLimit}
-                        onChange={(e) => setSettings({ ...settings, hourlyLimit: e.target.value })}
-                        placeholder="Enter hourly limit"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Per User Limit</label>
-                      <Input
-                        type="number"
-                        value={settings.perUserLimit}
-                        onChange={(e) => setSettings({ ...settings, perUserLimit: e.target.value })}
-                        placeholder="Enter per user limit"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Retry Settings</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Max Retries</label>
-                      <Input
-                        type="number"
-                        value={settings.maxRetries}
-                        onChange={(e) => setSettings({ ...settings, maxRetries: e.target.value })}
-                        placeholder="Enter max retries"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Retry Interval (minutes)</label>
-                      <Input
-                        type="number"
-                        value={settings.retryInterval}
-                        onChange={(e) => setSettings({ ...settings, retryInterval: e.target.value })}
-                        placeholder="Enter retry interval"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Retry Backoff (minutes)</label>
-                      <Input
-                        type="number"
-                        value={settings.retryBackoff}
-                        onChange={(e) => setSettings({ ...settings, retryBackoff: e.target.value })}
-                        placeholder="Enter retry backoff"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Delivery Settings</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Delivery Timeout (seconds)</label>
-                      <Input
-                        type="number"
-                        value={settings.deliveryTimeout}
-                        onChange={(e) => setSettings({ ...settings, deliveryTimeout: e.target.value })}
-                        placeholder="Enter delivery timeout"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Batch Size</label>
-                      <Input
-                        type="number"
-                        value={settings.batchSize}
-                        onChange={(e) => setSettings({ ...settings, batchSize: e.target.value })}
-                        placeholder="Enter batch size"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Queue Size</label>
-                      <Input
-                        type="number"
-                        value={settings.queueSize}
-                        onChange={(e) => setSettings({ ...settings, queueSize: e.target.value })}
-                        placeholder="Enter queue size"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Email Settings */}
-          <Card className="mb-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
-            <CardHeader className="bg-gradient-to-r from-green-50 to-teal-50 dark:from-green-900/20 dark:to-teal-900/20">
-              <CardTitle className="text-gray-900 dark:text-white flex items-center space-x-2">
-                <Mail className="h-5 w-5 text-green-600" />
-                <span>Email Settings</span>
-              </CardTitle>
-              <CardDescription>Configure email notification settings</CardDescription>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">SMTP Server</label>
-                    <Input
-                      value={settings.smtpServer}
-                      onChange={(e) => setSettings({ ...settings, smtpServer: e.target.value })}
-                      placeholder="Enter SMTP server"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">SMTP Port</label>
-                    <Input
-                      type="number"
-                      value={settings.smtpPort}
-                      onChange={(e) => setSettings({ ...settings, smtpPort: e.target.value })}
-                      placeholder="Enter SMTP port"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Username</label>
-                    <Input
-                      value={settings.smtpUsername}
-                      onChange={(e) => setSettings({ ...settings, smtpUsername: e.target.value })}
-                      placeholder="Enter SMTP username"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Password</label>
-                    <Input
-                      type="password"
-                      value={settings.smtpPassword}
-                      onChange={(e) => setSettings({ ...settings, smtpPassword: e.target.value })}
-                      placeholder="Enter SMTP password"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">From Address</label>
-                  <Input
-                    type="email"
-                    value={settings.fromAddress}
-                    onChange={(e) => setSettings({ ...settings, fromAddress: e.target.value })}
-                    placeholder="Enter from address"
-                  />
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Button
-                    onClick={() => testConnection('email')}
-                    variant="outline"
-                    className="border-green-300 text-green-700 hover:bg-green-50"
-                  >
-                    <Check className="h-4 w-4 mr-2" />
-                    Test Connection
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* SMS Settings */}
-          <Card className="mb-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
-            <CardHeader className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20">
-              <CardTitle className="text-gray-900 dark:text-white flex items-center space-x-2">
-                <MessageSquare className="h-5 w-5 text-purple-600" />
-                <span>SMS Settings</span>
-              </CardTitle>
-              <CardDescription>Configure SMS notification settings</CardDescription>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">SMS Provider</label>
-                  <select
-                    value={settings.smsProvider}
-                    onChange={(e) => setSettings({ ...settings, smsProvider: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  >
-                    {smsProviders.map(provider => (
-                      <option key={provider.id} value={provider.id}>{provider.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">API Key</label>
-                    <Input
-                      value={settings.smsApiKey}
-                      onChange={(e) => setSettings({ ...settings, smsApiKey: e.target.value })}
-                      placeholder="Enter API key"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">API Secret</label>
-                    <Input
-                      type="password"
-                      value={settings.smsApiSecret}
-                      onChange={(e) => setSettings({ ...settings, smsApiSecret: e.target.value })}
-                      placeholder="Enter API secret"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Sender ID</label>
-                  <Input
-                    value={settings.smsSenderId}
-                    onChange={(e) => setSettings({ ...settings, smsSenderId: e.target.value })}
-                    placeholder="Enter sender ID"
-                  />
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Button
-                    onClick={() => testConnection('sms')}
-                    variant="outline"
-                    className="border-purple-300 text-purple-700 hover:bg-purple-50"
-                  >
-                    <Check className="h-4 w-4 mr-2" />
-                    Test Connection
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Push Settings */}
-          <Card className="mb-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
-            <CardHeader className="bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/20 dark:to-red-900/20">
-              <CardTitle className="text-gray-900 dark:text-white flex items-center space-x-2">
-                <Bell className="h-5 w-5 text-orange-600" />
-                <span>Push Settings</span>
-              </CardTitle>
-              <CardDescription>Configure push notification settings</CardDescription>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Firebase Key</label>
-                    <Input
-                      value={settings.firebaseKey}
-                      onChange={(e) => setSettings({ ...settings, firebaseKey: e.target.value })}
-                      placeholder="Enter Firebase key"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Firebase Secret</label>
-                    <Input
-                      type="password"
-                      value={settings.firebaseSecret}
-                      onChange={(e) => setSettings({ ...settings, firebaseSecret: e.target.value })}
-                      placeholder="Enter Firebase secret"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">App ID</label>
-                  <Input
-                    value={settings.appId}
-                    onChange={(e) => setSettings({ ...settings, appId: e.target.value })}
-                    placeholder="Enter app ID"
-                  />
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Button
-                    onClick={() => testConnection('push')}
-                    variant="outline"
-                    className="border-orange-300 text-orange-700 hover:bg-orange-50"
-                  >
-                    <Check className="h-4 w-4 mr-2" />
-                    Test Connection
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Save Settings */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
-            <CardHeader className="bg-gradient-to-r from-cyan-50 to-blue-50 dark:from-cyan-900/20 dark:to-blue-900/20">
-              <CardTitle className="text-gray-900 dark:text-white">Save Settings</CardTitle>
-              <CardDescription>Save all notification settings</CardDescription>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="text-center">
-                <Button
-                  onClick={saveSettings}
-                  disabled={isLoading}
-                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                >
-                  {isLoading ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      Saving Settings...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4 mr-2" />
-                      Save Settings
-                    </>
-                  )}
+          {loading ? (
+            <Card>
+              <CardContent className="flex items-center justify-center py-16">
+                <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+              </CardContent>
+            </Card>
+          ) : error ? (
+            <Card>
+              <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+                <AlertCircle className="h-10 w-10 text-orange-500 mb-3" />
+                <p className="font-semibold text-gray-900 dark:text-white mb-1">Failed to load settings</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">{error}</p>
+                <Button variant="outline" size="sm" onClick={fetchSettings}>
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Retry
                 </Button>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              {saveError && (
+                <div className="flex items-start gap-2 p-3 rounded-md border border-red-200 bg-red-50 dark:bg-red-900/20 dark:border-red-800">
+                  <AlertCircle className="h-4 w-4 text-red-600 mt-0.5 flex-shrink-0" />
+                  <p className="text-sm text-red-700 dark:text-red-300">{saveError}</p>
+                </div>
+              )}
+              {saved && (
+                <div className="flex items-start gap-2 p-3 rounded-md border border-green-200 bg-green-50 dark:bg-green-900/20 dark:border-green-800">
+                  <CheckCircle className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
+                  <p className="text-sm text-green-700 dark:text-green-300">Settings saved.</p>
+                </div>
+              )}
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Limits & Retries</CardTitle>
+                  <CardDescription>Throughput and retry policy</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <Field label="Daily limit" value={fieldVal(settings.dailyLimit)} onChange={(v) => update('dailyLimit', v)} type="number" />
+                    <Field label="Hourly limit" value={fieldVal(settings.hourlyLimit)} onChange={(v) => update('hourlyLimit', v)} type="number" />
+                    <Field label="Per-user limit" value={fieldVal(settings.perUserLimit)} onChange={(v) => update('perUserLimit', v)} type="number" />
+                    <Field label="Max retries" value={fieldVal(settings.maxRetries)} onChange={(v) => update('maxRetries', v)} type="number" />
+                    <Field label="Retry interval (min)" value={fieldVal(settings.retryInterval)} onChange={(v) => update('retryInterval', v)} type="number" />
+                    <Field label="Retry backoff (min)" value={fieldVal(settings.retryBackoff)} onChange={(v) => update('retryBackoff', v)} type="number" />
+                    <Field label="Delivery timeout (s)" value={fieldVal(settings.deliveryTimeout)} onChange={(v) => update('deliveryTimeout', v)} type="number" />
+                    <Field label="Batch size" value={fieldVal(settings.batchSize)} onChange={(v) => update('batchSize', v)} type="number" />
+                    <Field label="Queue size" value={fieldVal(settings.queueSize)} onChange={(v) => update('queueSize', v)} type="number" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Mail className="h-5 w-5 text-green-600" />
+                    Email (SMTP)
+                  </CardTitle>
+                  <CardDescription>Outbound email configuration</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Field label="SMTP server" value={fieldVal(settings.smtpServer)} onChange={(v) => update('smtpServer', v)} />
+                    <Field label="SMTP port" value={fieldVal(settings.smtpPort)} onChange={(v) => update('smtpPort', v)} type="number" />
+                    <Field label="Username" value={fieldVal(settings.smtpUsername)} onChange={(v) => update('smtpUsername', v)} />
+                    <Field label="From address" value={fieldVal(settings.fromAddress)} onChange={(v) => update('fromAddress', v)} type="email" />
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    Passwords and secrets are managed server-side and are not editable from this form.
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <MessageSquare className="h-5 w-5 text-purple-600" />
+                    SMS
+                  </CardTitle>
+                  <CardDescription>SMS provider configuration</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Provider</label>
+                    <select
+                      value={fieldVal(settings.smsProvider)}
+                      onChange={(e) => update('smsProvider', e.target.value)}
+                      className="w-full px-3 py-2 border rounded-md bg-white dark:bg-slate-800 border-gray-300 dark:border-gray-700"
+                    >
+                      {SMS_PROVIDERS.map((p) => (
+                        <option key={p.id} value={p.id}>{p.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <Field label="Sender ID" value={fieldVal(settings.smsSenderId)} onChange={(v) => update('smsSenderId', v)} />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Bell className="h-5 w-5 text-orange-600" />
+                    Push
+                  </CardTitle>
+                  <CardDescription>Push notification configuration</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <Field label="App ID" value={fieldVal(settings.appId)} onChange={(v) => update('appId', v)} />
+                </CardContent>
+              </Card>
+            </>
+          )}
         </div>
       </div>
     </AdminLayout>
+  )
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+  type = 'text',
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  type?: string
+}) {
+  return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{label}</label>
+      <Input type={type} value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
   )
 }
