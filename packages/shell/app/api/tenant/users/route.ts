@@ -4,6 +4,23 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 
 /**
+ * Decode tenantId from a JWT access token (fallback when client did not
+ * forward X-Tenant-Id explicitly — e.g. when the page uses native fetch
+ * instead of the apiUtils axios client which auto-adds the header).
+ */
+function getTenantFromToken(token: string): string | null {
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3) return null
+    const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+    const p = JSON.parse(raw)
+    return p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
  * GET /api/tenant/users - Get all tenant users
  * Tenant-operational: Only accessible by tenant admins
  */
@@ -20,8 +37,9 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Get tenantId from user context (automatically added by api-client)
-    const tenantId = request.headers.get('x-tenant-id')
+    // Prefer explicit X-Tenant-Id header (sent by apiUtils axios client);
+    // fall back to JWT claim when the caller uses native fetch.
+    const tenantId = request.headers.get('x-tenant-id') || getTenantFromToken(token)
 
     if (!tenantId) {
       return NextResponse.json(
@@ -87,7 +105,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const tenantId = request.headers.get('x-tenant-id')
+    const tenantId = request.headers.get('x-tenant-id') || getTenantFromToken(token)
 
     if (!tenantId) {
       return NextResponse.json(
