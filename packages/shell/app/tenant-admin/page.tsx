@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -308,6 +308,26 @@ export default function TenantAdminDashboard() {
   const { companyStats, topPerformers, topSales, recentActivities, isLoading } = useTenantAdminDashboard()
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedPeriod, setSelectedPeriod] = useState('monthly')
+  const [storeCount, setStoreCount] = useState<{ active_store_count: number; max_allowed: number; pending_count: number } | null>(null)
+
+  useEffect(() => {
+    fetch('/api/tenant/stores/count', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return
+        const payload = (d?.data ?? d) as { active_store_count?: number; max_allowed?: number; pending_count?: number }
+        if (payload && typeof payload.active_store_count === 'number') {
+          setStoreCount({
+            active_store_count: payload.active_store_count,
+            max_allowed: payload.max_allowed ?? 1,
+            pending_count: payload.pending_count ?? 0,
+          })
+        }
+      })
+      .catch(() => {
+        // Silent fail — dashboard still works without store count
+      })
+  }, [])
 
   const [deadStockTransfers] = useState<DeadStockTransfer[]>([
     {
@@ -801,7 +821,29 @@ export default function TenantAdminDashboard() {
             </div>
 
         {/* Company Overview Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-4 sm:mb-6 lg:mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-6 mb-4 sm:mb-6 lg:mb-8">
+          <button
+            type="button"
+            onClick={() => router.push('/tenant-admin/stores')}
+            className="text-left bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5 lg:p-6 transition-all hover:shadow-xl transform hover:scale-105"
+          >
+            <div className="flex items-center justify-between">
+              <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Active Stores</div>
+              <Store className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+            </div>
+            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+              {storeCount?.active_store_count ?? 0}
+            </div>
+            <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+              {storeCount?.active_store_count ?? 0} of {storeCount?.max_allowed ?? 1} slots used
+            </p>
+            {(storeCount?.pending_count ?? 0) > 0 && (
+              <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                {storeCount?.pending_count} pending approval
+              </p>
+            )}
+          </button>
+
           <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5 lg:p-6 transition-all hover:shadow-xl transform hover:scale-105">
             <div className="flex items-center justify-between">
               <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Total Employees</div>
