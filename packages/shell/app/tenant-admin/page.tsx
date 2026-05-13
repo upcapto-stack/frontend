@@ -213,7 +213,7 @@ const TENANT_ADMIN_QUICK_ACTIONS_BASE: QuickAction[] = [
     title: 'System Settings',
     description: 'Configure company settings',
     icon: Settings,
-    route: '/settings',
+    route: '/tenant-admin/settings',
     color: 'gray',
   },
   {
@@ -810,7 +810,7 @@ export default function TenantAdminDashboard() {
                 </select>
               </div>
               <Button
-                onClick={() => router.push('/admin/settings')}
+                onClick={() => router.push('/tenant-admin/settings')}
                 className="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white shadow-lg hover:shadow-xl transform hover:scale-105 text-xs sm:text-sm min-h-[36px] sm:min-h-[40px] px-3 sm:px-4"
               >
                 <Settings className="h-3 w-3 sm:h-4 sm:w-4 sm:mr-2" />
