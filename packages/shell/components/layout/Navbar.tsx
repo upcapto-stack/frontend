@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '../../hooks/useAuth'
 import { Button } from '@/components/ui/button'
@@ -25,6 +25,9 @@ import {
   CreditCard,
   HelpCircle,
   Star,
+  MessageSquare,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react'
 import { SimpleThemeToggle } from '@/components/ui/ThemeToggle'
 import {
@@ -41,6 +44,38 @@ import { useShellUniversalSearchQuery } from '@/hooks/useShellUniversalSearchQue
 interface NavbarProps {
   onMenuToggle: () => void
   sidebarOpen: boolean
+}
+
+interface MessageRow {
+  id: string | number
+  sender?: string
+  message?: string
+  preview?: string
+  timestamp?: string
+  unread?: boolean
+  read?: boolean
+}
+
+interface MessagesListResponse {
+  data?: MessageRow[]
+  messages?: MessageRow[]
+  items?: MessageRow[]
+}
+
+function formatNotificationTime(iso: string): string {
+  try {
+    const d = new Date(iso).getTime()
+    const diff = Date.now() - d
+    const minutes = Math.floor(diff / 60_000)
+    const hours = Math.floor(diff / 3_600_000)
+    const days = Math.floor(diff / 86_400_000)
+    if (minutes < 1) return 'Just now'
+    if (minutes < 60) return `${minutes} min ago`
+    if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
+    return `${days} day${days === 1 ? '' : 's'} ago`
+  } catch {
+    return ''
+  }
 }
 
 interface Company {
@@ -99,6 +134,10 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
 
   const [showUserMenu, setShowUserMenu] = useState(false)
   const [showCompanySelector, setShowCompanySelector] = useState(false)
+  const [showMessages, setShowMessages] = useState(false)
+  const [messages, setMessages] = useState<MessageRow[]>([])
+  const [messagesLoading, setMessagesLoading] = useState(true)
+  const [messagesError, setMessagesError] = useState<string | null>(null)
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [companies, setCompanies] = useState<Company[]>([])
   const [currentCompany, setCurrentCompany] = useState<Company | null>(null)
@@ -177,6 +216,32 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
       }
     }
   }, [authUser, isPlatformSuperNav])
+
+  const fetchMessages = useCallback(async () => {
+    try {
+      setMessagesLoading(true)
+      setMessagesError(null)
+      const res = await fetch('/api/messages', { credentials: 'include' })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw body?.error ?? body ?? { error: { message: `Request failed (${res.status})` } }
+      }
+      const payload = (await res.json()) as MessagesListResponse | MessageRow[]
+      const list = Array.isArray(payload)
+        ? payload
+        : payload.data ?? payload.messages ?? payload.items ?? []
+      setMessages(list)
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } }
+      setMessagesError(e?.error?.message ?? 'Failed to load messages')
+    } finally {
+      setMessagesLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { fetchMessages() }, [fetchMessages])
+
+  const unreadMessageCount = messages.filter((m) => m.unread === true || m.read === false).length
 
   const handleCompanySwitch = (company: Company) => {
     setCurrentCompany(company)
@@ -469,6 +534,89 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
             {/* Smart Notifications (real, wired via NotificationContext) */}
             <SmartNotifications />
 
+            {/* Messages (wired to GET /api/messages — backend ship-blind) */}
+            <div className="relative">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setShowMessages(!showMessages)
+                  setShowUserMenu(false)
+                  setShowCompanySelector(false)
+                }}
+                className="relative text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 p-1.5 sm:p-2"
+              >
+                <MessageSquare className="h-4 w-4" />
+                {unreadMessageCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[0.75rem] h-3 px-0.5 bg-blue-400 rounded-full text-[10px] flex items-center justify-center text-white">
+                    {unreadMessageCount > 9 ? '9+' : unreadMessageCount}
+                  </span>
+                )}
+              </Button>
+
+              {showMessages && (
+                <div className="absolute right-0 mt-2 w-80 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 z-50">
+                  <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Messages</h3>
+                  </div>
+                  <div className="max-h-64 overflow-y-auto">
+                    {messagesLoading ? (
+                      <div className="flex items-center justify-center py-8">
+                        <Loader2 className="h-5 w-5 animate-spin text-blue-500" />
+                      </div>
+                    ) : messagesError ? (
+                      <div className="p-6 text-center">
+                        <AlertCircle className="h-6 w-6 text-orange-500 mx-auto mb-2" />
+                        <p className="text-sm text-gray-700 dark:text-gray-300 mb-1">Failed to load messages</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">{messagesError}</p>
+                        <Button variant="outline" size="sm" onClick={fetchMessages}>
+                          Retry
+                        </Button>
+                      </div>
+                    ) : messages.length === 0 ? (
+                      <div className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                        No messages yet
+                      </div>
+                    ) : (
+                      messages.slice(0, 20).map((m) => {
+                        const isUnread = m.unread === true || m.read === false
+                        return (
+                          <div
+                            key={m.id}
+                            className={`p-4 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 ${
+                              isUnread ? 'bg-blue-50 dark:bg-blue-900/20' : ''
+                            }`}
+                          >
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">{m.sender || 'Unknown sender'}</p>
+                            {(m.message || m.preview) && (
+                              <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">{m.message || m.preview}</p>
+                            )}
+                            {m.timestamp && (
+                              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{formatNotificationTime(m.timestamp)}</p>
+                            )}
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
+                  <div className="p-4 border-t border-white/20">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      type="button"
+                      onClick={() => {
+                        setShowMessages(false)
+                        router.push('/messages')
+                      }}
+                    >
+                      View All Messages
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* User Menu */}
             <div className="relative">
               <Button
@@ -577,13 +725,14 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
         </div>
       </div>
 
-      {/* Click outside to close user menu / company selector */}
-      {(showUserMenu || showCompanySelector) && (
+      {/* Click outside to close user menu / company selector / messages */}
+      {(showUserMenu || showCompanySelector || showMessages) && (
         <div
           className="fixed inset-0 z-40"
           onClick={() => {
             setShowUserMenu(false)
             setShowCompanySelector(false)
+            setShowMessages(false)
           }}
         />
       )}
