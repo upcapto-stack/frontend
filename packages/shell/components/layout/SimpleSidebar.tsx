@@ -106,7 +106,6 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     '/dashboard-overview',
     '/modules',
     '/notifications',
-    '/catalog',
     '/procurement',
     '/optical',
     '/prescriptions', // Shell prescriptions (not sales prescriptions)
@@ -448,17 +447,6 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         { name: 'LIMS Integration', path: '/optical/lims', icon: ActivitySquare },
         { name: 'Doctor Appointments', path: '/crm/appointments', icon: Calendar },
         { name: 'Appointment Calendar', path: '/crm/appointments/calendar', icon: Calendar }
-      ]
-    },
-    {
-      id: 'catalog',
-      title: 'Catalog Management',
-      icon: Grid3x3,
-      path: '/catalog',
-      color: 'text-emerald-400',
-      bgColor: 'bg-emerald-50 dark:bg-emerald-900/20',
-      items: [
-        { name: 'Products', path: '/catalog/products', icon: Package }
       ]
     },
     {
