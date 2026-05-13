@@ -52,8 +52,7 @@ export default function TenantSettingsPage() {
       bgColor: 'bg-green-50 dark:bg-green-900/20',
       items: [
         { name: 'All Branches', path: '/tenant-admin/settings/branches', icon: Store },
-        { name: 'Create Branch', path: '/tenant-admin/settings/branches/new', icon: Store },
-        { name: 'Branch Analytics', path: '/tenant-admin/settings/branches', icon: BarChart3 }
+        { name: 'Create Branch', path: '/tenant-admin/settings/branches/new', icon: Store }
       ]
     },
     {
