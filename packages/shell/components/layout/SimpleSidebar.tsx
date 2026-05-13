@@ -100,7 +100,6 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
   const SHELL_ONLY_ROUTES = [
     '/tenant-admin',
     '/company-overview',
-    '/analytics',
     '/activity',
     '/reports',
     '/dashboard',
@@ -274,7 +273,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       bgColor: 'bg-blue-50 dark:bg-blue-900/20',
       items: [
         { name: 'Overview', path: '/company-overview', icon: Home },
-        { name: 'Analytics', path: '/analytics', icon: BarChart3 },
+        { name: 'Analytics', path: '/tenant-admin/settings/analytics', icon: BarChart3 },
         { name: 'Reports', path: '/reports', icon: FileText },
         { name: 'Activity', path: '/activity', icon: Activity }
       ]

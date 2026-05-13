@@ -370,9 +370,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'Analytics',
       icon: BarChart3,
       children: [
-        { id: 'analytics-dashboard', label: 'Analytics Dashboard', icon: BarChart3, href: '/analytics/dashboard' },
-        { id: 'reports', label: 'Reports', icon: FileText, href: '/analytics/reports' },
-        { id: 'insights', label: 'Insights', icon: TrendingUp, href: '/analytics/insights' }
+        { id: 'analytics-dashboard', label: 'Analytics Dashboard', icon: BarChart3, href: '/tenant-admin/settings/analytics' },
+        { id: 'reports', label: 'Reports', icon: FileText, href: '/reports' }
       ]
     },
     {

@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '../../components/layout/AdminLayout'
 import CompleteModuleNavigation from '../../components/navigation/CompleteModuleNavigation'
-import CompleteAnalytics from '../../components/analytics/CompleteAnalytics'
 import { Search,
   Filter,
   Grid,
@@ -73,10 +72,10 @@ export default function ModulesPage() {
       isPopular: true,
       isNew: false
     },
-    { 
-      name: 'Analytics', 
-      path: '/analytics', 
-      icon: TrendingUp, 
+    {
+      name: 'Analytics',
+      path: '/tenant-admin/settings/analytics',
+      icon: TrendingUp,
       category: 'analytics',
       description: 'Business intelligence and reports',
       status: 'active',
@@ -520,7 +519,7 @@ export default function ModulesPage() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <button
-              onClick={() => router.push('/analytics')}
+              onClick={() => router.push('/tenant-admin/settings/analytics')}
               className="bg-white/20 hover:bg-white/30 rounded-lg p-4 text-left transition-colors"
             >
               <BarChart3 className="h-6 w-6 mb-2" />
