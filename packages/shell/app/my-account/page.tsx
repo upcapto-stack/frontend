@@ -6,17 +6,27 @@ import { Button } from '@/components/ui/button'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Lock } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import { useHomePath } from '@/hooks/useHomePath'
 
 export default function MyAccountPage() {
   const router = useRouter()
   const { isAuthenticated } = useAuth()
+  const homePath = useHomePath()
+
+  const handleBack = () => {
+    if (homePath.startsWith('http')) {
+      window.location.href = homePath
+    } else {
+      router.push(homePath)
+    }
+  }
 
   return (
     <Layout>
       <div className="max-w-3xl mx-auto space-y-6 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" onClick={() => router.push('/dashboard')}>
+            <Button variant="outline" size="sm" onClick={handleBack}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back
             </Button>

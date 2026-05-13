@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '../../components/layout/AdminLayout'
 import CompleteModuleNavigation from '../../components/navigation/CompleteModuleNavigation'
+import { useHomePath } from '@/hooks/useHomePath'
 import { Search,
   Filter,
   Grid,
@@ -48,6 +49,15 @@ export default function ModulesPage() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [selectedCategory, setSelectedCategory] = useState('all')
   const router = useRouter()
+  const homePath = useHomePath()
+
+  const handleBack = () => {
+    if (homePath.startsWith('http')) {
+      window.location.href = homePath
+    } else {
+      router.push(homePath)
+    }
+  }
 
   const categories = [
     { id: 'all', name: 'All Modules', count: 45, icon: Package },
@@ -535,20 +545,12 @@ export default function ModulesPage() {
               <p className="text-sm opacity-80">System administration</p>
             </button>
             <button
-              onClick={() => router.push('/dashboard')}
+              onClick={handleBack}
               className="bg-white/20 hover:bg-white/30 rounded-lg p-4 text-left transition-colors"
             >
               <BarChart3 className="h-6 w-6 mb-2" />
               <p className="font-medium">Dashboard</p>
               <p className="text-sm opacity-80">Main dashboard</p>
-            </button>
-            <button
-              onClick={() => router.push('/admin-god')}
-              className="bg-white/20 hover:bg-white/30 rounded-lg p-4 text-left transition-colors"
-            >
-              <Crown className="h-6 w-6 mb-2" />
-              <p className="font-medium">God Mode</p>
-              <p className="text-sm opacity-80">Super admin access</p>
             </button>
           </div>
         </div>
