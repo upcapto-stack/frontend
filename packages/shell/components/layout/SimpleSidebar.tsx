@@ -477,14 +477,6 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       ]
     },
     {
-      id: 'projects',
-      title: 'Projects',
-      icon: Target,
-      path: '/projects',
-      color: 'text-indigo-600',
-      bgColor: 'bg-indigo-50 dark:bg-indigo-900/20'
-    },
-    {
       id: 'settings',
       title: 'Settings',
       icon: Settings,

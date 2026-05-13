@@ -180,18 +180,6 @@ export default function ModulesPage() {
       isPopular: true,
       isNew: false
     },
-    { 
-      name: 'Project Management', 
-      path: '/projects', 
-      icon: Target, 
-      category: 'business',
-      description: 'Project tracking and management',
-      status: 'active',
-      users: 334,
-      rating: 4.3,
-      isPopular: false,
-      isNew: false
-    },
 
     // Administration
     { 
