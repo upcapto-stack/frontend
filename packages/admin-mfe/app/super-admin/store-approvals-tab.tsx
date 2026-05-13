@@ -15,9 +15,19 @@ import {
   AlertTriangle,
   RefreshCw,
   Eye,
+  Copy,
+  Info,
 } from 'lucide-react'
 
 type StoreType = 'store' | 'office' | 'warehouse' | 'lab'
+
+interface StoreCredentials {
+  email: string
+  temporary_password: string
+  role: string
+  store_name: string
+  login_url: string
+}
 
 interface PendingStore {
   _id: string
@@ -63,6 +73,20 @@ export default function StoreApprovalsTab() {
   const [rejectingId, setRejectingId] = useState<string | null>(null)
   const [rejectReason, setRejectReason] = useState('')
 
+  const [approvedCredentials, setApprovedCredentials] = useState<StoreCredentials | null>(null)
+  const [showCredentialsModal, setShowCredentialsModal] = useState(false)
+  const [copiedField, setCopiedField] = useState<string | null>(null)
+
+  const copyToClipboard = async (text: string, field: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedField(field)
+      setTimeout(() => setCopiedField(null), 2000)
+    } catch {
+      // fallback: do nothing
+    }
+  }
+
   const fetchApprovals = useCallback(async () => {
     try {
       setLoading(true)
@@ -105,8 +129,26 @@ export default function StoreApprovalsTab() {
         const body = await res.json().catch(() => ({}))
         throw body?.error ?? body ?? { error: { message: `Request failed (${res.status})` } }
       }
+      const data = (await res.json().catch(() => ({}))) as {
+        credentials?: StoreCredentials
+        store_credentials?: StoreCredentials
+        data?: { credentials?: StoreCredentials; store_credentials?: StoreCredentials }
+      }
+      // Remove from pending list
       setItems((prev) => prev.filter((x) => x._id !== s._id))
-      setActionMsg({ kind: 'success', text: `Store "${s.name}" approved.` })
+      // Show credentials if backend returned them (check both top-level and envelope.data shapes)
+      const creds =
+        data?.credentials ??
+        data?.store_credentials ??
+        data?.data?.credentials ??
+        data?.data?.store_credentials ??
+        null
+      if (creds) {
+        setApprovedCredentials(creds)
+        setShowCredentialsModal(true)
+      } else {
+        setActionMsg({ kind: 'success', text: `Store "${s.name}" approved.` })
+      }
     } catch (err: unknown) {
       const e = err as { error?: { message?: string } }
       setActionMsg({ kind: 'error', text: e?.error?.message ?? 'Failed to approve store' })
@@ -316,6 +358,153 @@ export default function StoreApprovalsTab() {
               </CardContent>
             </Card>
           ))}
+        </div>
+      )}
+
+      {showCredentialsModal && approvedCredentials && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-md border border-gray-200 dark:border-gray-700">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-t-2xl">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-green-100 dark:bg-green-900/40 flex items-center justify-center">
+                  <CheckCircle className="h-6 w-6 text-green-600 dark:text-green-400" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Store Approved</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">{approvedCredentials.store_name}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="flex gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+                <p className="text-xs text-blue-700 dark:text-blue-300">
+                  Share these credentials with the store manager. They must change their password on first login.
+                </p>
+              </div>
+
+              <div className="space-y-3 bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Email</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                      {approvedCredentials.email}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => copyToClipboard(approvedCredentials.email, 'email')}
+                    className="flex-shrink-0"
+                  >
+                    {copiedField === 'email' ? (
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+
+                <div className="border-t border-gray-200 dark:border-gray-700" />
+
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Temporary Password</p>
+                    <p className="text-sm font-mono font-medium text-gray-900 dark:text-white">
+                      {approvedCredentials.temporary_password}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => copyToClipboard(approvedCredentials.temporary_password, 'password')}
+                    className="flex-shrink-0"
+                  >
+                    {copiedField === 'password' ? (
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+
+                <div className="border-t border-gray-200 dark:border-gray-700" />
+
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Role</p>
+                  <p className="text-sm font-medium text-gray-900 dark:text-white capitalize">
+                    {approvedCredentials.role}
+                  </p>
+                </div>
+
+                <div className="border-t border-gray-200 dark:border-gray-700" />
+
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Login URL</p>
+                    <p className="text-sm text-blue-600 dark:text-blue-400 truncate">
+                      {approvedCredentials.login_url}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => copyToClipboard(approvedCredentials.login_url, 'url')}
+                    className="flex-shrink-0"
+                  >
+                    {copiedField === 'url' ? (
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() =>
+                  copyToClipboard(
+                    `Store: ${approvedCredentials.store_name}\nEmail: ${approvedCredentials.email}\nPassword: ${approvedCredentials.temporary_password}\nRole: ${approvedCredentials.role}\nLogin URL: ${approvedCredentials.login_url}`,
+                    'all',
+                  )
+                }
+              >
+                {copiedField === 'all' ? (
+                  <>
+                    <CheckCircle className="h-4 w-4 mr-2 text-green-500" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4 mr-2" />
+                    Copy All
+                  </>
+                )}
+              </Button>
+
+              <div className="flex gap-2 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                <p className="text-xs text-amber-700 dark:text-amber-300">
+                  These credentials will not be shown again. Copy and share them with the store manager now.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-gray-200 dark:border-gray-700">
+              <Button
+                className="w-full"
+                onClick={() => {
+                  setShowCredentialsModal(false)
+                  setApprovedCredentials(null)
+                }}
+              >
+                Done — I have copied the credentials
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </div>
