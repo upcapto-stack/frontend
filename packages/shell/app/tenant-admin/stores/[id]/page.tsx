@@ -37,6 +37,7 @@ interface StoreItem {
   address: { line1: string; line2?: string; city: string; state: string; pincode: string; country?: string }
   phone?: string
   email?: string
+  google_maps_url?: string
   manager_name?: string
   approved_at?: string
   rejection_reason?: string
@@ -272,6 +273,17 @@ export default function StoreDetailPage() {
                   <Mail className="h-5 w-5 text-gray-400 flex-shrink-0" />
                   <span className="text-gray-900 dark:text-white">{store.email}</span>
                 </div>
+              )}
+              {store.google_maps_url && (
+                <a
+                  href={store.google_maps_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 hover:underline mt-1"
+                >
+                  <MapPin className="h-4 w-4" />
+                  View on Google Maps
+                </a>
               )}
             </div>
           </div>

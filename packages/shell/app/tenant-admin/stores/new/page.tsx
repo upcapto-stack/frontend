@@ -24,6 +24,7 @@ interface FormState {
   country: string
   phone: string
   email: string
+  google_maps_url: string
   posEnabled: boolean
   inventoryEnabled: boolean
   appointmentsEnabled: boolean
@@ -41,6 +42,7 @@ const INITIAL_FORM: FormState = {
   country: 'India',
   phone: '',
   email: '',
+  google_maps_url: '',
   posEnabled: true,
   inventoryEnabled: true,
   appointmentsEnabled: false,
@@ -93,6 +95,7 @@ export default function NewStorePage() {
         },
         phone: form.phone || undefined,
         email: form.email || undefined,
+        google_maps_url: form.google_maps_url || undefined,
         settings: {
           pos_enabled: form.posEnabled,
           inventory_enabled: form.inventoryEnabled,
@@ -246,6 +249,22 @@ export default function NewStorePage() {
                     <Label htmlFor="email">Email</Label>
                     <Input id="email" type="email" value={form.email} onChange={(e) => update('email', e.target.value)} />
                   </div>
+                </div>
+                <div>
+                  <Label htmlFor="google_maps_url">
+                    Google Maps Business URL
+                    <span className="ml-1 text-xs text-gray-400 font-normal">(optional)</span>
+                  </Label>
+                  <Input
+                    id="google_maps_url"
+                    type="url"
+                    placeholder="https://maps.google.com/maps?cid=..."
+                    value={form.google_maps_url}
+                    onChange={(e) => update('google_maps_url', e.target.value)}
+                  />
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Paste your Google My Business URL. We automatically extract the store coordinates for employee attendance geofencing.
+                  </p>
                 </div>
               </div>
             </section>
