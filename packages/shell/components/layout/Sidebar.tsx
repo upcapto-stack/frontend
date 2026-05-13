@@ -393,8 +393,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       icon: Building2,
       children: [
         { id: 'all-tenants', label: 'All Tenants', icon: Building2, href: '/admin/super-admin' },
-        { id: 'add-tenant', label: 'Add New Tenant', icon: Building2, href: '/admin/tenants/new' },
-        { id: 'tenant-analytics', label: 'Tenant Analytics', icon: BarChart3, href: '/admin/tenants/analytics' }
+        { id: 'add-tenant', label: 'Add New Tenant', icon: Building2, href: '/platform/companies/new' },
+        { id: 'tenant-analytics', label: 'Analytics Dashboard', icon: BarChart3, href: '/super-admin?tab=analytics' }
       ]
     },
     {
@@ -403,8 +403,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       icon: Users,
       children: [
         { id: 'all-users', label: 'All Users', icon: Users, href: '/admin/users' },
-        { id: 'user-roles', label: 'User Roles', icon: UserCheck, href: '/admin/users/roles' },
-        { id: 'user-permissions', label: 'Permissions', icon: Shield, href: '/admin/users/permissions' }
+        { id: 'user-permissions', label: 'Roles & Permissions', icon: Shield, href: '/admin/permissions' }
       ]
     },
     {
@@ -412,25 +411,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'Billing & Payments',
       icon: CreditCard,
       children: [
-        { id: 'invoices', label: 'Invoices', icon: FileText, href: '/admin/billing/invoices' },
-        { id: 'payments', label: 'Payments', icon: CreditCard, href: '/admin/billing/payments' },
-        { id: 'plans', label: 'Subscription Plans', icon: CreditCard, href: '/admin/billing/plans' }
-      ]
-    },
-    {
-      id: 'calendar',
-      label: 'Calendar & Events',
-      icon: Calendar,
-      href: '/admin/calendar'
-    },
-    {
-      id: 'help',
-      label: 'Help & Support',
-      icon: HelpCircle,
-      children: [
-        { id: 'documentation', label: 'Documentation', icon: FileText, href: '/admin/help/documentation' },
-        { id: 'support-tickets', label: 'Support Tickets', icon: HelpCircle, href: '/admin/help/tickets' },
-        { id: 'faq', label: 'FAQ', icon: HelpCircle, href: '/admin/help/faq' }
+        { id: 'billing-overview', label: 'Billing Overview', icon: FileText, href: '/super-admin?tab=billing' },
+        { id: 'billing-payments', label: 'Payment History', icon: CreditCard, href: '/super-admin?tab=billing' },
+        { id: 'billing-plans', label: 'Plan Configuration', icon: CreditCard, href: '/super-admin?tab=billing' }
       ]
     }
   ]
