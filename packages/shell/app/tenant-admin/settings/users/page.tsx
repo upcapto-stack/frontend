@@ -7,21 +7,21 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { 
-  Users, 
-  Plus, 
-  Search, 
-  Edit, 
-  Trash2, 
-  Eye, 
+import {
+  Users,
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  Eye,
   ArrowLeft,
   UserCheck,
   UserX,
   Mail,
   Phone,
-  Shield
+  Shield,
+  AlertCircle,
 } from 'lucide-react'
-import { apiUtils } from '@/lib/api-client'
 
 interface User {
   id: string
@@ -38,6 +38,7 @@ export default function TenantUsersPage() {
   const router = useRouter()
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterRole, setFilterRole] = useState('all')
 
@@ -46,15 +47,19 @@ export default function TenantUsersPage() {
   }, [])
 
   const fetchUsers = async () => {
+    setLoading(true)
+    setError(null)
     try {
-      setLoading(true)
-      // Fetch users with tenant context (automatically added by api-client)
-      const response = await apiUtils.get<{ data: User[] }>('/api/tenant/users')
-      setUsers(response.data || [])
-    } catch (error) {
-      console.error('Error fetching users:', error)
-      // Fallback to empty array on error
-      setUsers([])
+      const res = await fetch('/api/tenant/users', { credentials: 'include' })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body?.error?.message ?? `Request failed (${res.status})`)
+      }
+      const data = await res.json()
+      setUsers(data.data ?? data.users ?? data ?? [])
+    } catch (err: unknown) {
+      const e = err as Error
+      setError(e?.message ?? 'Failed to load users')
     } finally {
       setLoading(false)
     }
@@ -64,11 +69,19 @@ export default function TenantUsersPage() {
     if (!confirm('Are you sure you want to delete this user?')) return
 
     try {
-      await apiUtils.delete(`/api/tenant/users/${userId}`)
+      const res = await fetch(`/api/tenant/users/${userId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body?.error?.message ?? `Request failed (${res.status})`)
+      }
       setUsers(users.filter(u => u.id !== userId))
-    } catch (error) {
-      console.error('Error deleting user:', error)
-      alert('Failed to delete user. Please try again.')
+    } catch (err: unknown) {
+      const e = err as Error
+      console.error('Error deleting user:', e)
+      alert(e?.message ?? 'Failed to delete user. Please try again.')
     }
   }
 
@@ -76,11 +89,20 @@ export default function TenantUsersPage() {
     if (!confirm('Are you sure you want to suspend this user?')) return
 
     try {
-      await apiUtils.post(`/api/tenant/users/${userId}/suspend`)
+      const res = await fetch(`/api/tenant/users/${userId}/suspend`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body?.error?.message ?? `Request failed (${res.status})`)
+      }
       setUsers(users.map(u => u.id === userId ? { ...u, status: 'suspended' as const } : u))
-    } catch (error) {
-      console.error('Error suspending user:', error)
-      alert('Failed to suspend user. Please try again.')
+    } catch (err: unknown) {
+      const e = err as Error
+      console.error('Error suspending user:', e)
+      alert(e?.message ?? 'Failed to suspend user. Please try again.')
     }
   }
 
@@ -148,6 +170,18 @@ export default function TenantUsersPage() {
             Add User
           </Button>
         </div>
+
+        {error && (
+          <div className="mb-4 flex items-start gap-2 p-3 rounded-md border border-red-200 bg-red-50 dark:bg-red-900/20 dark:border-red-800">
+            <AlertCircle className="h-4 w-4 text-red-600 mt-0.5 flex-shrink-0" />
+            <div className="flex-1">
+              <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+              <Button variant="outline" size="sm" onClick={fetchUsers} className="mt-2">
+                Retry
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Filters */}
         <Card className="mb-6">
