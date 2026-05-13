@@ -505,6 +505,8 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       bgColor: 'bg-slate-50 dark:bg-slate-900/20',
       items: [
         { name: 'System Settings', path: '/admin/settings', icon: Settings },
+        { name: 'Stores', path: '/tenant-admin/stores', icon: Store },
+        { name: 'Branches', path: '/tenant-admin/settings/branches', icon: Building2 },
         { name: 'User Management', path: '/admin/users', icon: UserCheck },
         { name: 'Module Management', path: '/admin/modules', icon: Package },
         { name: 'Audit Logs', path: '/admin/audit', icon: Shield },
