@@ -266,6 +266,7 @@ export default function TenantsTab() {
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Status</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Plan</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Users</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Stores</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Owner</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Last Active</th>
                     <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Actions</th>
@@ -303,6 +304,15 @@ export default function TenantsTab() {
                             <Users className="h-3 w-3 text-gray-400" />
                             {t.user_count.toLocaleString('en-IN')} / {t.max_users.toLocaleString('en-IN')}
                           </div>
+                        </td>
+                        <td className="px-4 py-3 text-gray-900 dark:text-white">
+                          {(() => {
+                            const tx = t as unknown as { active_store_count?: number; max_stores_allowed?: number }
+                            if (typeof tx.active_store_count === 'number' && typeof tx.max_stores_allowed === 'number') {
+                              return `${tx.active_store_count} / ${tx.max_stores_allowed}`
+                            }
+                            return '—'
+                          })()}
                         </td>
                         <td className="px-4 py-3 text-gray-700 dark:text-gray-300 truncate max-w-[200px]">{t.owner_email}</td>
                         <td className="px-4 py-3 text-gray-500 dark:text-gray-400">{formatDate(t.last_active_at)}</td>

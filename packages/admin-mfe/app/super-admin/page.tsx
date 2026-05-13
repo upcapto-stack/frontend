@@ -26,6 +26,8 @@ import type { OverviewResponse } from '@/lib/api/super-admin.types'
 // Import tab components
 import OverviewTab from './overview-tab'
 import TenantsTab from './tenants-tab'
+import StoreApprovalsTab from './store-approvals-tab'
+import StoresTab from './stores-tab'
 // REMOVED: UsersTab - Platform Admin should NOT manage tenant users
 import AnalyticsTab from './analytics-tab'
 import SystemTab from './system-tab'
@@ -64,7 +66,7 @@ interface RecentActivity {
   details: string
 }
 
-const VALID_TABS = ['overview', 'tenants', 'analytics', 'system', 'security', 'billing', 'settings'] as const
+const VALID_TABS = ['overview', 'tenants', 'store-approvals', 'stores', 'analytics', 'system', 'security', 'billing', 'settings'] as const
 
 export default function SuperAdminDashboard() {
   const router = useRouter()
@@ -84,6 +86,9 @@ export default function SuperAdminDashboard() {
   const [overview, setOverview] = useState<OverviewResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  // Pending store approval count — drives badge on the Store Approvals tab
+  const [pendingApprovalCount, setPendingApprovalCount] = useState(0)
 
   const fetchOverview = useCallback(async () => {
     try {
@@ -160,6 +165,27 @@ export default function SuperAdminDashboard() {
     if (authChecked) fetchOverview()
   }, [authChecked, fetchOverview])
 
+  // Fetch pending store approval count for the tab badge
+  useEffect(() => {
+    if (!authChecked) return
+    fetch('/api/super-admin/store-approvals', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return
+        const raw = d?.data
+        let count = 0
+        if (Array.isArray(raw)) count = raw.length
+        else if (raw && typeof raw === 'object') {
+          const inner = (raw as { data?: unknown; items?: unknown }).data ?? (raw as { items?: unknown }).items
+          if (Array.isArray(inner)) count = inner.length
+        }
+        setPendingApprovalCount(count)
+      })
+      .catch(() => {
+        // Silent fail — badge just won't show
+      })
+  }, [authChecked])
+
   // Refresh overview (tenants tab manages its own refresh)
   const handleRefresh = async () => {
     try {
@@ -233,7 +259,7 @@ export default function SuperAdminDashboard() {
         {/* Main Content */}
         <div className="px-6 lg:px-8 py-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-5 lg:grid-cols-7 bg-gradient-to-r from-slate-800/90 via-slate-700/90 to-slate-800/90 backdrop-blur-sm border border-slate-600/50 shadow-xl rounded-2xl p-2">
+            <TabsList className="grid w-full grid-cols-5 lg:grid-cols-9 bg-gradient-to-r from-slate-800/90 via-slate-700/90 to-slate-800/90 backdrop-blur-sm border border-slate-600/50 shadow-xl rounded-2xl p-2">
               <TabsTrigger value="overview" className="flex items-center space-x-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white text-slate-300 hover:text-white transition-all duration-200 rounded-xl">
                 <BarChart3 className="h-4 w-4" />
                 <span className="hidden sm:inline">Overview</span>
@@ -241,6 +267,19 @@ export default function SuperAdminDashboard() {
               <TabsTrigger value="tenants" className="flex items-center space-x-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-blue-600 data-[state=active]:text-white text-slate-300 hover:text-white transition-all duration-200 rounded-xl">
                 <Building2 className="h-4 w-4" />
                 <span className="hidden sm:inline">Tenants</span>
+              </TabsTrigger>
+              <TabsTrigger value="store-approvals" className="flex items-center space-x-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-600 data-[state=active]:text-white text-slate-300 hover:text-white transition-all duration-200 rounded-xl">
+                <CheckCircle className="h-4 w-4" />
+                <span className="hidden sm:inline">Store Approvals</span>
+                {pendingApprovalCount > 0 && (
+                  <span className="ml-1 bg-amber-500 text-white text-xs rounded-full px-1.5 py-0.5">
+                    {pendingApprovalCount > 99 ? '99+' : pendingApprovalCount}
+                  </span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="stores" className="flex items-center space-x-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-cyan-600 data-[state=active]:text-white text-slate-300 hover:text-white transition-all duration-200 rounded-xl">
+                <Package className="h-4 w-4" />
+                <span className="hidden sm:inline">All Stores</span>
               </TabsTrigger>
               {/* REMOVED: Users tab - Platform Admin should NOT manage tenant users */}
               <TabsTrigger value="analytics" className="flex items-center space-x-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-red-600 data-[state=active]:text-white text-slate-300 hover:text-white transition-all duration-200 rounded-xl">
@@ -277,6 +316,14 @@ export default function SuperAdminDashboard() {
 
             <TabsContent value="tenants" className="space-y-6">
               <TenantsTab />
+            </TabsContent>
+
+            <TabsContent value="store-approvals" className="space-y-6">
+              <StoreApprovalsTab />
+            </TabsContent>
+
+            <TabsContent value="stores" className="space-y-6">
+              <StoresTab />
             </TabsContent>
 
             {/* REMOVED: Users tab content - Platform Admin should NOT manage tenant users */}
