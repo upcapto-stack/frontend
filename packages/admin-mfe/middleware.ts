@@ -59,36 +59,51 @@ function getShellLoginUrlSafe(request: NextRequest): string {
 async function validateTokenAndRedirect(request: NextRequest): Promise<NextResponse | null> {
   try {
     const { validateJWTToken } = await import('@etelios/shared/lib/auth-redirect')
-    
-    const token = request.cookies.get('access_token')?.value || 
+
+    const token = request.cookies.get('access_token')?.value ||
                  request.cookies.get('auth-token')?.value ||
                  request.headers.get('authorization')?.replace('Bearer ', '')
-    
+
+    // [DEBUG]
+    console.log('[middleware][cookie] token extracted:', token ? token.slice(0,20)+'...' : 'NONE')
+
     if (!token) {
+      console.log('[middleware][cookie] redirecting to login, reason:', 'no_token_in_cookie_or_authz')
       return NextResponse.redirect(getShellLoginUrlSafe(request))
     }
-    
+
     if (token.startsWith('mock_access_token_') || token.startsWith('mock_')) {
+      console.log('[middleware][cookie] redirecting to login, reason:', 'mock_token_rejected')
       return NextResponse.redirect(getShellLoginUrlSafe(request))
     }
-    
+
     const user = await validateJWTToken(token)
-    
+
+    // [DEBUG]
+    console.log('[middleware][cookie] validateJWTToken result:', user ? { role: user.role, email: user.email } : 'NULL')
+
     if (!user) {
+      console.log('[middleware][cookie] redirecting to login, reason:', 'validateJWTToken_returned_null')
       return NextResponse.redirect(getShellLoginUrlSafe(request))
     }
-    
-    const ok = await userMayAccessAdminMfe(user as Record<string, unknown>)
-    if (!ok) {
+
+    const allowed = await userMayAccessAdminMfe(user as Record<string, unknown>)
+
+    // [DEBUG]
+    console.log('[middleware][cookie] userMayAccess:', allowed)
+
+    if (!allowed) {
       console.warn(`❌ [Admin MFE] Access denied (need super-admin role or platform identity permissions)`)
+      console.log('[middleware][cookie] redirecting to login, reason:', 'userMayAccessAdminMfe_false')
       return NextResponse.redirect(getShellLoginUrlSafe(request))
     }
 
     console.log(`✅ [Admin MFE] Platform admin access granted`)
-    
+
     return null
   } catch (error) {
     console.error('❌ Token validation error:', error)
+    console.log('[middleware][cookie] redirecting to login, reason:', 'caught_exception')
     return NextResponse.redirect(getShellLoginUrlSafe(request))
   }
 }
@@ -140,24 +155,36 @@ export async function middleware(request: NextRequest) {
     
     // Extract token from either 'token' or '_auth_code' param
     const extractedToken = tokenParam || authCodeParam
-    
+
+    // [DEBUG]
+    console.log('[middleware][url] token extracted:', extractedToken ? extractedToken.slice(0,20)+'...' : 'NONE')
+
     // If token is present in URL params, validate it first before setting cookie
     if (extractedToken && extractedToken.length > 20 && !extractedToken.includes('mock')) {
       console.log('🔐 [Admin MFE] Token found in URL params, validating before cookie set')
-      
+
       try {
         // CRITICAL: Validate token BEFORE setting cookie
         const { validateJWTToken } = await import('@etelios/shared/lib/auth-redirect')
         const user = await validateJWTToken(extractedToken)
-        
+
+        // [DEBUG]
+        console.log('[middleware][url] validateJWTToken result:', user ? { role: user.role, email: user.email } : 'NULL')
+
         if (!user) {
           console.error('❌ [Admin MFE] Invalid token in URL params')
+          console.log('[middleware][url] redirecting to login, reason:', 'validateJWTToken_returned_null')
           return NextResponse.redirect(getShellLoginUrlSafe(request))
         }
-        
-        const ok = await userMayAccessAdminMfe(user as Record<string, unknown>)
-        if (!ok) {
+
+        const allowed = await userMayAccessAdminMfe(user as Record<string, unknown>)
+
+        // [DEBUG]
+        console.log('[middleware][url] userMayAccess:', allowed)
+
+        if (!allowed) {
           console.warn(`❌ [Admin MFE] Access denied for Admin MFE (role or profile permissions)`)
+          console.log('[middleware][url] redirecting to login, reason:', 'userMayAccessAdminMfe_false')
           return NextResponse.redirect(getShellLoginUrlSafe(request))
         }
 
@@ -193,6 +220,7 @@ export async function middleware(request: NextRequest) {
         return response
       } catch (error) {
         console.error('❌ [Admin MFE] Error validating token from URL:', error)
+        console.log('[middleware][url] redirecting to login, reason:', 'caught_exception')
         return NextResponse.redirect(getShellLoginUrlSafe(request))
       }
     }

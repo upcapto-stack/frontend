@@ -69,6 +69,21 @@ interface RecentActivity {
 const VALID_TABS = ['overview', 'tenants', 'store-approvals', 'stores', 'analytics', 'system', 'security', 'billing', 'settings'] as const
 
 export default function SuperAdminDashboard() {
+  // Sync cookie → localStorage BEFORE any hooks run, so TenantProvider re-renders
+  // with the token visible. The inline script in layout.tsx already does this
+  // pre-hydration, but this is a defense-in-depth fallback for cases where
+  // hydration ordering is unexpected (e.g. soft navigations within admin-mfe).
+  if (typeof window !== 'undefined') {
+    const cookieMatch = document.cookie.match(/(?:^|;\s*)access_token=([^;]+)/)
+    if (cookieMatch) {
+      const cookieToken = decodeURIComponent(cookieMatch[1])
+      if (!localStorage.getItem('access_token') && cookieToken.length > 20 && !cookieToken.startsWith('mock')) {
+        localStorage.setItem('access_token', cookieToken)
+        localStorage.setItem('auth-token', cookieToken)
+      }
+    }
+  }
+
   const router = useRouter()
   const searchParams = useSearchParams()
   const [authChecked, setAuthChecked] = useState(false)
