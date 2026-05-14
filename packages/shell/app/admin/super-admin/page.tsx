@@ -26,11 +26,43 @@ export default function SuperAdminDashboard() {
     }
     const adminMfeUrl = getConfiguredAdminMfeBaseUrl()
     if (adminMfeUrl) {
-      window.location.href = `${adminMfeUrl.replace(/\/+$/, '')}/super-admin`
+      // Pass token in URL — admin-mfe middleware needs it because shell's HttpOnly cookie
+      // is origin-bound (localhost:3000) and not visible to admin-mfe (localhost:5006).
+      const token =
+        typeof window !== 'undefined'
+          ? localStorage.getItem('access_token') || localStorage.getItem('auth-token')
+          : null
+      const base = `${adminMfeUrl.replace(/\/+$/, '')}/super-admin`
+      window.location.href = token ? `${base}?_auth_code=${encodeURIComponent(token)}` : base
     } else {
       router.replace(resolvePostLoginShellPath(user as { permissions?: string[] }))
     }
   }, [isReady, loading, isAuthenticated, user, router])
+
+  // Fallback: if auth store hasn't rehydrated within 2s (race after window.location.href),
+  // read token directly from localStorage and forward to admin-mfe. Admin-mfe middleware
+  // will validate the token and reject non-super-admins.
+  useEffect(() => {
+    const fallback = setTimeout(() => {
+      const token =
+        typeof window !== 'undefined'
+          ? localStorage.getItem('access_token') || localStorage.getItem('auth-token')
+          : null
+      if (!token) {
+        router.push('/auth/login')
+        return
+      }
+      const adminBase = (
+        process.env.NEXT_PUBLIC_ADMIN_MFE_URL ||
+        process.env.NEXT_PUBLIC_ADMIN_URL ||
+        'http://localhost:5006'
+      ).replace(/\/+$/, '')
+
+      window.location.href = `${adminBase}/super-admin?_auth_code=${encodeURIComponent(token)}`
+    }, 2000)
+
+    return () => clearTimeout(fallback)
+  }, [router])
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
