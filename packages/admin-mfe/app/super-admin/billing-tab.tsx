@@ -11,8 +11,9 @@ import {
 import { getBillingOverview, getBillingTransactions } from '@/lib/api/super-admin-api'
 import type { BillingOverview, BillingRecord } from '@/lib/api/super-admin.types'
 
-function formatINR(paise: number): string {
-  return `₹${(paise / 100).toLocaleString('en-IN')}`
+function formatINR(paise: number | null | undefined): string {
+  const n = typeof paise === 'number' && Number.isFinite(paise) ? paise : 0
+  return `₹${(n / 100).toLocaleString('en-IN')}`
 }
 
 function statusBadge(status: BillingRecord['status']): 'default' | 'secondary' | 'destructive' | 'outline' {
@@ -90,38 +91,55 @@ export default function BillingTab() {
     )
   }
 
+  // Incomplete-payload guard: backend may ship a partial response during
+  // deploy/migration. Re-show the spinner rather than crash on the
+  // .toFixed() / formatINR() calls below.
+  if (typeof overview.mrr !== 'number' || typeof overview.churn_rate_30d !== 'number') {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full" />
+      </div>
+    )
+  }
+
+  // Defense-in-depth: every numeric field uses `?? 0` so a single missing
+  // leaf key (BillingOverview is flat — no nested sub-objects) still
+  // renders 0 / '0.0%' instead of NaN / a crash.
+  const overdueCount = overview?.overdue_count ?? 0
+  const churn = overview?.churn_rate_30d ?? 0
+
   const cards = [
     {
       label: 'Monthly Recurring Revenue',
-      value: formatINR(overview.mrr),
-      sub: `ARR: ${formatINR(overview.arr)}`,
+      value: formatINR(overview?.mrr),
+      sub: `ARR: ${formatINR(overview?.arr)}`,
       icon: DollarSign,
       color: 'text-green-600',
       bg: 'bg-green-100 dark:bg-green-900/20',
     },
     {
       label: 'Active Subscriptions',
-      value: overview.active_subscriptions,
-      sub: `${overview.new_subscriptions_30d} new this month`,
+      value: overview?.active_subscriptions ?? 0,
+      sub: `${overview?.new_subscriptions_30d ?? 0} new this month`,
       icon: Users,
       color: 'text-blue-600',
       bg: 'bg-blue-100 dark:bg-blue-900/20',
     },
     {
       label: 'Overdue Payments',
-      value: formatINR(overview.overdue_amount),
-      sub: `${overview.overdue_count} accounts overdue`,
+      value: formatINR(overview?.overdue_amount),
+      sub: `${overdueCount} accounts overdue`,
       icon: AlertTriangle,
-      color: overview.overdue_count > 0 ? 'text-red-600' : 'text-green-600',
-      bg: overview.overdue_count > 0 ? 'bg-red-100 dark:bg-red-900/20' : 'bg-green-100 dark:bg-green-900/20',
+      color: overdueCount > 0 ? 'text-red-600' : 'text-green-600',
+      bg: overdueCount > 0 ? 'bg-red-100 dark:bg-red-900/20' : 'bg-green-100 dark:bg-green-900/20',
     },
     {
       label: 'Churn Rate (30d)',
-      value: `${overview.churn_rate_30d.toFixed(1)}%`,
+      value: `${churn.toFixed(1)}%`,
       sub: 'Subscriptions cancelled',
       icon: TrendingUp,
-      color: overview.churn_rate_30d < 5 ? 'text-green-600' : 'text-red-600',
-      bg: overview.churn_rate_30d < 5 ? 'bg-green-100 dark:bg-green-900/20' : 'bg-red-100 dark:bg-red-900/20',
+      color: churn < 5 ? 'text-green-600' : 'text-red-600',
+      bg: churn < 5 ? 'bg-green-100 dark:bg-green-900/20' : 'bg-red-100 dark:bg-red-900/20',
     },
   ]
 
@@ -182,9 +200,9 @@ export default function BillingTab() {
         </CardHeader>
         <CardContent>
           <div className="text-4xl font-bold text-gray-900 dark:text-white">
-            {formatINR(overview.total_revenue_all_time)}
+            {formatINR(overview?.total_revenue_all_time)}
           </div>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Currency: {overview.currency}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Currency: {overview?.currency ?? 'INR'}</p>
         </CardContent>
       </Card>
 

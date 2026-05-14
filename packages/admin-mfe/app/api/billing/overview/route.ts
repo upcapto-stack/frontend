@@ -22,7 +22,22 @@ function getTenantFromToken(token: string): string | null {
   }
 }
 
-const EMPTY_BILLING = { totalRevenue: 0, mrr: 0, arr: 0 }
+/**
+ * Empty-state fallback. Shape matches BillingOverview in super-admin.types.ts
+ * so BillingTab can safely call .toFixed() on churn_rate_30d and read
+ * overdue_count / new_subscriptions_30d without undefined crashes.
+ */
+const EMPTY_BILLING = {
+  mrr: 0,
+  arr: 0,
+  total_revenue_all_time: 0,
+  active_subscriptions: 0,
+  overdue_count: 0,
+  overdue_amount: 0,
+  churn_rate_30d: 0,
+  new_subscriptions_30d: 0,
+  currency: 'INR',
+}
 
 /**
  * GET /api/billing/overview
