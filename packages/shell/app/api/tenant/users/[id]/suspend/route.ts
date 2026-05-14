@@ -4,6 +4,23 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 
 /**
+ * Decode tenantId from a JWT access token (fallback when client did not
+ * forward X-Tenant-Id explicitly — e.g. when the page uses native fetch
+ * instead of the apiUtils axios client which auto-adds the header).
+ */
+function getTenantFromToken(token: string): string | null {
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3) return null
+    const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+    const p = JSON.parse(raw)
+    return p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
  * POST /api/tenant/users/[id]/suspend - Suspend tenant user
  */
 export async function POST(
@@ -12,7 +29,7 @@ export async function POST(
 ) {
   try {
     const { id } = await context.params
-    const body = await request.json()
+    const body = await request.json().catch(() => ({}))
     const token = request.headers.get('authorization')?.replace('Bearer ', '') ||
                  request.cookies.get('auth-token')?.value ||
                  request.cookies.get('access_token')?.value
@@ -24,7 +41,14 @@ export async function POST(
       )
     }
 
-    const tenantId = request.headers.get('x-tenant-id')
+    const tenantId = request.headers.get('x-tenant-id') || getTenantFromToken(token)
+
+    if (!tenantId) {
+      return NextResponse.json(
+        { success: false, error: 'TENANT_CONTEXT_REQUIRED', message: 'Tenant context is required' },
+        { status: 400 }
+      )
+    }
 
     const possibleEndpoints = [
       `${BACKEND_API_URL}/tenants/${tenantId}/users/${id}/suspend`,
@@ -40,7 +64,7 @@ export async function POST(
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`,
-            ...(tenantId && { 'X-Tenant-Id': tenantId })
+            'X-Tenant-Id': tenantId
           },
           body: JSON.stringify(body || {}),
           credentials: 'include',
