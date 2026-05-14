@@ -22,11 +22,29 @@ function getTenantFromToken(token: string): string | null {
   }
 }
 
+/**
+ * Empty-state fallback. Shape matches OverviewResponse in
+ * `super-admin.types.ts` so the OverviewTab component (which reads
+ * deeply-nested fields like overview.billing.mrr,
+ * overview.health.error_rate_1h, overview.security.open_alerts, etc.)
+ * renders zero/idle state instead of throwing on undefined access.
+ *
+ * `health.status: 'healthy'` keeps the platform-health card green when
+ * the only thing missing is backend support for the aggregate endpoint
+ * (the dashboard is up, we just have no metrics yet to report).
+ */
 const EMPTY_OVERVIEW = {
-  totalTenants: 0,
-  activeTenants: 0,
-  totalRevenue: 0,
-  activeStores: 0,
+  tenants: { total: 0, active: 0, suspended: 0, trial: 0 },
+  billing: { mrr: 0, overdue_count: 0, overdue_amount: 0 },
+  health: { status: 'healthy', error_rate_1h: 0, p95_latency_ms: 0 },
+  security: { active_sessions: 0, failed_logins_1h: 0, open_alerts: 0 },
+  integrations: { total_connections: 0, error_count: 0 },
+  recent_events: [] as Array<{
+    tenant_name: string
+    event_type: string
+    severity: string
+    createdAt: string
+  }>,
 }
 
 /**
