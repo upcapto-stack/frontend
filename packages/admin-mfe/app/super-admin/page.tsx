@@ -183,7 +183,7 @@ export default function SuperAdminDashboard() {
   // Fetch pending store approval count for the tab badge
   useEffect(() => {
     if (!authChecked) return
-    fetch('/api/super-admin/store-approvals', { credentials: 'include' })
+    fetch('/api/store-approvals', { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!d) return

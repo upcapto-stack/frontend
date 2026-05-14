@@ -91,7 +91,7 @@ export default function StoreApprovalsTab() {
     try {
       setLoading(true)
       setError(null)
-      const res = await fetch('/api/super-admin/store-approvals', { credentials: 'include' })
+      const res = await fetch('/api/store-approvals', { credentials: 'include' })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
         throw body?.error ?? body ?? { error: { message: `Request failed (${res.status})` } }
@@ -120,7 +120,7 @@ export default function StoreApprovalsTab() {
     setBusyId(s._id)
     setActionMsg(null)
     try {
-      const res = await fetch(`/api/super-admin/store-approvals/${s._id}/approve`, {
+      const res = await fetch(`/api/store-approvals/${s._id}/approve`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -165,7 +165,7 @@ export default function StoreApprovalsTab() {
     setBusyId(s._id)
     setActionMsg(null)
     try {
-      const res = await fetch(`/api/super-admin/store-approvals/${s._id}/reject`, {
+      const res = await fetch(`/api/store-approvals/${s._id}/reject`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },

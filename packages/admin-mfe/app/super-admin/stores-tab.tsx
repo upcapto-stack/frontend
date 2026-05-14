@@ -82,8 +82,8 @@ export default function StoresTab() {
       setLoading(true)
       setError(null)
       const [storesRes, statsRes] = await Promise.all([
-        fetch('/api/super-admin/stores', { credentials: 'include' }),
-        fetch('/api/super-admin/stores/stats', { credentials: 'include' }),
+        fetch('/api/stores', { credentials: 'include' }),
+        fetch('/api/stores/stats', { credentials: 'include' }),
       ])
       if (!storesRes.ok) {
         const body = await storesRes.json().catch(() => ({}))
@@ -135,7 +135,7 @@ export default function StoresTab() {
   const handleAction = async (s: StoreRow, action: 'suspend' | 'reinstate') => {
     setBusyId(s._id)
     try {
-      const res = await fetch(`/api/super-admin/store-approvals/${s._id}/${action}`, {
+      const res = await fetch(`/api/store-approvals/${s._id}/${action}`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },

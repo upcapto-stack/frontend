@@ -7,7 +7,7 @@ import type {
   CreateTenantPayload, CreateTenantResponse
 } from './super-admin.types'
 
-const BASE = '/api/super-admin'
+const BASE = '/api'
 
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
