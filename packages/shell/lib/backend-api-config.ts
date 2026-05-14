@@ -26,36 +26,32 @@ function isProductionNode(): boolean {
 }
 
 /**
- * Strips port from a Host / pseudo-host (IPv4 `a:b`, IPv6 `[::1]:n`, or domain:port). Safe behind ALB.
+ * Normalizes a Host / pseudo-host (IPv4 `a:b`, IPv6 `[::1]:n`, or domain:port) PRESERVING port.
+ * Port is significant for the self-referential check: shell on :3000 vs backend on :4000 are different
+ * services on the same hostname and must NOT be treated as self-calls.
  */
-export function hostHeaderToHostname(host: string | null | undefined): string {
+export function hostHeaderToHost(host: string | null | undefined): string {
   if (!host) return ''
   const t = host.trim()
   if (!t) return ''
   const withScheme = t.includes('://') ? t : `https://${t}`
   try {
-    return new URL(withScheme).hostname.toLowerCase()
+    return new URL(withScheme).host.toLowerCase()
   } catch {
-    if (t.startsWith('[')) {
-      const e = t.indexOf(']')
-      return e > 0 ? t.slice(1, e).toLowerCase() : t
-    }
-    if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(t.split(':')[0])) {
-      return t.split(':')[0].toLowerCase()
-    }
-    return t.split(':')[0].toLowerCase()
+    return t.toLowerCase()
   }
 }
 
 /**
  * Inbound “who am I as seen by the client / ALB?” — not only `Host` (can be private IP, internal FQDN, or ALB).
+ * Returns hosts WITH port so the self-referential comparison stays symmetric.
  */
-function collectRequestIdentityHostnames(request: NextRequest): Set<string> {
+function collectRequestIdentityHosts(request: NextRequest): Set<string> {
   const out = new Set<string>()
 
   const addRaw = (raw: string | null) => {
     for (const part of (raw || '').split(',')) {
-      const h = hostHeaderToHostname(part)
+      const h = hostHeaderToHost(part)
       if (h) out.add(h)
     }
   }
@@ -71,7 +67,7 @@ function collectRequestIdentityHostnames(request: NextRequest): Set<string> {
       const m = /(?:^|;\s*)host=((?:[^";]+)|"[^"]+")/i.exec(seg.trim())
       if (m) {
         const v = m[1].trim().replace(/^"|"$/g, '')
-        const h = hostHeaderToHostname(v)
+        const h = hostHeaderToHost(v)
         if (h) out.add(h)
       }
     }
@@ -80,7 +76,7 @@ function collectRequestIdentityHostnames(request: NextRequest): Set<string> {
   // Split DNS / private listener: if Host is only 10.x and nothing else matches, ops can set known public FQDNs to block same-origin mistakes.
   const extra = process.env.BFF_SAME_ORIGIN_CHECK_EXTRA_HOSTNAMES?.split(',') ?? []
   for (const p of extra) {
-    const h = hostHeaderToHostname(p.trim())
+    const h = hostHeaderToHost(p.trim())
     if (h) out.add(h)
   }
 
@@ -138,25 +134,26 @@ export function assertValidBackendBaseUrl(
     throw new BackendConfigError('Backend base URL must use http or https', 'INVALID_UPSTREAM_URL')
   }
 
-  const h = u.hostname.toLowerCase()
-  if (FORBIDDEN_BACKEND_EXACT_HOSTS.has(h)) {
+  const hostname = u.hostname.toLowerCase()
+  const hostWithPort = u.host.toLowerCase()
+  if (FORBIDDEN_BACKEND_EXACT_HOSTS.has(hostname)) {
     throw new BackendConfigError(
       'Invalid upstream target: self-referential API call (backend host must not be the app host)',
       'SELF_REFERENTIAL_UPSTREAM'
     )
   }
-  if (isProductionNode() && (h === 'localhost' || h === '127.0.0.1' || h === '::1')) {
+  if (isProductionNode() && (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1')) {
     throw new BackendConfigError(
       'Localhost/loopback is not allowed as BFF backend base in production',
       'LOCALHOST_BACKEND_IN_PRODUCTION'
     )
   }
   if (request) {
-    const identityHosts = collectRequestIdentityHostnames(request)
+    const identityHosts = collectRequestIdentityHosts(request)
     for (const id of identityHosts) {
-      if (h === id) {
+      if (hostWithPort === id) {
         throw new BackendConfigError(
-          'Invalid upstream target: self-referential API call (backend hostname must not match the shell request host / forwarded host)',
+          'Invalid upstream target: self-referential API call (backend host must not match the shell request host / forwarded host, port included)',
           'SELF_REFERENTIAL_UPSTREAM'
         )
       }
