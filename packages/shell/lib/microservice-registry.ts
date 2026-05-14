@@ -149,19 +149,14 @@ const DEFAULT_REGISTRY: ServiceRegistry = {
     realtime: {
       name: 'realtime-service',
       basePath: '/ws',
-      url: process.env.NEXT_PUBLIC_WS_URL || process.env.NEXT_PUBLIC_WS_SERVER_URL || getServiceUrlFromBase('/ws') || 'http://localhost:3021',
-      port: 3021,
+      url: process.env.NEXT_PUBLIC_WS_URL || process.env.NEXT_PUBLIC_WS_SERVER_URL || getServiceUrlFromBase('/ws') || 'http://localhost:4021',
+      port: 4021,
       status: 'unknown',
       isWebSocket: true,
       fallbackUrl: getApiBaseUrl().replace(/\/api\/?$/, '') || ''
     }
   }
 }
-
-/**
- * Current service registry - updated from backend
- */
-let currentRegistry: ServiceRegistry = { ...DEFAULT_REGISTRY }
 
 /**
  * Microservice Registry Class

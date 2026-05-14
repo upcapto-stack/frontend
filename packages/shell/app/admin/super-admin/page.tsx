@@ -29,9 +29,7 @@ export default function SuperAdminDashboard() {
       // Pass token in URL — admin-mfe middleware needs it because shell's HttpOnly cookie
       // is origin-bound (localhost:3000) and not visible to admin-mfe (localhost:5006).
       const token =
-        typeof window !== 'undefined'
-          ? localStorage.getItem('access_token') || localStorage.getItem('auth-token')
-          : null
+        localStorage.getItem('access_token') || localStorage.getItem('auth-token') || null
       const base = `${adminMfeUrl.replace(/\/+$/, '')}/super-admin`
       window.location.href = token ? `${base}?_auth_code=${encodeURIComponent(token)}` : base
     } else {
@@ -45,9 +43,7 @@ export default function SuperAdminDashboard() {
   useEffect(() => {
     const fallback = setTimeout(() => {
       const token =
-        typeof window !== 'undefined'
-          ? localStorage.getItem('access_token') || localStorage.getItem('auth-token')
-          : null
+        localStorage.getItem('access_token') || localStorage.getItem('auth-token') || null
       if (!token) {
         router.push('/auth/login')
         return
