@@ -163,11 +163,12 @@ export default function TenantUsersPage() {
             </div>
           </div>
           <Button
-            onClick={() => router.push('/tenant-admin/settings/users/new')}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
+            onClick={() => router.push('/employees')}
+            variant="outline"
+            className="flex items-center gap-2"
           >
-            <Plus className="h-4 w-4 mr-2" />
-            Add User
+            <Plus className="h-4 w-4" />
+            Add via HR
           </Button>
         </div>
 
@@ -306,11 +307,11 @@ export default function TenantUsersPage() {
               </p>
               {!searchTerm && filterRole === 'all' && (
                 <Button
-                  onClick={() => router.push('/tenant-admin/settings/users/new')}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                  onClick={() => router.push('/employees')}
+                  variant="outline"
                 >
                   <Plus className="h-4 w-4 mr-2" />
-                  Add First User
+                  Add via HR Onboarding
                 </Button>
               )}
             </CardContent>

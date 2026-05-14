@@ -5,18 +5,19 @@ import { useRouter } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { 
-  Settings, 
-  Users, 
-  Shield, 
-  Store, 
-  Building2, 
-  BarChart3, 
-  Database, 
-  Heart, 
-  FileCheck, 
-  Lock, 
-  TrendingUp, 
+import {
+  Settings,
+  Users,
+  Shield,
+  ShieldCheck,
+  Store,
+  Building2,
+  BarChart3,
+  Database,
+  Heart,
+  FileCheck,
+  Lock,
+  TrendingUp,
   ArrowLeft,
   Server,
   Globe,
@@ -38,9 +39,8 @@ export default function TenantSettingsPage() {
       bgColor: 'bg-blue-50 dark:bg-blue-900/20',
       items: [
         { name: 'All Users', path: '/tenant-admin/settings/users', icon: Users },
-        { name: 'Create User', path: '/tenant-admin/settings/users/new', icon: Users },
-        { name: 'User Roles', path: '/tenant-admin/settings/roles', icon: Shield },
-        { name: 'Permissions (RBAC matrix)', path: '/admin/permissions', icon: Lock }
+        { name: 'Roles', path: '/tenant-admin/settings/roles', icon: Shield },
+        { name: 'Special Permissions', path: '/tenant-admin/settings/permissions', icon: ShieldCheck }
       ]
     },
     {

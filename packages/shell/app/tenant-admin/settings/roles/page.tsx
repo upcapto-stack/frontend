@@ -6,19 +6,18 @@ import AdminLayout from '@/components/layout/AdminLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Shield, 
-  Plus, 
-  Search, 
-  Edit, 
-  Trash2, 
-  Eye, 
+import {
+  Shield,
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  Eye,
   ArrowLeft,
   Users,
-  Lock
+  Lock,
+  AlertCircle,
 } from 'lucide-react'
-import { apiUtils } from '@/lib/api-client'
 
 interface Role {
   id: string
@@ -33,6 +32,7 @@ export default function TenantRolesPage() {
   const router = useRouter()
   const [roles, setRoles] = useState<Role[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
 
   useEffect(() => {
@@ -40,13 +40,20 @@ export default function TenantRolesPage() {
   }, [])
 
   const fetchRoles = async () => {
+    setLoading(true)
+    setError(null)
     try {
-      setLoading(true)
-      const response = await apiUtils.get<{ data: Role[] }>('/api/tenant/roles')
-      setRoles(response.data || [])
-    } catch (error) {
-      console.error('Error fetching roles:', error)
-      setRoles([])
+      const res = await fetch('/api/tenant/roles', { credentials: 'include' })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body?.error?.message ?? body?.message ?? `Request failed (${res.status})`)
+      }
+      const data = await res.json()
+      const list = Array.isArray(data) ? data : data.data ?? data.roles ?? []
+      setRoles(list)
+    } catch (err: unknown) {
+      const e = err as Error
+      setError(e?.message ?? 'Failed to load roles')
     } finally {
       setLoading(false)
     }
@@ -56,17 +63,25 @@ export default function TenantRolesPage() {
     if (!confirm('Are you sure you want to delete this role?')) return
 
     try {
-      await apiUtils.delete(`/api/tenant/roles/${roleId}`)
+      const res = await fetch(`/api/tenant/roles/${roleId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body?.error?.message ?? body?.message ?? `Request failed (${res.status})`)
+      }
       setRoles(roles.filter(r => r.id !== roleId))
-    } catch (error) {
-      console.error('Error deleting role:', error)
-      alert('Failed to delete role. Please try again.')
+    } catch (err: unknown) {
+      const e = err as Error
+      console.error('Error deleting role:', e)
+      alert(e?.message ?? 'Failed to delete role. Please try again.')
     }
   }
 
   const filteredRoles = roles.filter(role =>
     role.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    role.description.toLowerCase().includes(searchTerm.toLowerCase())
+    (role.description ?? '').toLowerCase().includes(searchTerm.toLowerCase())
   )
 
   if (loading) {
@@ -114,6 +129,18 @@ export default function TenantRolesPage() {
           </Button>
         </div>
 
+        {error && (
+          <div className="mb-4 flex items-start gap-2 p-3 rounded-md border border-red-200 bg-red-50 dark:bg-red-900/20 dark:border-red-800">
+            <AlertCircle className="h-4 w-4 text-red-600 mt-0.5 flex-shrink-0" />
+            <div className="flex-1">
+              <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+              <Button variant="outline" size="sm" onClick={fetchRoles} className="mt-2">
+                Retry
+              </Button>
+            </div>
+          </div>
+        )}
+
         <Card className="mb-6">
           <CardContent className="pt-6">
             <div className="relative">
@@ -150,12 +177,12 @@ export default function TenantRolesPage() {
                   <div className="flex items-center text-sm">
                     <Users className="h-4 w-4 mr-2 text-gray-400" />
                     <span className="text-gray-600 dark:text-gray-400">Users:</span>
-                    <span className="ml-2 font-medium text-gray-900 dark:text-white">{role.userCount}</span>
+                    <span className="ml-2 font-medium text-gray-900 dark:text-white">{role.userCount ?? 0}</span>
                   </div>
                   <div className="flex items-center text-sm">
                     <Lock className="h-4 w-4 mr-2 text-gray-400" />
                     <span className="text-gray-600 dark:text-gray-400">Permissions:</span>
-                    <span className="ml-2 font-medium text-gray-900 dark:text-white">{role.permissions.length}</span>
+                    <span className="ml-2 font-medium text-gray-900 dark:text-white">{(role.permissions ?? []).length}</span>
                   </div>
                 </div>
                 <div className="flex items-center space-x-2 pt-4 border-t">
@@ -191,7 +218,7 @@ export default function TenantRolesPage() {
           ))}
         </div>
 
-        {filteredRoles.length === 0 && (
+        {!error && filteredRoles.length === 0 && (
           <Card>
             <CardContent className="p-12 text-center">
               <Shield className="h-12 w-12 text-gray-400 mx-auto mb-4" />
