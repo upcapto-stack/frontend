@@ -1,362 +1,343 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
+  Building2,
   Store,
-  Search,
-  RefreshCw,
-  Loader2,
-  AlertTriangle,
-  CheckCircle,
-  Clock,
-  XCircle,
-  PauseCircle,
-  Pause,
-  Play,
-  ChevronLeft,
   ChevronRight,
+  ArrowLeft,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  Loader2,
+  RefreshCw,
+  MapPin,
 } from 'lucide-react'
-
-type StoreType = 'store' | 'office' | 'warehouse' | 'lab'
-type StoreStatus = 'pending_approval' | 'active' | 'rejected' | 'suspended' | 'inactive'
 
 interface StoreRow {
   _id: string
   name: string
   code: string
-  type: StoreType
-  status: StoreStatus
-  tenant?: { _id: string; name: string }
+  status: string
+  storeType?: string
+  store_type?: string
   address?: { city?: string; state?: string }
-  createdAt: string
+  tenantId: string
 }
 
-interface StatsResponse {
+interface TenantGroup {
+  tenantId: string
+  tenantName: string
   total: number
-  active: number
-  pending: number
-  rejected: number
-  suspended: number
+  stores: StoreRow[]
 }
 
-const PER_PAGE = 20
+type StoreAction = 'activate' | 'deactivate' | 'approve' | 'reject'
 
-function typeLabel(t: StoreType): string {
-  switch (t) {
-    case 'store': return 'Store'
-    case 'office': return 'Office'
-    case 'warehouse': return 'Warehouse'
-    case 'lab': return 'Lab'
+function statusVariant(status: string): { bg: string; text: string; label: string } {
+  switch (String(status).toLowerCase()) {
+    case 'active':
+      return { bg: 'bg-green-100 dark:bg-green-900/20', text: 'text-green-700 dark:text-green-300', label: 'Active' }
+    case 'pending_approval':
+      return { bg: 'bg-amber-100 dark:bg-amber-900/20', text: 'text-amber-700 dark:text-amber-300', label: 'Pending' }
+    case 'inactive':
+      return { bg: 'bg-gray-100 dark:bg-gray-700', text: 'text-gray-700 dark:text-gray-300', label: 'Inactive' }
+    case 'rejected':
+      return { bg: 'bg-red-100 dark:bg-red-900/20', text: 'text-red-700 dark:text-red-300', label: 'Rejected' }
+    default:
+      return { bg: 'bg-gray-100 dark:bg-gray-700', text: 'text-gray-700 dark:text-gray-300', label: status || 'Unknown' }
   }
 }
 
-function statusBadge(s: StoreStatus): { label: string; classes: string; icon: typeof CheckCircle } {
-  switch (s) {
-    case 'active': return { label: 'Active', classes: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400', icon: CheckCircle }
-    case 'pending_approval': return { label: 'Pending', classes: 'bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400', icon: Clock }
-    case 'rejected': return { label: 'Rejected', classes: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400', icon: XCircle }
-    case 'suspended': return { label: 'Suspended', classes: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-400', icon: PauseCircle }
-    case 'inactive': return { label: 'Inactive', classes: 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400', icon: PauseCircle }
-  }
+function countByStatus(stores: StoreRow[], status: string): number {
+  return stores.filter(s => String(s?.status ?? '').toLowerCase() === status).length
 }
 
 export default function StoresTab() {
-  const [items, setItems] = useState<StoreRow[]>([])
-  const [stats, setStats] = useState<StatsResponse | null>(null)
+  const [view, setView] = useState<'tenants' | 'stores'>('tenants')
+  const [selectedTenant, setSelectedTenant] = useState<TenantGroup | null>(null)
+  const [tenants, setTenants] = useState<TenantGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<StoreStatus | 'all'>('all')
-  const [typeFilter, setTypeFilter] = useState<StoreType | 'all'>('all')
-  const [page, setPage] = useState(1)
-
   const [busyId, setBusyId] = useState<string | null>(null)
 
-  const fetchAll = useCallback(async () => {
+  const fetchTenants = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
-      const [storesRes, statsRes] = await Promise.all([
-        fetch('/api/stores', { credentials: 'include' }),
-        fetch('/api/stores/stats', { credentials: 'include' }),
-      ])
-      if (!storesRes.ok) {
-        const body = await storesRes.json().catch(() => ({}))
-        throw body?.error ?? body ?? { error: { message: `Request failed (${storesRes.status})` } }
+      const res = await fetch('/api/stores', { credentials: 'include' })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body?.error?.message ?? body?.error ?? `Request failed (${res.status})`)
       }
-      const payload = (await storesRes.json()) as { data?: unknown }
-      const raw = payload?.data
-      let list: StoreRow[] = []
-      if (Array.isArray(raw)) {
-        list = raw as StoreRow[]
-      } else if (raw && typeof raw === 'object' && 'data' in raw && Array.isArray((raw as { data: unknown }).data)) {
-        list = (raw as { data: StoreRow[] }).data
-      }
-      setItems(list)
-
-      if (statsRes.ok) {
-        const sp = (await statsRes.json()) as { data?: StatsResponse } & StatsResponse
-        setStats(sp.data ?? (sp as StatsResponse))
-      }
+      const data = await res.json()
+      setTenants(Array.isArray(data?.tenants) ? data.tenants : [])
     } catch (err: unknown) {
-      const e = err as { error?: { message?: string } }
-      setError(e?.error?.message ?? 'Failed to load stores')
+      const e = err as Error
+      setError(e?.message ?? 'Failed to load stores')
     } finally {
       setLoading(false)
     }
   }, [])
 
-  useEffect(() => { fetchAll() }, [fetchAll])
-  useEffect(() => { setPage(1) }, [search, statusFilter, typeFilter])
+  useEffect(() => { fetchTenants() }, [fetchTenants])
 
-  const filtered = useMemo(() => {
-    let out = items
-    if (statusFilter !== 'all') out = out.filter((s) => s.status === statusFilter)
-    if (typeFilter !== 'all') out = out.filter((s) => s.type === typeFilter)
-    if (search.trim()) {
-      const q = search.toLowerCase()
-      out = out.filter((s) =>
-        s.name.toLowerCase().includes(q) ||
-        s.code.toLowerCase().includes(q) ||
-        (s.tenant?.name ?? '').toLowerCase().includes(q),
-      )
-    }
-    return out
-  }, [items, search, statusFilter, typeFilter])
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PER_PAGE))
-  const pageItems = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE)
-
-  const handleAction = async (s: StoreRow, action: 'suspend' | 'reinstate') => {
-    setBusyId(s._id)
+  const handleAction = async (store: StoreRow, action: StoreAction) => {
+    setBusyId(store._id)
     try {
-      const res = await fetch(`/api/store-approvals/${s._id}/${action}`, {
+      const res = await fetch(`/api/store-approvals/${store._id}/${action}`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
       })
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}))
-        throw body?.error ?? body ?? { error: { message: `Request failed (${res.status})` } }
-      }
-      await fetchAll()
-    } catch (err: unknown) {
-      const e = err as { error?: { message?: string } }
-      alert(e?.error?.message ?? `Failed to ${action} store`)
+      if (!res.ok) return
+      const nextStatus =
+        action === 'activate' || action === 'approve'
+          ? 'active'
+          : action === 'deactivate'
+            ? 'inactive'
+            : 'rejected'
+      // Update both the selected tenant and the top-level tenants list
+      setSelectedTenant(prev => prev
+        ? { ...prev, stores: prev.stores.map(s => s._id === store._id ? { ...s, status: nextStatus } : s) }
+        : prev
+      )
+      setTenants(prev => prev.map(t =>
+        t.tenantId === store.tenantId
+          ? { ...t, stores: t.stores.map(s => s._id === store._id ? { ...s, status: nextStatus } : s) }
+          : t
+      ))
     } finally {
       setBusyId(null)
     }
   }
 
-  const statCards = [
-    { label: 'Total', value: stats?.total ?? items.length, color: 'text-gray-600', bg: 'bg-gray-100 dark:bg-gray-900/20' },
-    { label: 'Active', value: stats?.active ?? items.filter((s) => s.status === 'active').length, color: 'text-green-600', bg: 'bg-green-100 dark:bg-green-900/20' },
-    { label: 'Pending', value: stats?.pending ?? items.filter((s) => s.status === 'pending_approval').length, color: 'text-amber-600', bg: 'bg-amber-100 dark:bg-amber-900/20' },
-    { label: 'Rejected', value: stats?.rejected ?? items.filter((s) => s.status === 'rejected').length, color: 'text-red-600', bg: 'bg-red-100 dark:bg-red-900/20' },
-    { label: 'Suspended', value: stats?.suspended ?? items.filter((s) => s.status === 'suspended').length, color: 'text-orange-600', bg: 'bg-orange-100 dark:bg-orange-900/20' },
-  ]
+  if (loading) {
+    return (
+      <Card>
+        <CardContent className="flex items-center justify-center py-16">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+        </CardContent>
+      </Card>
+    )
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+          <AlertTriangle className="h-10 w-10 text-orange-500 mb-3" />
+          <p className="font-semibold text-gray-900 dark:text-white mb-1">Failed to load stores</p>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">{error}</p>
+          <Button variant="outline" size="sm" onClick={fetchTenants}>
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Retry
+          </Button>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  // ─── Tenant List ────────────────────────────────────────────
+  if (view === 'tenants') {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Stores by Tenant</h2>
+          <Button variant="outline" size="sm" onClick={fetchTenants}>
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Refresh
+          </Button>
+        </div>
+
+        {tenants.length === 0 ? (
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+              <Building2 className="h-12 w-12 text-gray-400 mb-3" />
+              <p className="font-semibold text-gray-900 dark:text-white mb-1">No tenants with stores</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400">Nothing to manage here yet.</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {tenants.map((t) => {
+              const stores = t?.stores ?? []
+              const active = countByStatus(stores, 'active')
+              const pending = countByStatus(stores, 'pending_approval')
+              const inactive = countByStatus(stores, 'inactive')
+              return (
+                <Card key={t.tenantId} className="hover:shadow-lg transition-shadow">
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                        <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      <div className="min-w-0">
+                        <CardTitle className="truncate">{t.tenantName}</CardTitle>
+                        <CardDescription>{t.total ?? stores.length} stores total</CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-wrap gap-2 mb-4">
+                      <Badge className="bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300">
+                        {active} active
+                      </Badge>
+                      <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+                        {pending} pending
+                      </Badge>
+                      <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300">
+                        {inactive} inactive
+                      </Badge>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => { setSelectedTenant(t); setView('stores') }}
+                    >
+                      View Stores
+                      <ChevronRight className="h-4 w-4 ml-2" />
+                    </Button>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  // ─── Store List for Selected Tenant ─────────────────────────
+  const tenant = selectedTenant
+  if (!tenant) {
+    // Defensive: should never happen because view='stores' is set together with tenant
+    return null
+  }
+  const stores = tenant.stores ?? []
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">All Stores</h2>
-        <Button variant="outline" size="sm" onClick={fetchAll} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <Button variant="ghost" size="sm" onClick={() => { setView('tenants'); setSelectedTenant(null) }}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back
+          </Button>
+          <div className="min-w-0">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white truncate">
+              {tenant.tenantName}
+            </h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400">{stores.length} stores</p>
+          </div>
+        </div>
+        <Button variant="outline" size="sm" onClick={fetchTenants}>
+          <RefreshCw className="h-4 w-4 mr-2" />
           Refresh
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        {statCards.map((c) => (
-          <Card key={c.label}>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">{c.label}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className={`text-2xl font-bold ${c.color}`}>{c.value.toLocaleString('en-IN')}</div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col lg:flex-row gap-3">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Search name, code, or tenant…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as StoreStatus | 'all')}
-              className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 bg-white dark:bg-gray-700 text-sm"
-            >
-              <option value="all">All status</option>
-              <option value="active">Active</option>
-              <option value="pending_approval">Pending</option>
-              <option value="rejected">Rejected</option>
-              <option value="suspended">Suspended</option>
-              <option value="inactive">Inactive</option>
-            </select>
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as StoreType | 'all')}
-              className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 bg-white dark:bg-gray-700 text-sm"
-            >
-              <option value="all">All types</option>
-              <option value="store">Store</option>
-              <option value="office">Office</option>
-              <option value="warehouse">Warehouse</option>
-              <option value="lab">Lab</option>
-            </select>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <Store className="h-5 w-5 mr-2 text-blue-500" />
-            Stores
-          </CardTitle>
-          <CardDescription>
-            {loading ? 'Loading…' : `Showing ${pageItems.length} of ${filtered.length}`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          {loading && items.length === 0 ? (
-            <div className="flex items-center justify-center py-16">
-              <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-            </div>
-          ) : error ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <AlertTriangle className="h-10 w-10 text-orange-500 mb-3" />
-              <p className="font-semibold text-gray-900 dark:text-white mb-1">Failed to load stores</p>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">{error}</p>
-              <Button variant="outline" size="sm" onClick={fetchAll}>
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Retry
-              </Button>
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <Store className="h-12 w-12 text-gray-400 mb-3" />
-              <p className="font-semibold text-gray-900 dark:text-white mb-1">No stores</p>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                {search || statusFilter !== 'all' || typeFilter !== 'all' ? 'Try adjusting filters.' : 'No stores in the platform yet.'}
-              </p>
-            </div>
-          ) : (
+      {stores.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+            <Store className="h-12 w-12 text-gray-400 mb-3" />
+            <p className="font-semibold text-gray-900 dark:text-white mb-1">No stores</p>
+            <p className="text-sm text-gray-600 dark:text-gray-400">This tenant has no stores yet.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-gray-50 dark:bg-gray-700/50">
+                <thead className="bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Store</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Code</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Type</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Tenant</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Location</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Status</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Created</th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Actions</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-700 dark:text-gray-300">Store Name</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-700 dark:text-gray-300">Code</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-700 dark:text-gray-300">Type</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-700 dark:text-gray-300">City</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-700 dark:text-gray-300">Status</th>
+                    <th className="text-right px-4 py-3 font-medium text-gray-700 dark:text-gray-300">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                  {pageItems.map((s) => {
-                    const sb = statusBadge(s.status)
-                    const StatusIcon = sb.icon
+                <tbody>
+                  {stores.map((s) => {
+                    const sv = statusVariant(s?.status ?? '')
+                    const status = String(s?.status ?? '').toLowerCase()
                     const isBusy = busyId === s._id
-                    const canSuspend = s.status === 'active'
-                    const canReinstate = s.status === 'suspended'
                     return (
-                      <tr key={s._id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                        <td className="px-4 py-3 text-gray-900 dark:text-white font-medium">{s.name}</td>
-                        <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{s.code}</td>
-                        <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{typeLabel(s.type)}</td>
-                        <td className="px-4 py-3 text-gray-700 dark:text-gray-300 truncate max-w-[180px]">{s.tenant?.name ?? '—'}</td>
-                        <td className="px-4 py-3 text-gray-500 dark:text-gray-400">
-                          {[s.address?.city, s.address?.state].filter(Boolean).join(', ') || '—'}
+                      <tr key={s._id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                        <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">{s.name}</td>
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-400">{s.code ?? '—'}</td>
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-400 capitalize">
+                          {s.storeType ?? s.store_type ?? '—'}
+                        </td>
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-400">
+                          {s?.address?.city ?? '—'}
                         </td>
                         <td className="px-4 py-3">
-                          <Badge className={sb.classes}>
-                            <StatusIcon className="h-3 w-3 mr-1" />
-                            {sb.label}
-                          </Badge>
-                        </td>
-                        <td className="px-4 py-3 text-gray-500 dark:text-gray-400">
-                          {new Date(s.createdAt).toLocaleDateString('en-IN')}
+                          <Badge className={`${sv.bg} ${sv.text}`}>{sv.label}</Badge>
                         </td>
                         <td className="px-4 py-3 text-right">
-                          {canSuspend && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleAction(s, 'suspend')}
-                              disabled={isBusy}
-                              className="text-amber-600 hover:text-amber-700"
-                              title="Suspend"
-                            >
-                              {isBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Pause className="h-3 w-3" />}
-                            </Button>
-                          )}
-                          {canReinstate && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleAction(s, 'reinstate')}
-                              disabled={isBusy}
-                              className="text-green-600 hover:text-green-700"
-                              title="Reinstate"
-                            >
-                              {isBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
-                            </Button>
-                          )}
+                          <div className="flex justify-end gap-2">
+                            {status === 'active' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={isBusy}
+                                onClick={() => handleAction(s, 'deactivate')}
+                                className="text-red-600 border-red-300 hover:bg-red-50 dark:hover:bg-red-900/20"
+                              >
+                                {isBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Deactivate'}
+                              </Button>
+                            )}
+                            {status === 'inactive' && (
+                              <Button
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => handleAction(s, 'activate')}
+                                className="bg-green-600 hover:bg-green-700"
+                              >
+                                {isBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Activate'}
+                              </Button>
+                            )}
+                            {status === 'pending_approval' && (
+                              <>
+                                <Button
+                                  size="sm"
+                                  disabled={isBusy}
+                                  onClick={() => handleAction(s, 'approve')}
+                                  className="bg-green-600 hover:bg-green-700"
+                                >
+                                  {isBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle className="h-3 w-3" />}
+                                  <span className="ml-1">Approve</span>
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={isBusy}
+                                  onClick={() => handleAction(s, 'reject')}
+                                  className="text-red-600 border-red-300 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                >
+                                  <XCircle className="h-3 w-3" />
+                                  <span className="ml-1">Reject</span>
+                                </Button>
+                              </>
+                            )}
+                            {status === 'rejected' && (
+                              <span className="text-xs text-gray-400">—</span>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     )
                   })}
                 </tbody>
               </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {pageCount > 1 && (
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              Page {page} of {pageCount} · {filtered.length} total
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-              >
-                <ChevronLeft className="h-4 w-4 mr-1" />
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-                disabled={page >= pageCount}
-              >
-                Next
-                <ChevronRight className="h-4 w-4 ml-1" />
-              </Button>
             </div>
           </CardContent>
         </Card>

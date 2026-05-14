@@ -23,7 +23,8 @@ function getTenantFromToken(token: string): string | null {
 }
 
 /**
- * GET /api/stores - platform-wide stores list. Forwards query params.
+ * GET /api/stores - platform-wide stores grouped by tenant.
+ * Backend response: { tenants: [{tenantId, tenantName, total, stores:[]}], total }
  */
 export async function GET(request: NextRequest) {
   const token = getToken(request)
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
   const tenantId = getTenantFromToken(token)
   const qs = request.nextUrl.search || ''
   try {
-    const res = await fetch(`${BACKEND}/stores${qs}`, {
+    const res = await fetch(`${BACKEND}/admin/v1/stores${qs}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -48,20 +49,22 @@ export async function GET(request: NextRequest) {
     })
     if (res.ok) {
       const body = await res.json()
-      return NextResponse.json({ success: true, data: body.data ?? body })
+      const inner = body && typeof body === 'object' && 'data' in body && !('error' in body) ? body.data : body
+      return NextResponse.json({
+        success: true,
+        tenants: Array.isArray(inner?.tenants) ? inner.tenants : [],
+        total: inner?.total ?? 0,
+      })
     }
     if (res.status === 404) {
-      return NextResponse.json({ success: true, data: [] })
+      return NextResponse.json({ success: true, tenants: [], total: 0 })
     }
     const errBody = await res.json().catch(() => ({}))
     return NextResponse.json(
       { success: false, error: errBody?.error ?? `Backend error (${res.status})` },
       { status: res.status }
     )
-  } catch (err: unknown) {
-    return NextResponse.json(
-      { success: false, error: 'Backend unavailable', message: (err as Error).message },
-      { status: 503 }
-    )
+  } catch {
+    return NextResponse.json({ success: true, tenants: [], total: 0 })
   }
 }

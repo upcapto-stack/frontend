@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000').replace(/\/+$/, '')
 const BACKEND = API_BASE.endsWith('/api') ? API_BASE : `${API_BASE}/api`
 
-const ALLOWED_ACTIONS = new Set(['approve', 'reject', 'suspend', 'reinstate'])
+const ALLOWED_ACTIONS = new Set(['approve', 'reject', 'activate', 'deactivate', 'suspend', 'reinstate'])
 
 function getToken(request: NextRequest): string | null {
   return request.cookies.get('access_token')?.value ||
@@ -48,7 +48,7 @@ export async function POST(
   const tenantId = getTenantFromToken(token)
   const body = await request.json().catch(() => ({}))
   try {
-    const res = await fetch(`${BACKEND}/stores/${encodeURIComponent(id)}/${encodeURIComponent(action)}`, {
+    const res = await fetch(`${BACKEND}/admin/v1/stores/${encodeURIComponent(id)}/${encodeURIComponent(action)}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -66,7 +66,12 @@ export async function POST(
         { status: res.status }
       )
     }
-    return NextResponse.json({ success: true, data: payload.data ?? payload })
+    const inner = payload && typeof payload === 'object' && 'data' in payload && !('error' in payload) ? payload.data : payload
+    return NextResponse.json({
+      success: true,
+      message: inner?.message ?? `Store ${action} successful`,
+      store: inner?.store ?? inner ?? null,
+    })
   } catch (err: unknown) {
     return NextResponse.json(
       { success: false, error: 'Backend unavailable', message: (err as Error).message },

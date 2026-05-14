@@ -23,7 +23,8 @@ function getTenantFromToken(token: string): string | null {
 }
 
 /**
- * GET /api/store-approvals - list of pending store approvals
+ * GET /api/store-approvals - pending stores queue.
+ * Backend: GET /admin/v1/stores/pending → { stores: [...], total }
  */
 export async function GET(request: NextRequest) {
   const token = getToken(request)
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
   }
   const tenantId = getTenantFromToken(token)
   try {
-    const res = await fetch(`${BACKEND}/stores?status=pending_approval`, {
+    const res = await fetch(`${BACKEND}/admin/v1/stores/pending`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -47,26 +48,29 @@ export async function GET(request: NextRequest) {
     })
     if (res.ok) {
       const body = await res.json()
-      return NextResponse.json({ success: true, data: body.data ?? body })
+      const inner = body && typeof body === 'object' && 'data' in body && !('error' in body) ? body.data : body
+      const stores = Array.isArray(inner) ? inner : Array.isArray(inner?.stores) ? inner.stores : []
+      return NextResponse.json({
+        success: true,
+        stores,
+        total: inner?.total ?? stores.length,
+      })
     }
     if (res.status === 404) {
-      return NextResponse.json({ success: true, data: [] })
+      return NextResponse.json({ success: true, stores: [], total: 0 })
     }
     const errBody = await res.json().catch(() => ({}))
     return NextResponse.json(
       { success: false, error: errBody?.error ?? `Backend error (${res.status})` },
       { status: res.status }
     )
-  } catch (err: unknown) {
-    return NextResponse.json(
-      { success: false, error: 'Backend unavailable', message: (err as Error).message },
-      { status: 503 }
-    )
+  } catch {
+    return NextResponse.json({ success: true, stores: [], total: 0 })
   }
 }
 
 /**
- * POST /api/store-approvals - forward a bulk approve operation
+ * POST /api/store-approvals - bulk approve (legacy passthrough).
  */
 export async function POST(request: NextRequest) {
   const token = getToken(request)
@@ -79,7 +83,7 @@ export async function POST(request: NextRequest) {
   const tenantId = getTenantFromToken(token)
   const body = await request.json().catch(() => ({}))
   try {
-    const res = await fetch(`${BACKEND}/stores/approve`, {
+    const res = await fetch(`${BACKEND}/admin/v1/stores/approve`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -97,7 +101,7 @@ export async function POST(request: NextRequest) {
         { status: res.status }
       )
     }
-    return NextResponse.json({ success: true, data: payload.data ?? payload })
+    return NextResponse.json({ success: true, ...payload })
   } catch (err: unknown) {
     return NextResponse.json(
       { success: false, error: 'Backend unavailable', message: (err as Error).message },
