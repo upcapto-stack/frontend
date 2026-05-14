@@ -4,6 +4,23 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 
 /**
+ * Decode tenantId from a JWT access token (fallback when client did not
+ * forward X-Tenant-Id explicitly — e.g. when the page uses native fetch
+ * instead of the apiUtils axios client which auto-adds the header).
+ */
+function getTenantFromToken(token: string): string | null {
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3) return null
+    const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+    const p = JSON.parse(raw)
+    return p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
  * GET /api/tenant/roles/[id] - Get tenant role by ID
  */
 export async function GET(
@@ -23,7 +40,14 @@ export async function GET(
       )
     }
 
-    const tenantId = request.headers.get('x-tenant-id')
+    const tenantId = request.headers.get('x-tenant-id') || getTenantFromToken(token)
+
+    if (!tenantId) {
+      return NextResponse.json(
+        { success: false, error: 'TENANT_CONTEXT_REQUIRED', message: 'Tenant context is required' },
+        { status: 400 }
+      )
+    }
 
     const possibleEndpoints = [
       `${BACKEND_API_URL}/tenants/${tenantId}/roles/${id}`,
@@ -39,7 +63,7 @@ export async function GET(
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`,
-            ...(tenantId && { 'X-Tenant-Id': tenantId })
+            'X-Tenant-Id': tenantId
           },
           credentials: 'include',
           signal: AbortSignal.timeout(10000)
@@ -85,7 +109,14 @@ export async function PUT(
       )
     }
 
-    const tenantId = request.headers.get('x-tenant-id')
+    const tenantId = request.headers.get('x-tenant-id') || getTenantFromToken(token)
+
+    if (!tenantId) {
+      return NextResponse.json(
+        { success: false, error: 'TENANT_CONTEXT_REQUIRED', message: 'Tenant context is required' },
+        { status: 400 }
+      )
+    }
 
     const possibleEndpoints = [
       `${BACKEND_API_URL}/tenants/${tenantId}/roles/${id}`,
@@ -101,7 +132,7 @@ export async function PUT(
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`,
-            ...(tenantId && { 'X-Tenant-Id': tenantId })
+            'X-Tenant-Id': tenantId
           },
           body: JSON.stringify(body),
           credentials: 'include',
@@ -147,7 +178,14 @@ export async function DELETE(
       )
     }
 
-    const tenantId = request.headers.get('x-tenant-id')
+    const tenantId = request.headers.get('x-tenant-id') || getTenantFromToken(token)
+
+    if (!tenantId) {
+      return NextResponse.json(
+        { success: false, error: 'TENANT_CONTEXT_REQUIRED', message: 'Tenant context is required' },
+        { status: 400 }
+      )
+    }
 
     const possibleEndpoints = [
       `${BACKEND_API_URL}/tenants/${tenantId}/roles/${id}`,
@@ -163,7 +201,7 @@ export async function DELETE(
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`,
-            ...(tenantId && { 'X-Tenant-Id': tenantId })
+            'X-Tenant-Id': tenantId
           },
           credentials: 'include',
           signal: AbortSignal.timeout(15000)
