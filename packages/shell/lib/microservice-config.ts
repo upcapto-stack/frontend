@@ -29,42 +29,42 @@ export const MICROSERVICE_CONFIG: Record<string, MicroserviceConfig> = {
   crm: {
     name: 'crm',
     displayName: 'CRM Microservice',
-    defaultPort: 3001,
+    defaultPort: 5001,
     envVarName: 'NEXT_PUBLIC_CRM_URL',
     description: 'Customer Relationship Management'
   },
   hrms: {
     name: 'hrms',
     displayName: 'HRMS Microservice',
-    defaultPort: 3002,
+    defaultPort: 5002,
     envVarName: 'NEXT_PUBLIC_HRMS_URL',
     description: 'Human Resource Management System'
   },
   inventory: {
     name: 'inventory',
     displayName: 'Inventory Microservice',
-    defaultPort: 3003,
+    defaultPort: 5003,
     envVarName: 'NEXT_PUBLIC_INVENTORY_URL',
     description: 'Inventory and Warehouse Management'
   },
   financial: {
     name: 'financial',
     displayName: 'Financial Microservice',
-    defaultPort: 3004,
+    defaultPort: 5004,
     envVarName: 'NEXT_PUBLIC_FINANCIAL_URL',
     description: 'Financial Management and Accounting'
   },
   sales: {
     name: 'sales',
     displayName: 'Sales Microservice',
-    defaultPort: 3005,
+    defaultPort: 5005,
     envVarName: 'NEXT_PUBLIC_SALES_URL',
     description: 'Sales and Point of Sale (POS)'
   },
   admin: {
     name: 'admin',
     displayName: 'Admin Microservice',
-    defaultPort: 3007,
+    defaultPort: 5006,
     envVarName: 'NEXT_PUBLIC_ADMIN_URL',
     description: 'Administration and System Management'
   }
@@ -106,12 +106,12 @@ export function getMicroserviceDefaultPort(serviceName: string): number {
  */
 export const EXPECTED_PRODUCTION_URLS = {
   shell: process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000',
-  crm: process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001',
-  hrms: process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002',
-  inventory: process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003',
-  financial: process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:3004',
-  sales: process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005',
-  admin: process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+  crm: process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:5001',
+  hrms: process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:5002',
+  inventory: process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:5003',
+  financial: process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:5004',
+  sales: process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:5005',
+  admin: process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:5006'
 } as const
 
 /**
@@ -119,11 +119,11 @@ export const EXPECTED_PRODUCTION_URLS = {
  */
 export const DEVELOPMENT_URLS = {
   shell: 'http://localhost:3000',
-  crm: 'http://localhost:3001',
-  hrms: 'http://localhost:3002',
-  inventory: 'http://localhost:3003',
-  financial: 'http://localhost:3004',
-  sales: 'http://localhost:3005',
-  admin: 'http://localhost:3007'
+  crm: 'http://localhost:5001',
+  hrms: 'http://localhost:5002',
+  inventory: 'http://localhost:5003',
+  financial: 'http://localhost:5004',
+  sales: 'http://localhost:5005',
+  admin: 'http://localhost:5006'
 } as const
 

@@ -38,7 +38,7 @@ test.describe('Login and HR Dashboard via Sidebar', () => {
     await page.waitForTimeout(4000)
 
     const url = page.url()
-    const hasHrmsUrl = /localhost:3002|hrms|\/hr\b/.test(url) || url.includes('3002')
+    const hasHrmsUrl = /localhost:5002|hrms|\/hr\b/.test(url) || url.includes('5002')
     const hasDashboardContent =
       (await page.locator('text=Dashboard').first().isVisible().catch(() => false)) ||
       (await page.locator('text=HR Management').first().isVisible().catch(() => false)) ||

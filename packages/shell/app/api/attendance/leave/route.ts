@@ -13,7 +13,7 @@ async function handleRequest(request: NextRequest, method: 'GET' | 'POST') {
       {
         success: false,
         error: 'HRMS URL not configured',
-        message: 'Set NEXT_PUBLIC_HRMS_URL (e.g. http://localhost:3002) when using Shell for leave APIs.'
+        message: 'Set NEXT_PUBLIC_HRMS_URL (e.g. http://localhost:5002) when using Shell for leave APIs.'
       },
       { status: 503 }
     )

@@ -327,16 +327,16 @@ export class MFENavigator {
     if (url) return url
     const envMap: Record<MFEModule, string> = {
       shell: process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000',
-      hrms: process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002',
-      crm: process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001',
-      sales: process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005',
-      financial: process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:3004',
-      inventory: process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003',
-      admin: process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006',
+      hrms: process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:5002',
+      crm: process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:5001',
+      sales: process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:5005',
+      financial: process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:5004',
+      inventory: process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:5003',
+      admin: process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:5006',
     }
     return envMap[module] || ''
   }
-  
+
   /**
    * Get role-based dashboard path
    */
@@ -434,7 +434,9 @@ export class ShellNavigationCoordinator {
       if (userDataStr) {
         try {
           user = JSON.parse(userDataStr)
-        } catch (e) {}
+        } catch {
+          // ignore malformed stored user JSON
+        }
       }
       
       // Check if same origin
@@ -499,12 +501,12 @@ export class ShellNavigationCoordinator {
     if (url) return url
     const envMap: Record<MFEModule, string> = {
       shell: process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000',
-      hrms: process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002',
-      crm: process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001',
-      sales: process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005',
-      financial: process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:3004',
-      inventory: process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003',
-      admin: process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006',
+      hrms: process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:5002',
+      crm: process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:5001',
+      sales: process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:5005',
+      financial: process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:5004',
+      inventory: process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:5003',
+      admin: process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:5006',
     }
     return envMap[module] || ''
   }

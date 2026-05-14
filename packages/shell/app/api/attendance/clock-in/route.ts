@@ -8,7 +8,7 @@ const API_BASE_URL = getBackendApiBaseUrl()
 // Optional: point clock-in to a different backend (e.g. attendance service)
 const ATTENDANCE_BASE =
   (typeof process !== 'undefined' && (process.env.NEXT_PUBLIC_ATTENDANCE_API_URL || process.env.ATTENDANCE_API_URL)?.trim()) || ''
-const HRMS_URL = (process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002').replace(/\/+$/, '')
+const HRMS_URL = (process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:5002').replace(/\/+$/, '')
 const CLOCK_IN_TIMEOUT_MS = 15000
 
 /** Decode JWT payload (no verify) to read tenantId for backend calls. */

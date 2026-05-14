@@ -24,7 +24,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
   const [isMounted, setIsMounted] = useState(false)
   
   // Microservice base URLs - use helper functions to handle relative paths correctly
-  // These functions convert relative paths like /hrms to full URLs like http://localhost:3002
+  // These functions convert relative paths like /hrms to full URLs like http://localhost:5002
   const HRMS_URL = getHRMSUrl()
   const CRM_URL = getCRMUrl()
   const INVENTORY_URL = getInventoryUrl()

@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
  * (Playwright does not read `.env.local` unless you load it).
  */
 export function getHrmsE2eBaseUrl(): string {
-  const b = (process.env.HRMS_E2E_BASE || process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002').trim()
+  const b = (process.env.HRMS_E2E_BASE || process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:5002').trim()
   return b.replace(/\/+$/, '')
 }
 

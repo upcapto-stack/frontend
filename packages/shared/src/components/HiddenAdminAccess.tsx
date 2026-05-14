@@ -172,7 +172,7 @@ export function HiddenAdminAccess() {
           )
           console.error('❌ NEXT_PUBLIC_ADMIN_MFE_URL is not set in production.')
         } else {
-          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'http://localhost:3006'
+          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'http://localhost:5006'
           window.location.href = withAuth(`${adminMfeUrl.replace(/\/+$/, '')}/super-admin`)
         }
       }

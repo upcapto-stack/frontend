@@ -317,7 +317,7 @@ export default function APIHealthCheckPage() {
                 <strong>HRMS URL:</strong>
                 <br />
                 <code className="text-orange-600">
-                  {process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'}
+                  {process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:5002'}
                 </code>
               </div>
             </div>

@@ -105,7 +105,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             const token = readAccessToken()
             if (!token || token.length < 20 || token.includes('mock') || token.startsWith('mock-')) return updatedItem
 
-            // Cross-origin handoff (e.g. Shell localhost:3000 → HRMS localhost:3002):
+            // Cross-origin handoff (e.g. Shell localhost:3000 → HRMS localhost:5002):
             // DEV ONLY — sessionStorage doesn't cross origins, so secure code cannot
             // be redeemed on the other origin. Token-in-URL is a dev shortcut.
             //

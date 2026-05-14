@@ -9,75 +9,89 @@
 import type { ModuleType } from '../types/module'
 export type { ModuleType }
 
+/** Local monorepo ports when `NEXT_PUBLIC_*_MFE_URL` is unset (development only). */
+const DEV_MODULE_FALLBACKS: Record<ModuleType, string> = {
+  hrms: 'http://localhost:5002',
+  crm: 'http://localhost:5001',
+  financial: 'http://localhost:5004',
+  inventory: 'http://localhost:5003',
+  sales: 'http://localhost:5005',
+  admin: 'http://localhost:5006',
+  shell: 'http://localhost:3000',
+}
+
+/** Prefer primary `NEXT_PUBLIC_*_MFE_URL`; accept legacy `NEXT_PUBLIC_*_URL` aliases from older docs. */
+function firstTrimmedEnv(...keys: string[]): string | undefined {
+  for (const key of keys) {
+    const v = process.env[key]?.trim()
+    if (v) return v
+  }
+  return undefined
+}
+
 /**
  * Get module URL from environment variables
  * In production, environment variables must be set for each module
  */
 export function getModuleUrl(module: ModuleType): string {
-  if (typeof window === 'undefined') return ''
-  
-  // Production: Use environment variables only (no hardcoded fallbacks)
   const envMap: Record<ModuleType, string | undefined> = {
-    hrms: process.env.NEXT_PUBLIC_HRMS_MFE_URL,
-    crm: process.env.NEXT_PUBLIC_CRM_MFE_URL,
-    financial: process.env.NEXT_PUBLIC_FINANCIAL_MFE_URL,
-    inventory: process.env.NEXT_PUBLIC_INVENTORY_MFE_URL,
-    sales: process.env.NEXT_PUBLIC_SALES_MFE_URL,
-    admin: process.env.NEXT_PUBLIC_ADMIN_MFE_URL,
-    shell: process.env.NEXT_PUBLIC_SHELL_URL,
+    hrms: firstTrimmedEnv('NEXT_PUBLIC_HRMS_MFE_URL', 'NEXT_PUBLIC_HRMS_URL'),
+    crm: firstTrimmedEnv('NEXT_PUBLIC_CRM_MFE_URL', 'NEXT_PUBLIC_CRM_URL'),
+    financial: firstTrimmedEnv('NEXT_PUBLIC_FINANCIAL_MFE_URL', 'NEXT_PUBLIC_FINANCIAL_URL'),
+    inventory: firstTrimmedEnv('NEXT_PUBLIC_INVENTORY_MFE_URL', 'NEXT_PUBLIC_INVENTORY_URL'),
+    sales: firstTrimmedEnv('NEXT_PUBLIC_SALES_MFE_URL', 'NEXT_PUBLIC_SALES_URL'),
+    admin: firstTrimmedEnv('NEXT_PUBLIC_ADMIN_MFE_URL', 'NEXT_PUBLIC_ADMIN_URL'),
+    shell: firstTrimmedEnv('NEXT_PUBLIC_SHELL_URL', 'NEXT_PUBLIC_APP_URL'),
   }
-  
-  let moduleUrl = envMap[module]
-  
+
+  let moduleUrl = envMap[module] || undefined
+
   // When user is on custom domain (e.g. app.etelios.com) with HTTPS but env has ALB URL,
   // use current origin + path so navigation stays on custom domain (no ALB in URL bar).
-  if (moduleUrl && (moduleUrl.startsWith('http://') || moduleUrl.startsWith('https://'))) {
+  if (
+    typeof window !== 'undefined' &&
+    moduleUrl &&
+    (moduleUrl.startsWith('http://') || moduleUrl.startsWith('https://'))
+  ) {
     try {
       const u = new URL(moduleUrl)
       const origin = window.location.origin
       const protocol = window.location.protocol
       const hostname = window.location.hostname
       const isAlbHost = u.hostname.includes('elb.amazonaws.com')
-      const isCustomDomain = hostname.includes('etelios.com') || (protocol === 'https:' && !hostname.includes('elb.amazonaws.com') && !hostname.includes('localhost'))
+      const isCustomDomain =
+        hostname.includes('etelios.com') ||
+        (protocol === 'https:' && !hostname.includes('elb.amazonaws.com') && !hostname.includes('localhost'))
       if (isAlbHost && isCustomDomain && protocol === 'https:') {
         const path = u.pathname.replace(/\/$/, '') || ''
-        moduleUrl = path ? (origin + (path.startsWith('/') ? path : '/' + path)).replace(/\/$/, '') || origin : origin
+        moduleUrl = path
+          ? (origin + (path.startsWith('/') ? path : '/' + path)).replace(/\/$/, '') || origin
+          : origin
       }
     } catch {
       // keep moduleUrl as-is
     }
   }
-  
-  // If environment variable is not set, log warning and return empty string
+
   if (!moduleUrl) {
     if (process.env.NODE_ENV === 'development') {
-      console.warn(
-        `⚠️  NEXT_PUBLIC_${module.toUpperCase()}_MFE_URL is not set. ` +
-        `Cross-module navigation to ${module} will not work. ` +
-        `Please set the environment variable in your deployment (e.g. environment configuration).`
-      )
-      // Development fallback: use localhost only in dev mode
-      const devFallbacks: Record<ModuleType, string> = {
-        hrms: 'http://localhost:3002',
-        crm: 'http://localhost:3001',
-        financial: 'http://localhost:3004',
-        inventory: 'http://localhost:3003',
-        sales: 'http://localhost:3005',
-        admin: 'http://localhost:3006',
-        shell: 'http://localhost:3000',
+      if (typeof window !== 'undefined') {
+        console.warn(
+          `⚠️  NEXT_PUBLIC_${module.toUpperCase()}_MFE_URL (or legacy NEXT_PUBLIC_${module.toUpperCase()}_URL) is not set. ` +
+            `Using dev fallback ${DEV_MODULE_FALLBACKS[module] || '(none)'}. ` +
+            `Set the env var for production or non-default ports.`
+        )
       }
-      return devFallbacks[module] || ''
-    } else {
-      // Production: throw error if environment variable is missing
-      console.error(
-        `❌ NEXT_PUBLIC_${module.toUpperCase()}_MFE_URL is not set. ` +
+      return DEV_MODULE_FALLBACKS[module] || ''
+    }
+    console.error(
+      `❌ NEXT_PUBLIC_${module.toUpperCase()}_MFE_URL (or legacy NEXT_PUBLIC_${module.toUpperCase()}_URL) is not set. ` +
         `This is required for production deployment. ` +
         `Please configure it in your deployment environment settings.`
-      )
-      return ''
-    }
+    )
+    return ''
   }
-  
+
   return moduleUrl
 }
 
@@ -104,7 +118,11 @@ export function buildModuleUrl(module: ModuleType, path: string): string {
   
   // If module URL is not set, return empty string (navigation will fail gracefully)
   if (!moduleUrl) {
-    console.error(`Cannot build URL for module ${module}: environment variable not set`)
+    if (process.env.NODE_ENV === 'development') {
+      console.warn(`Cannot build URL for module ${module}: no base URL (set NEXT_PUBLIC_${module.toUpperCase()}_MFE_URL)`)
+    } else {
+      console.error(`Cannot build URL for module ${module}: environment variable not set`)
+    }
     return ''
   }
   
@@ -147,6 +165,43 @@ export function buildModuleUrl(module: ModuleType, path: string): string {
   }
   
   // Cross-origin navigation: use full URL
+  const normalizedModuleUrl = moduleUrl.endsWith('/') ? moduleUrl.slice(0, -1) : moduleUrl
+  return cleanPath ? `${normalizedModuleUrl}/${cleanPath}` : `${normalizedModuleUrl}/`
+}
+
+/**
+ * Always build a full absolute URL (`https://host/.../path`), never a same-origin-relative `"/path"`.
+ * Use from the Shell **Reports hub** (and similar) so a mis-set `NEXT_PUBLIC_*_MFE_URL` that equals the
+ * shell origin does not collapse to `/reports/...` on the shell (where those MFE routes do not exist).
+ */
+export function buildModuleAbsoluteUrl(module: ModuleType, path: string): string {
+  const moduleUrl = getModuleUrl(module)
+  if (!moduleUrl) {
+    if (process.env.NODE_ENV === 'development') {
+      console.warn(`Cannot build URL for module ${module}: no base URL (set NEXT_PUBLIC_${module.toUpperCase()}_MFE_URL)`)
+    } else {
+      console.error(`Cannot build URL for module ${module}: environment variable not set`)
+    }
+    return ''
+  }
+
+  let cleanPath = path.startsWith('/') ? path.slice(1) : path
+
+  try {
+    const modulePathSegment = MODULE_PATH_SEGMENTS[module]
+    const baseUrl = new URL(moduleUrl)
+    const basePath = baseUrl.pathname.replace(/\/$/, '')
+    if (modulePathSegment && basePath.endsWith(modulePathSegment)) {
+      if (cleanPath === modulePathSegment || cleanPath === `${modulePathSegment}/`) {
+        cleanPath = ''
+      } else if (cleanPath.startsWith(`${modulePathSegment}/`)) {
+        cleanPath = cleanPath.slice(modulePathSegment.length + 1)
+      }
+    }
+  } catch {
+    // ignore
+  }
+
   const normalizedModuleUrl = moduleUrl.endsWith('/') ? moduleUrl.slice(0, -1) : moduleUrl
   return cleanPath ? `${normalizedModuleUrl}/${cleanPath}` : `${normalizedModuleUrl}/`
 }
