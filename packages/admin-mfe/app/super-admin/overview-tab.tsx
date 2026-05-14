@@ -98,12 +98,26 @@ export default function OverviewTab({
     )
   }
 
-  // Build the 7 metric cards from real OverviewResponse data
-  const overdueCount = overview.billing.overdue_count
-  const errorRate = overview.health.error_rate_1h
-  const openAlerts = overview.security.open_alerts
-  const integrationErrors = overview.integrations.error_count
-  const healthStatus = overview.health.status
+  // Incomplete-payload guard: backend may respond with partial shape during deploy/migration.
+  // Re-show the loading spinner rather than crash on undefined property access below.
+  if (!overview.billing || !overview.health || !overview.security || !overview.integrations || !overview.tenants) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full" />
+      </div>
+    )
+  }
+
+  // Build the 7 metric cards from real OverviewResponse data.
+  // Optional chains + ?? defaults below are defense-in-depth — the guards above
+  // make these mostly redundant, but keep them so a single missing sub-key
+  // (e.g. backend ships `billing` but drops `overdue_count`) still renders 0
+  // instead of NaN.
+  const overdueCount = overview?.billing?.overdue_count ?? 0
+  const errorRate = overview?.health?.error_rate_1h ?? 0
+  const openAlerts = overview?.security?.open_alerts ?? 0
+  const integrationErrors = overview?.integrations?.error_count ?? 0
+  const healthStatus = overview?.health?.status ?? 'unknown'
 
   const errorRateColor: SeverityColor = errorRate < 1 ? 'green' : errorRate <= 5 ? 'amber' : 'red'
   const healthColor: SeverityColor =
@@ -118,49 +132,49 @@ export default function OverviewTab({
   }> = [
     {
       label: 'Monthly Revenue',
-      value: overview.billing.mrr ? `₹${(overview.billing.mrr / 100).toLocaleString('en-IN')}` : '—',
+      value: (overview?.billing?.mrr ?? 0) > 0 ? `₹${((overview?.billing?.mrr ?? 0) / 100).toLocaleString('en-IN')}` : '—',
       sub: overdueCount ? `${overdueCount} overdue` : 'All payments current',
       color: overdueCount === 0 ? 'green' : 'amber',
       icon: DollarSign,
     },
     {
       label: 'Active Tenants',
-      value: overview.tenants.active ?? '—',
-      sub: `${overview.tenants.suspended ?? 0} suspended · ${overview.tenants.trial ?? 0} trial`,
+      value: overview?.tenants?.active ?? '—',
+      sub: `${overview?.tenants?.suspended ?? 0} suspended · ${overview?.tenants?.trial ?? 0} trial`,
       color: 'blue',
       icon: Building2,
     },
     {
       label: 'Total Tenants',
-      value: overview.tenants.total ?? '—',
-      sub: `${overview.tenants.trial ?? 0} on trial`,
+      value: overview?.tenants?.total ?? '—',
+      sub: `${overview?.tenants?.trial ?? 0} on trial`,
       color: 'purple',
       icon: Users,
     },
     {
       label: 'Platform Health',
-      value: overview.health.status ?? '—',
-      sub: `P95 latency: ${overview.health.p95_latency_ms ?? '—'}ms`,
+      value: overview?.health?.status ?? '—',
+      sub: `P95 latency: ${overview?.health?.p95_latency_ms ?? '—'}ms`,
       color: healthColor,
       icon: Activity,
     },
     {
       label: 'Error Rate (1h)',
-      value: overview.health.error_rate_1h !== undefined ? `${overview.health.error_rate_1h.toFixed(2)}%` : '—',
+      value: typeof overview?.health?.error_rate_1h === 'number' ? `${overview.health.error_rate_1h.toFixed(2)}%` : '—',
       sub: 'Requests returning 5xx',
       color: errorRateColor,
       icon: Zap,
     },
     {
       label: 'Active Sessions',
-      value: overview.security.active_sessions ?? '—',
-      sub: `${overview.security.failed_logins_1h ?? 0} failed logins (1h)`,
+      value: overview?.security?.active_sessions ?? '—',
+      sub: `${overview?.security?.failed_logins_1h ?? 0} failed logins (1h)`,
       color: 'blue',
       icon: Server,
     },
     {
       label: 'Security Alerts',
-      value: overview.security.open_alerts ?? '—',
+      value: overview?.security?.open_alerts ?? '—',
       sub: integrationErrors
         ? `${integrationErrors} integration errors`
         : 'All integrations healthy',
@@ -255,7 +269,7 @@ export default function OverviewTab({
                     All integrations healthy
                   </p>
                   <p className="text-sm text-green-700 dark:text-green-300 mt-1">
-                    {overview.integrations.total_connections} connections active across the platform.
+                    {overview?.integrations?.total_connections ?? 0} connections active across the platform.
                   </p>
                 </div>
               </div>
@@ -273,12 +287,12 @@ export default function OverviewTab({
             <CardDescription>Latest tenant-level activity across the platform</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {overview.recent_events.length === 0 && (
+            {(overview?.recent_events?.length ?? 0) === 0 && (
               <p className="text-sm text-gray-600 dark:text-gray-400 text-center py-4">
                 No recent events
               </p>
             )}
-            {overview.recent_events.slice(0, 5).map((evt, idx) => (
+            {(overview?.recent_events ?? []).slice(0, 5).map((evt, idx) => (
               <div
                 key={`${evt.tenant_name}-${evt.createdAt}-${idx}`}
                 className="flex items-start space-x-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50"
