@@ -76,7 +76,12 @@ export async function GET(request: NextRequest) {
       })
       if (res.ok) {
         const body = await res.json()
-        return NextResponse.json({ success: true, data: body.data ?? body })
+        // Spread the typed payload at the top level so consumers can read
+        // flat fields (e.g. result.billing, result.health) directly.
+        // OverviewResponse has no `data` field of its own, so a `{success, data: X}`
+        // wrapper would force consumers to read `.data.X` (the API client doesn't unwrap).
+        const inner = body && typeof body === 'object' && 'data' in body && !('error' in body) ? body.data : body
+        return NextResponse.json({ success: true, ...inner })
       }
       if (res.status === 404) continue
     } catch {
@@ -84,5 +89,5 @@ export async function GET(request: NextRequest) {
     }
   }
   // Backend doesn't expose this aggregate yet — return empty so the UI can render.
-  return NextResponse.json({ success: true, data: EMPTY_OVERVIEW })
+  return NextResponse.json({ success: true, ...EMPTY_OVERVIEW })
 }

@@ -17,8 +17,9 @@ import type { AnalyticsResponse } from '@/lib/api/super-admin.types'
 
 type Range = '7d' | '30d' | '90d' | '1y'
 
-function formatINR(paise: number): string {
-  return `₹${(paise / 100).toLocaleString('en-IN')}`
+function formatINR(paise: number | null | undefined): string {
+  const n = typeof paise === 'number' && Number.isFinite(paise) ? paise : 0
+  return `₹${(n / 100).toLocaleString('en-IN')}`
 }
 
 function formatDate(dateStr: string): string {
@@ -89,24 +90,39 @@ export default function AnalyticsTab() {
     )
   }
 
-  const revenueTrend = data.revenue_trend.map(p => ({
+  // Incomplete-payload guard: backend may ship partial response. Re-show
+  // the spinner instead of crashing on data.summary deep access below.
+  if (!data.summary) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full" />
+      </div>
+    )
+  }
+
+  // Defense-in-depth on each section: ?? [] for arrays before .map(), ?? 0 on
+  // .toFixed targets, ?? '' on date strings.
+  const revenueTrend = (data.revenue_trend ?? []).map(p => ({
     date: formatDate(p.date),
-    mrr: Math.round(p.value / 100),
+    mrr: Math.round((p.value ?? 0) / 100),
   }))
 
-  const tenantTrend = data.tenant_growth.map(p => ({
+  const tenantTrend = (data.tenant_growth ?? []).map(p => ({
     date: formatDate(p.date),
-    new: p.new_tenants,
-    churned: p.churned_tenants,
-    active: p.total_active,
+    new: p.new_tenants ?? 0,
+    churned: p.churned_tenants ?? 0,
+    active: p.total_active ?? 0,
   }))
 
-  const apiTrend = data.api_health_trend.map(p => ({
+  const apiTrend = (data.api_health_trend ?? []).map(p => ({
     date: formatDate(p.date),
-    requests: p.total_requests,
-    errorRate: Number(p.error_rate.toFixed(2)),
-    latency: p.avg_latency_ms,
+    requests: p.total_requests ?? 0,
+    errorRate: typeof p.error_rate === 'number' ? Number(p.error_rate.toFixed(2)) : 0,
+    latency: p.avg_latency_ms ?? 0,
   }))
+
+  const netGrowth = data.summary.net_tenant_growth ?? 0
+  const avgErrorRate = typeof data.summary.avg_error_rate === 'number' ? data.summary.avg_error_rate : 0
 
   return (
     <div className="space-y-6">
@@ -143,7 +159,7 @@ export default function AnalyticsTab() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-              {formatINR(data.summary.total_revenue_in_range)}
+              {formatINR(data.summary?.total_revenue_in_range)}
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">Total collected in period</p>
           </CardContent>
@@ -157,8 +173,8 @@ export default function AnalyticsTab() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold mb-1 ${data.summary.net_tenant_growth >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {data.summary.net_tenant_growth >= 0 ? '+' : ''}{data.summary.net_tenant_growth}
+            <div className={`text-2xl font-bold mb-1 ${netGrowth >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              {netGrowth >= 0 ? '+' : ''}{netGrowth}
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">Net new tenants in period</p>
           </CardContent>
@@ -167,13 +183,13 @@ export default function AnalyticsTab() {
         <Card className="bg-white/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Avg Error Rate</CardTitle>
-            <div className={`p-2 rounded-lg ${data.summary.avg_error_rate < 1 ? 'bg-green-100 dark:bg-green-900/20' : 'bg-red-100 dark:bg-red-900/20'}`}>
-              <Activity className={`h-4 w-4 ${data.summary.avg_error_rate < 1 ? 'text-green-600' : 'text-red-600'}`} />
+            <div className={`p-2 rounded-lg ${avgErrorRate < 1 ? 'bg-green-100 dark:bg-green-900/20' : 'bg-red-100 dark:bg-red-900/20'}`}>
+              <Activity className={`h-4 w-4 ${avgErrorRate < 1 ? 'text-green-600' : 'text-red-600'}`} />
             </div>
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold mb-1 ${data.summary.avg_error_rate < 1 ? 'text-green-600' : 'text-red-600'}`}>
-              {data.summary.avg_error_rate.toFixed(2)}%
+            <div className={`text-2xl font-bold mb-1 ${avgErrorRate < 1 ? 'text-green-600' : 'text-red-600'}`}>
+              {avgErrorRate.toFixed(2)}%
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">Average 5xx rate in period</p>
           </CardContent>
@@ -188,7 +204,7 @@ export default function AnalyticsTab() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-              {data.summary.peak_requests_day
+              {data.summary?.peak_requests_day
                 ? formatDate(data.summary.peak_requests_day)
                 : '—'}
             </div>
@@ -302,11 +318,11 @@ export default function AnalyticsTab() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {data.top_tenants_by_revenue.length === 0 ? (
+            {(data.top_tenants_by_revenue ?? []).length === 0 ? (
               <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">No data</p>
             ) : (
               <div className="space-y-3">
-                {data.top_tenants_by_revenue.map((t, i) => (
+                {(data.top_tenants_by_revenue ?? []).map((t, i) => (
                   <div key={t.tenant_id} className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="text-sm font-bold text-gray-400 w-5 flex-shrink-0">#{i + 1}</span>
@@ -334,11 +350,11 @@ export default function AnalyticsTab() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {data.top_tenants_by_activity.length === 0 ? (
+            {(data.top_tenants_by_activity ?? []).length === 0 ? (
               <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">No data</p>
             ) : (
               <div className="space-y-3">
-                {data.top_tenants_by_activity.map((t, i) => (
+                {(data.top_tenants_by_activity ?? []).map((t, i) => (
                   <div key={t.tenant_id} className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="text-sm font-bold text-gray-400 w-5 flex-shrink-0">#{i + 1}</span>
@@ -349,7 +365,7 @@ export default function AnalyticsTab() {
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0 ml-3">
                       <span className="text-sm font-semibold text-gray-900 dark:text-white">
-                        {t.request_count_24h.toLocaleString()} req/24h
+                        {(t.request_count_24h ?? 0).toLocaleString()} req/24h
                       </span>
                     </div>
                   </div>

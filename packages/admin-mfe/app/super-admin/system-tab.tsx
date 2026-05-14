@@ -60,9 +60,9 @@ export default function SystemTab() {
         getHealthTenants(),
       ])
       setHealth(healthRes)
-      setErrors(errorsRes.data)
-      setQueues(queuesRes.queues)
-      setTenants(tenantsRes.data)
+      setErrors(Array.isArray(errorsRes?.data) ? errorsRes.data : [])
+      setQueues((queuesRes?.queues && typeof queuesRes.queues === 'object') ? queuesRes.queues : {})
+      setTenants(Array.isArray(tenantsRes?.data) ? tenantsRes.data : [])
     } catch (err: unknown) {
       const e = err as { error?: { message?: string } }
       setError(e?.error?.message ?? 'Failed to load system health data')
@@ -111,35 +111,44 @@ export default function SystemTab() {
     )
   }
 
+  // Defense-in-depth on HealthOverview fields. Backend may ship partial response.
+  const status = typeof health.status === 'string' ? health.status : 'unknown'
+  const errorRate1h = typeof health.error_rate_1h === 'number' ? health.error_rate_1h : 0
+  const errorRate24h = typeof health.error_rate_24h === 'number' ? health.error_rate_24h : 0
+  const p95 = typeof health.p95_latency_ms === 'number' ? health.p95_latency_ms : 0
+  const avgLat = typeof health.avg_latency_ms === 'number' ? health.avg_latency_ms : 0
+  const activeTenants24h = health.active_tenants_24h ?? 0
+  const totalRequests24h = health.total_requests_24h ?? 0
+
   const cards = [
     {
       label: 'Platform Status',
-      value: health.status.charAt(0).toUpperCase() + health.status.slice(1),
-      sub: `${health.active_tenants_24h} active tenants (24h)`,
+      value: status.charAt(0).toUpperCase() + status.slice(1),
+      sub: `${activeTenants24h} active tenants (24h)`,
       icon: Activity,
-      color: statusColor(health.status),
-      bg: statusBg(health.status),
+      color: statusColor(status),
+      bg: statusBg(status),
     },
     {
       label: 'Error Rate (1h)',
-      value: `${health.error_rate_1h.toFixed(2)}%`,
-      sub: `24h avg: ${health.error_rate_24h.toFixed(2)}%`,
+      value: `${errorRate1h.toFixed(2)}%`,
+      sub: `24h avg: ${errorRate24h.toFixed(2)}%`,
       icon: AlertTriangle,
-      color: health.error_rate_1h < 1 ? 'text-green-600' : health.error_rate_1h < 5 ? 'text-amber-600' : 'text-red-600',
-      bg: health.error_rate_1h < 1 ? 'bg-green-100 dark:bg-green-900/20' : health.error_rate_1h < 5 ? 'bg-amber-100 dark:bg-amber-900/20' : 'bg-red-100 dark:bg-red-900/20',
+      color: errorRate1h < 1 ? 'text-green-600' : errorRate1h < 5 ? 'text-amber-600' : 'text-red-600',
+      bg: errorRate1h < 1 ? 'bg-green-100 dark:bg-green-900/20' : errorRate1h < 5 ? 'bg-amber-100 dark:bg-amber-900/20' : 'bg-red-100 dark:bg-red-900/20',
     },
     {
       label: 'P95 Latency',
-      value: `${health.p95_latency_ms}ms`,
-      sub: `Avg: ${health.avg_latency_ms}ms`,
+      value: `${p95}ms`,
+      sub: `Avg: ${avgLat}ms`,
       icon: Clock,
-      color: health.p95_latency_ms < 500 ? 'text-green-600' : health.p95_latency_ms < 2000 ? 'text-amber-600' : 'text-red-600',
-      bg: health.p95_latency_ms < 500 ? 'bg-green-100 dark:bg-green-900/20' : health.p95_latency_ms < 2000 ? 'bg-amber-100 dark:bg-amber-900/20' : 'bg-red-100 dark:bg-red-900/20',
+      color: p95 < 500 ? 'text-green-600' : p95 < 2000 ? 'text-amber-600' : 'text-red-600',
+      bg: p95 < 500 ? 'bg-green-100 dark:bg-green-900/20' : p95 < 2000 ? 'bg-amber-100 dark:bg-amber-900/20' : 'bg-red-100 dark:bg-red-900/20',
     },
     {
       label: 'Total Requests (24h)',
-      value: health.total_requests_24h.toLocaleString(),
-      sub: `Across ${health.active_tenants_24h} tenants`,
+      value: totalRequests24h.toLocaleString(),
+      sub: `Across ${activeTenants24h} tenants`,
       icon: Zap,
       color: 'text-blue-600',
       bg: 'bg-blue-100 dark:bg-blue-900/20',
@@ -147,7 +156,7 @@ export default function SystemTab() {
   ]
 
   const queueEntries = Object.entries(queues)
-  const totalQueueFailed = queueEntries.reduce((sum, [, q]) => sum + q.failed, 0)
+  const totalQueueFailed = queueEntries.reduce((sum, [, q]) => sum + (q?.failed ?? 0), 0)
 
   return (
     <div className="space-y-6">
@@ -212,14 +221,14 @@ export default function SystemTab() {
                   <div key={name} className="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm font-medium text-gray-900 dark:text-white capitalize">{name}</span>
-                      {q.failed > 0 && (
+                      {(q?.failed ?? 0) > 0 && (
                         <Badge variant="destructive" className="text-xs">{q.failed} failed</Badge>
                       )}
                     </div>
                     <div className="flex gap-4 text-xs text-gray-500">
-                      <span>Waiting: <strong className="text-gray-900 dark:text-white">{q.waiting}</strong></span>
-                      <span>Active: <strong className="text-gray-900 dark:text-white">{q.active}</strong></span>
-                      <span>Failed: <strong className={q.failed > 0 ? 'text-red-600' : 'text-gray-900 dark:text-white'}>{q.failed}</strong></span>
+                      <span>Waiting: <strong className="text-gray-900 dark:text-white">{q?.waiting ?? 0}</strong></span>
+                      <span>Active: <strong className="text-gray-900 dark:text-white">{q?.active ?? 0}</strong></span>
+                      <span>Failed: <strong className={(q?.failed ?? 0) > 0 ? 'text-red-600' : 'text-gray-900 dark:text-white'}>{q?.failed ?? 0}</strong></span>
                     </div>
                   </div>
                 ))}
@@ -252,7 +261,7 @@ export default function SystemTab() {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{t.tenant_name}</p>
                       <p className="text-xs text-gray-500 mt-0.5">
-                        Error rate: {t.error_rate.toFixed(2)}% · P95: {t.p95_latency_ms}ms
+                        Error rate: {(typeof t.error_rate === 'number' ? t.error_rate : 0).toFixed(2)}% · P95: {t.p95_latency_ms ?? 0}ms
                       </p>
                     </div>
                     <Badge variant={statusBadge(t.status)} className="ml-3 flex-shrink-0">

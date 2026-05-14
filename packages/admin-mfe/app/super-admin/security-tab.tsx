@@ -47,10 +47,10 @@ export default function SecurityTab() {
         getAuditLog({ per_page: 10 }),
         getSessions(),
       ])
-      setAlerts(alertsRes.data)
-      setAuditTotal(auditRes.pagination.total)
-      setRecentAudit(auditRes.data)
-      setSessions(sessionsRes.data)
+      setAlerts(Array.isArray(alertsRes?.data) ? alertsRes.data : [])
+      setAuditTotal(auditRes?.pagination?.total ?? 0)
+      setRecentAudit(Array.isArray(auditRes?.data) ? auditRes.data : [])
+      setSessions(Array.isArray(sessionsRes?.data) ? sessionsRes.data : [])
     } catch (err: unknown) {
       const e = err as { error?: { message?: string } }
       setError(e?.error?.message ?? 'Failed to load security data')

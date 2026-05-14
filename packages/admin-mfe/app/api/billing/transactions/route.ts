@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
   const tenantId = getTenantFromToken(token)
   const qs = request.nextUrl.search || ''
   try {
-    const res = await fetch(`${BACKEND}/billing/transactions${qs}`, {
+    const res = await fetch(`${BACKEND}/admin/v1/billing/transactions${qs}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -50,7 +50,11 @@ export async function GET(request: NextRequest) {
     })
     if (res.ok) {
       const body = await res.json()
-      return NextResponse.json({ success: true, data: body.data ?? body, pagination: body.pagination })
+      return NextResponse.json({
+        success: true,
+        data: Array.isArray(body) ? body : body.data ?? body.transactions ?? [],
+        pagination: body.pagination ?? EMPTY_TXNS.pagination,
+      })
     }
     if (res.status === 404) {
       return NextResponse.json({ success: true, ...EMPTY_TXNS })

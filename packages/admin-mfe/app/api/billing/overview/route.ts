@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
   }
   const tenantId = getTenantFromToken(token)
   try {
-    const res = await fetch(`${BACKEND}/billing/overview`, {
+    const res = await fetch(`${BACKEND}/admin/v1/billing/overview`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -64,10 +64,12 @@ export async function GET(request: NextRequest) {
     })
     if (res.ok) {
       const body = await res.json()
-      return NextResponse.json({ success: true, data: body.data ?? body })
+      const inner = body && typeof body === 'object' && 'data' in body && !('error' in body) ? body.data : body
+      // Spread the flat BillingOverview at top level so consumers read overview.mrr directly.
+      return NextResponse.json({ success: true, ...inner })
     }
     if (res.status === 404) {
-      return NextResponse.json({ success: true, data: EMPTY_BILLING })
+      return NextResponse.json({ success: true, ...EMPTY_BILLING })
     }
     const errBody = await res.json().catch(() => ({}))
     return NextResponse.json(
@@ -75,6 +77,6 @@ export async function GET(request: NextRequest) {
       { status: res.status }
     )
   } catch {
-    return NextResponse.json({ success: true, data: EMPTY_BILLING })
+    return NextResponse.json({ success: true, ...EMPTY_BILLING })
   }
 }
