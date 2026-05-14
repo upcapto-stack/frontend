@@ -177,7 +177,7 @@ export function getHRMSUrl(): string {
   return getMicroserviceUrl(
     process.env.NEXT_PUBLIC_HRMS_URL,
     'HRMS',
-    3002
+    5002
   )
 }
 
@@ -188,7 +188,7 @@ export function getCRMUrl(): string {
   return getMicroserviceUrl(
     process.env.NEXT_PUBLIC_CRM_URL,
     'CRM',
-    3001
+    5001
   )
 }
 
@@ -199,7 +199,7 @@ export function getInventoryUrl(): string {
   return getMicroserviceUrl(
     process.env.NEXT_PUBLIC_INVENTORY_URL,
     'Inventory',
-    3003
+    5003
   )
 }
 
@@ -212,7 +212,7 @@ export function getFinancialUrl(): string {
     return getMicroserviceUrl(
       envUrl,
       'Financial',
-      3004
+      5004
     )
   } catch (error) {
     console.error('Error getting Financial URL:', error)
@@ -231,7 +231,7 @@ export function getSalesUrl(): string {
   return getMicroserviceUrl(
     process.env.NEXT_PUBLIC_SALES_URL,
     'Sales',
-    3005
+    5005
   )
 }
 
@@ -240,16 +240,16 @@ export function getSalesUrl(): string {
  */
 export function getAdminUrl(): string {
   return getMicroserviceUrl(
-    process.env.NEXT_PUBLIC_ADMIN_URL,
+    process.env.NEXT_PUBLIC_ADMIN_MFE_URL || process.env.NEXT_PUBLIC_ADMIN_URL,
     'Admin',
-    3006
+    5006
   )
 }
 
 /**
  * Admin MFE base URL when explicitly configured at build time
  * (`NEXT_PUBLIC_ADMIN_MFE_URL` or `NEXT_PUBLIC_ADMIN_URL`).
- * Does **not** fall back to localhost:3006 — use only when redirecting to the real Admin MFE.
+ * Does **not** fall back to localhost:5006 — use only when redirecting to the real Admin MFE.
  */
 export function getConfiguredAdminMfeBaseUrl(): string | null {
   if (typeof process === 'undefined') return null
@@ -278,7 +278,7 @@ export function getShellUrl(): string {
  * Path is the route within that service (e.g., "/attendance")
  * When behind one ALB, baseUrl may already include path (e.g. "http://alb/hrms") - we must not duplicate it.
  *
- * @param baseUrl - The base microservice URL (e.g., "http://alb/hrms" or "http://localhost:3002")
+ * @param baseUrl - The base microservice URL (e.g., "http://alb/hrms" or "http://localhost:5002")
  * @param path - The route path (e.g., "/" or "/attendance" - never pass "/hrms" when baseUrl already has /hrms)
  * @returns The correctly constructed URL (no .../hrms/hrms)
  */
@@ -322,7 +322,7 @@ export function buildMicroserviceUrl(baseUrl: string, path: string): string {
     // Invalid baseUrl, fall through to simple concat
   }
 
-  let result = `${normalizedBase}${normalizedPath}`
+  const result = `${normalizedBase}${normalizedPath}`
 
   // Final guard: strip any duplicate consecutive path segments (e.g. .../hrms/hrms → .../hrms)
   try {

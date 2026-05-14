@@ -9,12 +9,12 @@ import { appendShellAuthToCrossOriginUrl } from '@/lib/append-shell-auth-cross-o
 type ModuleType = 'hrms' | 'crm' | 'financial' | 'inventory' | 'sales' | 'admin' | 'shell'
 
 const DEV_BASE_BY_MODULE: Record<ModuleType, string> = {
-  inventory: 'http://localhost:3003',
-  hrms: 'http://localhost:3002',
-  financial: 'http://localhost:3004',
-  crm: 'http://localhost:3001',
-  sales: 'http://localhost:3005',
-  admin: 'http://localhost:3006',
+  inventory: 'http://localhost:5003',
+  hrms: 'http://localhost:5002',
+  financial: 'http://localhost:5004',
+  crm: 'http://localhost:5001',
+  sales: 'http://localhost:5005',
+  admin: 'http://localhost:5006',
   shell: 'http://localhost:3000',
 }
 
