@@ -60,7 +60,9 @@ export async function GET(request: NextRequest) {
         ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
       },
       credentials: 'include',
-      signal: AbortSignal.timeout(10000),
+      // 3s — keeps the billing tab from feeling hung when backend has no
+      // /admin/v1/billing/overview endpoint. Empty fallback kicks in after.
+      signal: AbortSignal.timeout(3000),
     })
     if (res.ok) {
       const body = await res.json()

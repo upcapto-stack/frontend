@@ -46,7 +46,9 @@ export async function GET(request: NextRequest) {
         ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
       },
       credentials: 'include',
-      signal: AbortSignal.timeout(10000),
+      // 3s — match billing/overview so the tab fails fast to its empty
+      // fallback instead of feeling hung.
+      signal: AbortSignal.timeout(3000),
     })
     if (res.ok) {
       const body = await res.json()

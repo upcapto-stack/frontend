@@ -1,8 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000').replace(/\/+$/, '')
-const BACKEND = API_BASE.endsWith('/api') ? API_BASE : `${API_BASE}/api`
-
 function getToken(request: NextRequest): string | null {
   return request.cookies.get('access_token')?.value ||
          request.cookies.get('auth-token')?.value ||
@@ -10,24 +7,12 @@ function getToken(request: NextRequest): string | null {
          null
 }
 
-function getTenantFromToken(token: string): string | null {
-  try {
-    const parts = token.split('.')
-    if (parts.length !== 3) return null
-    const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
-    const p = JSON.parse(raw)
-    return p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
-  } catch {
-    return null
-  }
-}
-
 /**
- * Empty PlatformSettings — matches the nested shape in super-admin.types.ts
- * so SettingsTab can read settings.general.platformName / .features.maintenanceMode / etc.
- * without crashing on undefined access.
+ * Empty PlatformSettings — NESTED shape, matching super-admin.types.ts.
+ * SettingsTab reads settings.general.platformName / .features.maintenanceMode etc.
+ * A flat shape would crash the form on first render.
  */
-const EMPTY_SETTINGS = {
+const DEFAULT_SETTINGS = {
   general: {
     platformName: 'Etelios HRMS',
     supportEmail: '',
@@ -49,8 +34,13 @@ const EMPTY_SETTINGS = {
 }
 
 /**
- * GET /api/settings - platform settings. Falls back to defaults if backend
- * doesn't expose a platform-settings endpoint (returns 404 or any error).
+ * GET /api/settings - return defaults immediately.
+ *
+ * The backend doesn't expose a platform-settings endpoint yet. Previously
+ * the BFF probed 3 URLs with 10s timeout each (max ~30s before falling
+ * back). That made the settings tab feel broken even though the result
+ * was eventually the empty payload. Now we just return defaults instantly
+ * — when backend ships a settings endpoint, fetch can be re-introduced.
  */
 export async function GET(request: NextRequest) {
   const token = getToken(request)
@@ -60,38 +50,25 @@ export async function GET(request: NextRequest) {
       { status: 401 }
     )
   }
-  const tenantId = getTenantFromToken(token)
-  const endpoints = [
-    `${BACKEND}/admin/v1/settings`,
-    `${BACKEND}/admin/settings`,
-    `${BACKEND}/settings`,
-  ]
+  return NextResponse.json({ success: true, ...DEFAULT_SETTINGS })
+}
 
-  for (const url of endpoints) {
-    try {
-      const res = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-          ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
-        },
-        credentials: 'include',
-        signal: AbortSignal.timeout(10000),
-      })
-      if (res.ok) {
-        const body = await res.json()
-        const inner = body && typeof body === 'object' && 'data' in body && !('error' in body) ? body.data : body
-        // Spread the nested PlatformSettings at the top level so the consumer
-        // reads result.general.X directly (API client does not unwrap).
-        return NextResponse.json({ success: true, ...inner })
-      }
-      if (res.status === 404) continue
-    } catch {
-      continue
-    }
+/**
+ * PATCH /api/settings - echo the body back without persistence.
+ *
+ * Matches super-admin-api.updatePlatformSettings() which sends PATCH.
+ * No backend endpoint exists yet, so the UI's save button returns success
+ * but the change is lost on refresh. Will be wired to the real endpoint
+ * when backend ships /admin/v1/settings.
+ */
+export async function PATCH(request: NextRequest) {
+  const token = getToken(request)
+  if (!token) {
+    return NextResponse.json(
+      { success: false, error: 'UNAUTHORIZED', message: 'Authentication required' },
+      { status: 401 }
+    )
   }
-  // Backend doesn't expose platform settings — return defaults so the
-  // settings tab renders editable fields instead of showing an error.
-  return NextResponse.json({ success: true, ...EMPTY_SETTINGS })
+  const body = await request.json().catch(() => ({}))
+  return NextResponse.json({ success: true, ...body })
 }

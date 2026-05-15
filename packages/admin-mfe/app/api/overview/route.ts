@@ -53,6 +53,12 @@ function unwrap(body: unknown): Record<string, unknown> {
   return {}
 }
 
+// 3s per fan-out leg. With Promise.all, the dashboard's worst-case wait
+// is bounded by the slowest fetch; individual timeouts >= 5s made the
+// overview tab feel hung even though the per-source fallbacks were already
+// in place.
+const FAN_OUT_TIMEOUT_MS = 3000
+
 async function safeFetch(url: string, token: string, tenantId: string | null): Promise<Record<string, unknown> | null> {
   try {
     const res = await fetch(url, {
@@ -63,7 +69,7 @@ async function safeFetch(url: string, token: string, tenantId: string | null): P
         ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
       },
       credentials: 'include',
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(FAN_OUT_TIMEOUT_MS),
     })
     if (!res.ok) return null
     const body = await res.json().catch(() => null)
