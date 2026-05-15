@@ -16,14 +16,31 @@ export async function POST(request: NextRequest) {
     for (const field of requiredFields) {
       if (!body[field]) {
         return NextResponse.json(
-          { 
-            success: false, 
+          {
+            success: false,
             error: `${field} is required`,
             message: 'Validation failed'
           },
           { status: 400 }
         )
       }
+    }
+
+    // Auth precedence — cookie token (set on login) wins, Authorization
+    // header (set when the change-password page passes `temp_auth_token`)
+    // is the fallback. Reject early when neither is present so we don't
+    // make a useless backend call.
+    const cookieToken =
+      request.cookies.get('access_token')?.value ||
+      request.cookies.get('auth-token')?.value ||
+      null
+    const headerAuth = request.headers.get('authorization')
+    const authHeader = cookieToken ? `Bearer ${cookieToken}` : (headerAuth || null)
+    if (!authHeader) {
+      return NextResponse.json(
+        { success: false, error: 'UNAUTHORIZED', message: 'Authentication required' },
+        { status: 401 }
+      )
     }
 
     // Try to change password via backend API
@@ -39,14 +56,12 @@ export async function POST(request: NextRequest) {
     for (const backendUrl of possibleEndpoints) {
       try {
         console.log('🔍 Trying to change password at backend endpoint')
-        
+
         response = await fetch(backendUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            })
+            'Authorization': authHeader,
           },
           body: JSON.stringify({
             currentPassword: body.currentPassword,
