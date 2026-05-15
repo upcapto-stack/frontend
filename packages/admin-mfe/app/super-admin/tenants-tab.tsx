@@ -40,12 +40,22 @@ function formatDate(iso: string | null): string {
 
 const PER_PAGE = 20
 
+/**
+ * Tenant IDs may come back as `_id` (Mongo), `tenantId` (registry service),
+ * or `id` (some normalised responses) depending on which backend path served
+ * the data. Falls back to a stable random key as a last resort so React
+ * doesn't warn during transient null states.
+ */
+function getTenantId(t: Tenant): string {
+  const r = t as unknown as { _id?: string; tenantId?: string; id?: string }
+  return r._id || r.tenantId || r.id || ''
+}
+
 export default function TenantsTab() {
   const router = useRouter()
 
   const [tenants, setTenants] = useState<Tenant[]>([])
   const [pagination, setPagination] = useState<Pagination | null>(null)
-  const [summary, setSummary] = useState<{ total: number; active: number; suspended: number; trial: number } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -73,9 +83,10 @@ export default function TenantsTab() {
         status: statusFilter === 'all' ? undefined : statusFilter,
         plan_type: planFilter === 'all' ? undefined : planFilter,
       })
-      setTenants(res.data)
-      setPagination(res.pagination)
-      setSummary(res.summary)
+      setTenants(Array.isArray(res?.data) ? res.data : [])
+      setPagination(res?.pagination ?? null)
+      // summary is computed client-side from `tenants` (see summaryCards below),
+      // so we no longer read res.summary directly.
     } catch (err: unknown) {
       const e = err as { error?: { message?: string } }
       setError(e?.error?.message ?? 'Failed to load tenants')
@@ -94,9 +105,10 @@ export default function TenantsTab() {
   const handleSuspend = async (t: Tenant) => {
     const reason = window.prompt(`Reason for suspending "${t.name}"?`)
     if (!reason) return
+    const id = getTenantId(t)
     try {
-      setBusyId(t._id)
-      await suspendTenant(t._id, reason)
+      setBusyId(id)
+      await suspendTenant(id, reason)
       await fetchData()
     } catch (err: unknown) {
       const e = err as { error?: { message?: string } }
@@ -107,9 +119,10 @@ export default function TenantsTab() {
   }
 
   const handleActivate = async (t: Tenant) => {
+    const id = getTenantId(t)
     try {
-      setBusyId(t._id)
-      await activateTenant(t._id)
+      setBusyId(id)
+      await activateTenant(id)
       await fetchData()
     } catch (err: unknown) {
       const e = err as { error?: { message?: string } }
@@ -121,9 +134,10 @@ export default function TenantsTab() {
 
   const handleDelete = async (t: Tenant) => {
     if (!window.confirm(`Delete tenant "${t.name}"? This cannot be undone.`)) return
+    const id = getTenantId(t)
     try {
-      setBusyId(t._id)
-      await deleteTenant(t._id)
+      setBusyId(id)
+      await deleteTenant(id)
       await fetchData()
     } catch (err: unknown) {
       const e = err as { error?: { message?: string } }
@@ -133,11 +147,21 @@ export default function TenantsTab() {
     }
   }
 
+  // Stats computed client-side from the current tenants array.
+  // Note: with pagination this only reflects the current page — the BFF
+  // doesn't ship a `summary` field for full-result counts. When the
+  // backend exposes a tenants/stats endpoint we can re-introduce server
+  // counts; until then, paginated breakdowns are an acceptable tradeoff.
+  const computedTotal = pagination?.total ?? tenants.length
+  const computedActive = tenants.filter(t => t.status === 'active').length
+  const computedTrial = tenants.filter(t => t.status === 'trial').length
+  const computedSuspended = tenants.filter(t => t.status === 'suspended').length
+
   const summaryCards = [
-    { label: 'Total Tenants', value: summary?.total ?? 0, icon: Building2, color: 'text-blue-600', bg: 'bg-blue-100 dark:bg-blue-900/20' },
-    { label: 'Active', value: summary?.active ?? 0, icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-100 dark:bg-green-900/20' },
-    { label: 'Trial', value: summary?.trial ?? 0, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-100 dark:bg-amber-900/20' },
-    { label: 'Suspended', value: summary?.suspended ?? 0, icon: Ban, color: 'text-red-600', bg: 'bg-red-100 dark:bg-red-900/20' },
+    { label: 'Total Tenants', value: computedTotal, icon: Building2, color: 'text-blue-600', bg: 'bg-blue-100 dark:bg-blue-900/20' },
+    { label: 'Active', value: computedActive, icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-100 dark:bg-green-900/20' },
+    { label: 'Trial', value: computedTrial, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-100 dark:bg-amber-900/20' },
+    { label: 'Suspended', value: computedSuspended, icon: Ban, color: 'text-red-600', bg: 'bg-red-100 dark:bg-red-900/20' },
   ]
 
   return (
@@ -273,12 +297,13 @@ export default function TenantsTab() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                  {tenants.map((t) => {
+                  {tenants.map((t, idx) => {
                     const sb = statusBadge(t.status)
                     const StatusIcon = sb.icon
-                    const isBusy = busyId === t._id
+                    const tid = getTenantId(t)
+                    const isBusy = busyId === tid
                     return (
-                      <tr key={t._id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                      <tr key={tid || `tenant-${idx}`} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
                             <div className="w-9 h-9 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">

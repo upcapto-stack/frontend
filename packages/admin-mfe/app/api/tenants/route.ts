@@ -51,13 +51,26 @@ export async function GET(request: NextRequest) {
         limit
       })
 
+      const list = Array.isArray(result.data) ? result.data : []
+      const total = result.total || list.length
+      const totalPages = result.totalPages || Math.ceil(total / limit) || 1
       return NextResponse.json({
         success: true,
-        data: result.data || [],
-        total: result.total || 0,
+        data: list,
+        // Nested `pagination` matches TenantListResponse so the client can read
+        // res.pagination.{total,total_pages,page,per_page} per its typed contract.
+        pagination: {
+          page: result.page || page,
+          per_page: result.limit || limit,
+          total,
+          total_pages: totalPages,
+        },
+        // Top-level pagination fields kept for back-compat with older consumers
+        // that read these directly (e.g. some platform companies pages).
+        total,
         page: result.page || page,
         limit: result.limit || limit,
-        totalPages: result.totalPages || Math.ceil((result.total || 0) / limit),
+        totalPages,
         message: 'Companies retrieved successfully'
       })
     } catch (serviceError: any) {
@@ -98,9 +111,20 @@ export async function GET(request: NextRequest) {
 
           if (response.ok) {
             const result = await response.json()
+            const list = Array.isArray(result.data) ? result.data : Array.isArray(result) ? result : []
+            const total = result.total ?? list.length
             return NextResponse.json({
               success: true,
-              data: result.data || result,
+              data: list,
+              pagination: {
+                page: result.page ?? page,
+                per_page: result.limit ?? limit,
+                total,
+                total_pages: result.totalPages ?? (Math.ceil(total / limit) || 1),
+              },
+              total,
+              page: result.page ?? page,
+              limit: result.limit ?? limit,
               message: result.message || 'Companies retrieved successfully'
             })
           }
