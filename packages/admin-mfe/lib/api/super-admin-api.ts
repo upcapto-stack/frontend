@@ -78,7 +78,7 @@ export const getBillingTransactions = (params: {
   apiFetch<{ data: BillingRecord[]; pagination: Pagination }>(`/billing/transactions${buildQuery(params)}`)
 
 export const getTenantBilling = (tenantId: string) =>
-  apiFetch<{ data: BillingRecord[]; pagination: Pagination }>(`/billing/${tenantId}`)
+  apiFetch<{ data: BillingRecord[]; pagination: Pagination }>(`/tenants/${tenantId}/billing`)
 
 // Health
 export const getHealth = () =>

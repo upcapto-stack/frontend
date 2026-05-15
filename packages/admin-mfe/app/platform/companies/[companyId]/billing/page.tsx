@@ -18,8 +18,9 @@ interface CompanyBillingPageProps {
   params: Promise<{ companyId: string }>
 }
 
-function formatINR(paise: number): string {
-  return `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+function formatINR(paise: number | null | undefined): string {
+  const n = typeof paise === 'number' && Number.isFinite(paise) ? paise : 0
+  return `₹${(n / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
 function formatDate(iso: string | null): string {
@@ -54,7 +55,7 @@ export default function CompanyBillingPage({ params }: CompanyBillingPageProps) 
       setLoading(true)
       setError(null)
       const res = await getTenantBilling(resolvedParams.companyId)
-      setRecords(res.data)
+      setRecords(Array.isArray(res?.data) ? res.data : [])
     } catch (err: unknown) {
       const e = err as { error?: { message?: string } }
       setError(e?.error?.message ?? 'Failed to load billing data')
@@ -67,14 +68,14 @@ export default function CompanyBillingPage({ params }: CompanyBillingPageProps) 
 
   // Summary derived from invoice list (per-tenant MRR/LTV aren't returned by backend)
   const totalPaid = records
-    .filter((r) => r.status === 'paid')
-    .reduce((sum, r) => sum + r.amount, 0)
+    .filter((r) => r?.status === 'paid')
+    .reduce((sum, r) => sum + (r?.amount ?? 0), 0)
   const totalPending = records
-    .filter((r) => r.status === 'pending')
-    .reduce((sum, r) => sum + r.amount, 0)
+    .filter((r) => r?.status === 'pending')
+    .reduce((sum, r) => sum + (r?.amount ?? 0), 0)
   const totalOverdue = records
-    .filter((r) => r.status === 'overdue')
-    .reduce((sum, r) => sum + r.amount, 0)
+    .filter((r) => r?.status === 'overdue')
+    .reduce((sum, r) => sum + (r?.amount ?? 0), 0)
 
   if (loading) {
     return (
