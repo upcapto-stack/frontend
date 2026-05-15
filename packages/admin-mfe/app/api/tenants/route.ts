@@ -202,14 +202,18 @@ export async function POST(request: NextRequest) {
       const result = await res.json().catch(() => ({}))
 
       if (res.ok || res.status === 201) {
-        // Preserve adminUser / superAdminUser at the top level so the
-        // credentials modal can read them from either location.
+        const inner = result.data ?? result
+        // Preserve adminUser / superAdminUser AND surface tenantId at the
+        // top level so the credentials modal can read the ID directly
+        // without spelunking through nested `data`. Falls back to id / _id
+        // when backend ships those instead.
         return NextResponse.json(
           {
             success: true,
-            data: result.data ?? result,
-            adminUser: result.adminUser ?? result.data?.adminUser,
-            superAdminUser: result.superAdminUser ?? result.data?.superAdminUser,
+            data: inner,
+            tenantId: inner?.tenantId ?? inner?.id ?? inner?._id,
+            adminUser: result.adminUser ?? inner?.adminUser,
+            superAdminUser: result.superAdminUser ?? inner?.superAdminUser,
             message: result.message || 'Tenant created successfully',
           },
           { status: 201 }

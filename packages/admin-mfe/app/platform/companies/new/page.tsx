@@ -228,10 +228,16 @@ export default function NewTenantPage() {
       if (!res.ok) {
         throw new Error(data?.error?.message ?? data?.error ?? data?.message ?? `Failed (${res.status})`)
       }
-      // Backend response: { success, data, adminUser?, superAdminUser? } — we
-      // flatten by reading any of these to populate the credentials modal.
+      // Backend response shape varies: { success, data, tenantId?, adminUser?, superAdminUser? }.
+      // Read tenantId from every plausible location so the credentials modal
+      // surfaces the real ID instead of '?' regardless of which path served us.
       const created: CreatedTenant = {
         ...(data?.data ?? {}),
+        tenantId:
+          data?.tenantId
+          ?? data?.data?.tenantId
+          ?? data?.data?.id
+          ?? data?.data?._id,
         adminUser: data?.adminUser ?? data?.data?.adminUser,
         superAdminUser: data?.superAdminUser ?? data?.data?.superAdminUser,
       }
