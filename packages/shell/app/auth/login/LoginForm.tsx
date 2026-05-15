@@ -13,7 +13,9 @@ import { Eye,
   Lock,
   Shield,
   AlertCircle,
-  Check} from 'lucide-react'
+  Check,
+  CheckCircle,
+  Loader2} from 'lucide-react'
 import {
   ensureEffectivePermissionsLoaded,
   normalizeTenantIdForUpstream,
@@ -41,8 +43,12 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [detectedTenantId, setDetectedTenantId] = useState('')
+  const [tenantLookupStatus, setTenantLookupStatus] = useState<'idle' | 'loading' | 'found' | 'not-found'>('idle')
 
-  const tenantId = useMemo(() => {
+  // Inferred from URL/localStorage/subdomain — used as fallback when the
+  // email-based lookup hasn't resolved a tenant yet.
+  const inferredTenantId = useMemo(() => {
     if (typeof window === 'undefined') return ''
     const fromQuery =
       searchParams?.get('tenantId') ||
@@ -65,6 +71,46 @@ export function LoginForm() {
     }
     return ''
   }, [searchParams])
+
+  // Auto-detected wins; falls back to inferred for the submit payload.
+  const tenantId = detectedTenantId || inferredTenantId
+
+  const lookupTenant = async (email: string) => {
+    if (!email || !email.includes('@') || !email.includes('.')) {
+      setTenantLookupStatus('idle')
+      setDetectedTenantId('')
+      return
+    }
+    setTenantLookupStatus('loading')
+    try {
+      const res = await fetch(`/api/auth/tenant-lookup?email=${encodeURIComponent(email)}`)
+      const data = await res.json().catch(() => ({}))
+      if (data?.found && data?.tenantId) {
+        setDetectedTenantId(String(data.tenantId).trim().toLowerCase())
+        setTenantLookupStatus('found')
+      } else {
+        setDetectedTenantId('')
+        setTenantLookupStatus('not-found')
+      }
+    } catch {
+      setDetectedTenantId('')
+      setTenantLookupStatus('idle')
+    }
+  }
+
+  // Debounced lookup while typing (500ms). onBlur also triggers it for
+  // the case where the user tabs out without pausing.
+  useEffect(() => {
+    const email = formData.email
+    if (!email || !email.includes('@') || !email.includes('.')) {
+      setTenantLookupStatus('idle')
+      setDetectedTenantId('')
+      return
+    }
+    const timer = setTimeout(() => { lookupTenant(email) }, 500)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.email])
 
   const returnFromQuery = useMemo(
     () => parseDefaultLandingPath(searchParams?.get('returnTo') || searchParams?.get('returnUrl')),
@@ -436,9 +482,26 @@ export function LoginForm() {
                         placeholder="Enter your email or employee ID"
                         value={formData.email}
                         onChange={handleInputChange}
+                        onBlur={(e) => lookupTenant(e.target.value)}
                         className={`pl-10 h-12 text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 ${errors.email ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20'}`}
                       />
                     </div>
+                    {tenantLookupStatus === 'loading' && (
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        Detecting organization...
+                      </p>
+                    )}
+                    {tenantLookupStatus === 'found' && (
+                      <p className="text-xs text-green-600 dark:text-green-400 mt-1 flex items-center gap-1">
+                        <CheckCircle className="h-3 w-3" /> Organization: {tenantId}
+                      </p>
+                    )}
+                    {tenantLookupStatus === 'not-found' && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+                        Organization not found for this email
+                      </p>
+                    )}
                     {errors.email && (
                       <p className="text-sm text-red-600 dark:text-red-400 flex items-center font-medium">
                         <AlertCircle className="h-4 w-4 mr-1" />
