@@ -37,11 +37,13 @@ function statusIcon(status: TenantDetail['status']) {
   }
 }
 
-function planBadgeClass(plan: TenantDetail['plan_type']): string {
-  switch (plan) {
+function planBadgeClass(plan: string | undefined): string {
+  switch ((plan ?? '').toLowerCase()) {
     case 'starter': return 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
     case 'professional': return 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400'
     case 'enterprise': return 'bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400'
+    case 'trial': return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+    default: return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
   }
 }
 
@@ -114,8 +116,8 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
     )
   }
 
-  // Spec F: use slug for routing (matches /platform/companies/:slug/* convention)
-  const routeKey = tenant.slug
+  // Routing identifier — backend may not ship slug; fall back to id / _id / tenantId.
+  const routeKey = tenant.slug || tenant.id || tenant._id || tenant.tenantId || ''
 
   return (
     <AdminLayout>
@@ -174,8 +176,8 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
               <div className="ml-3 sm:ml-4">
                 <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Users</p>
                 <p className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white">
-                  {tenant.user_count.toLocaleString('en-IN')}
-                  <span className="text-sm text-gray-400 font-normal"> / {tenant.max_users.toLocaleString('en-IN')}</span>
+                  {(tenant.user_count ?? tenant.users ?? 0).toLocaleString('en-IN')}
+                  <span className="text-sm text-gray-400 font-normal"> / {(tenant.max_users ?? 0).toLocaleString('en-IN')}</span>
                 </p>
               </div>
             </div>
@@ -189,8 +191,8 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
               </div>
               <div className="ml-3 sm:ml-4">
                 <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Plan</p>
-                <Badge className={`${planBadgeClass(tenant.plan_type)} capitalize mt-1`}>
-                  {tenant.plan_type}
+                <Badge className={`${planBadgeClass(tenant.plan_type ?? tenant.plan)} capitalize mt-1`}>
+                  {tenant.plan_type ?? tenant.plan ?? '—'}
                 </Badge>
               </div>
             </div>
@@ -221,7 +223,7 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
               <div className="ml-3 sm:ml-4">
                 <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Last Active</p>
                 <p className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">
-                  {formatDate(tenant.last_active_at)}
+                  {formatDate(tenant.last_active_at ?? tenant.lastActive ?? null)}
                 </p>
               </div>
             </div>
@@ -244,11 +246,11 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
               </div>
               <div>
                 <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Slug</Label>
-                <p className="mt-1 text-sm font-mono text-gray-900 dark:text-gray-100">{tenant.slug}</p>
+                <p className="mt-1 text-sm font-mono text-gray-900 dark:text-gray-100">{tenant.slug ?? tenant.id ?? tenant._id ?? '—'}</p>
               </div>
               <div>
                 <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Owner Email</Label>
-                <p className="mt-1 text-sm text-gray-900 dark:text-gray-100">{tenant.owner_email}</p>
+                <p className="mt-1 text-sm text-gray-900 dark:text-gray-100">{tenant.owner_email ?? tenant.contact_email ?? '—'}</p>
               </div>
               <div>
                 <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Status</Label>
@@ -262,8 +264,8 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
               <div>
                 <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Plan</Label>
                 <div className="mt-1">
-                  <Badge className={`${planBadgeClass(tenant.plan_type)} capitalize`}>
-                    {tenant.plan_type}
+                  <Badge className={`${planBadgeClass(tenant.plan_type ?? tenant.plan)} capitalize`}>
+                    {tenant.plan_type ?? tenant.plan ?? '—'}
                   </Badge>
                 </div>
               </div>
@@ -282,7 +284,7 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
               </div>
               <div>
                 <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Last Active</Label>
-                <p className="mt-1 text-sm text-gray-900 dark:text-gray-100">{formatDate(tenant.last_active_at)}</p>
+                <p className="mt-1 text-sm text-gray-900 dark:text-gray-100">{formatDate(tenant.last_active_at ?? tenant.lastActive ?? null)}</p>
               </div>
               <div>
                 <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Plan Expires</Label>
