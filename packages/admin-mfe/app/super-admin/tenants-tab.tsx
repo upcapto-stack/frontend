@@ -25,11 +25,13 @@ function statusBadge(status: Tenant['status']): { variant: 'default' | 'secondar
   }
 }
 
-function planBadgeClass(plan: Tenant['plan_type']): string {
-  switch (plan) {
+function planBadgeClass(plan: string | undefined): string {
+  switch ((plan ?? '').toLowerCase()) {
     case 'starter': return 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
     case 'professional': return 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400'
     case 'enterprise': return 'bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400'
+    case 'trial': return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+    default: return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
   }
 }
 
@@ -48,11 +50,10 @@ const PER_PAGE = 20
  * of these.
  */
 function getTenantId(t: Tenant): string {
-  const r = t as unknown as { _id?: string; tenantId?: string; id?: string; slug?: string }
-  // Prefer tenantId (registry-service canonical) → id → slug → _id. The
-  // backend's /tenants/:id resolves tenantId most reliably; _id (Mongo
-  // ObjectId) only works on certain backend paths.
-  return r.tenantId || r.id || r.slug || r._id || ''
+  // Backend `/api/tenants` ships `id` (Mongo ObjectId), no `_id` / `tenantId`
+  // / `slug`. Other backend paths may ship `tenantId` or `_id`. Try in the
+  // order most likely to be present today, falling back to legacy fields.
+  return t.id || t.tenantId || t.slug || t._id || ''
 }
 
 export default function TenantsTab() {
@@ -333,12 +334,14 @@ export default function TenantsTab() {
                           </Badge>
                         </td>
                         <td className="px-4 py-3">
-                          <Badge className={`${planBadgeClass(t.plan_type)} capitalize`}>{t.plan_type}</Badge>
+                          <Badge className={`${planBadgeClass(t.plan_type ?? t.plan)} capitalize`}>
+                            {t.plan_type ?? t.plan ?? '—'}
+                          </Badge>
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-1 text-gray-900 dark:text-white">
                             <Users className="h-3 w-3 text-gray-400" />
-                            {(t.user_count ?? 0).toLocaleString('en-IN')} / {(t.max_users ?? 0).toLocaleString('en-IN')}
+                            {(t.user_count ?? t.users ?? 0).toLocaleString('en-IN')} / {(t.max_users ?? 0).toLocaleString('en-IN')}
                           </div>
                         </td>
                         <td className="px-4 py-3 text-gray-900 dark:text-white">
@@ -350,8 +353,12 @@ export default function TenantsTab() {
                             return '—'
                           })()}
                         </td>
-                        <td className="px-4 py-3 text-gray-700 dark:text-gray-300 truncate max-w-[200px]">{t.owner_email}</td>
-                        <td className="px-4 py-3 text-gray-500 dark:text-gray-400">{formatDate(t.last_active_at)}</td>
+                        <td className="px-4 py-3 text-gray-700 dark:text-gray-300 truncate max-w-[200px]">
+                          {t.owner_email ?? t.contact_email ?? '—'}
+                        </td>
+                        <td className="px-4 py-3 text-gray-500 dark:text-gray-400">
+                          {formatDate(t.last_active_at ?? t.lastActive ?? null)}
+                        </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-1">
                             <Button size="sm" variant="outline" onClick={() => handleView(t)} disabled={isBusy} title="View details">

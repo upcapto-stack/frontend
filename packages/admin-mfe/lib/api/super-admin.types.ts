@@ -10,6 +10,17 @@ export interface Tenant {
   max_users: number
   last_active_at: string | null
   createdAt: string
+  // Backend `/api/tenants` ships these names today; the typed-contract fields
+  // above remain for newer responses. Consumers should read with ?? fallbacks
+  // so either shape works without `as any` casts.
+  id?: string
+  tenantId?: string
+  plan?: string
+  users?: number
+  lastActive?: string
+  contact_email?: string
+  domain?: string
+  revenue?: number
 }
 
 export interface TenantDetail extends Tenant {
