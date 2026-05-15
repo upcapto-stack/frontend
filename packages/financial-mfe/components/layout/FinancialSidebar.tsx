@@ -28,7 +28,8 @@ import {
   Search,
   Package,
   Users,
-  Calendar
+  Calendar,
+  LayoutDashboard
 } from 'lucide-react'
 
 interface SidebarProps {
@@ -134,6 +135,7 @@ export default function FinancialSidebar({ isOpen, onClose, isDarkMode = false }
       title: 'Reports & Analytics',
       icon: BarChart3,
       items: [
+        { name: 'Reports hub', href: '/reports', icon: LayoutDashboard },
         { name: 'Financial Reports', href: '/financial/reports', icon: FileText },
         { name: 'Balance Sheet', href: '/financial/balance-sheet', icon: BarChart3 },
         { name: 'P&L Statements', href: '/financial/pl-statements', icon: FileText }

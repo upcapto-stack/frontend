@@ -3,12 +3,23 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
   TENANT_ADMIN_AREA_PERMISSION_CODES,
 } from '@etelios/shared'
+import { shellQueryKeys } from '@/core/api/queryKeys'
+import { normalizeId, uniqueSorted } from '@/core/api/shellPermissionsModel'
+import {
+  interpretOverridesPatchResponse,
+  patchPermissionUserOverrides,
+  permissionOverridesIfMatch,
+} from '@/core/api/shellPermissionsWritesApi'
 import { useAuth } from '@/hooks/useAuth'
+import { useShellPermissionCatalog } from '@/hooks/useShellPermissionCatalog'
+import { useShellPermissionMutations } from '@/hooks/useShellPermissionMutations'
+import { useShellPermissionPickerUsers } from '@/hooks/useShellPermissionPickerUsers'
+import { useShellPermissionUserState } from '@/hooks/useShellPermissionUserState'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -17,183 +28,6 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { AlertTriangle, ArrowLeft, BookOpen, Info, RefreshCw, RotateCcw, Save } from 'lucide-react'
-
-type PermissionItem = { id: string; label?: string; description?: string }
-type PermissionGroup = { key: string; label: string; items: PermissionItem[] }
-type PermissionUser = {
-  id: string
-  email?: string
-  name?: string
-  role?: string
-}
-
-type UserPermissionState = {
-  custom_permissions?: string[]
-  permission_denials?: string[]
-  effective_permissions?: string[]
-  effectivePermissions?: string[]
-  role_permissions?: string[]
-  rolePermissions?: string[]
-  permissionsRevision?: number
-  permRev?: number
-}
-
-type ApiErrorPayload = {
-  success?: boolean
-  message?: string
-  error?: string
-  code?: string
-  currentRevision?: number
-}
-
-function normalizeId(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
-}
-
-function uniqueSorted(values: string[]): string[] {
-  return [...new Set(values.map((v) => v.trim()).filter(Boolean))].sort()
-}
-
-function extractPermissionUsersList(payload: unknown): unknown[] {
-  if (Array.isArray(payload)) return payload
-  if (!payload || typeof payload !== 'object') return []
-  const p = payload as Record<string, unknown>
-  if (Array.isArray(p.data)) return p.data
-  if (Array.isArray(p.value)) return p.value
-  const nested = p.data
-  if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
-    const d = nested as Record<string, unknown>
-    if (Array.isArray(d.users)) return d.users
-    if (Array.isArray(d.items)) return d.items
-    if (Array.isArray(d.rows)) return d.rows
-    if (Array.isArray(d.results)) return d.results
-    if (Array.isArray(d.records)) return d.records
-    if (Array.isArray(d.payload)) return d.payload
-    if (Array.isArray(d.data)) return d.data
-    if (Array.isArray(d.docs)) return d.docs
-    if (Array.isArray(d.list)) return d.list
-  }
-  if (Array.isArray(p.users)) return p.users
-  if (Array.isArray(p.items)) return p.items
-  if (Array.isArray(p.results)) return p.results
-  if (Array.isArray(p.payload)) return p.payload
-  if (Array.isArray(p.records)) return p.records
-  return []
-}
-
-function mapUnknownRowsToPickerUsers(rows: unknown[]): PermissionUser[] {
-  return rows
-    .map((u: any) => ({
-      id: normalizeId(u?.userId || u?._id || u?.id),
-      email: typeof u?.email === 'string' ? u.email : undefined,
-      name: typeof u?.name === 'string' ? u.name : typeof u?.fullName === 'string' ? u.fullName : undefined,
-      role: typeof u?.role === 'string' ? u.role : undefined,
-    }))
-    .filter((u: PermissionUser) => !!u.id)
-}
-
-function parseJsonBody(text: string): unknown {
-  if (!text.trim()) return {}
-  return JSON.parse(text) as unknown
-}
-
-function readErrorCode(payload: unknown): string {
-  if (!payload || typeof payload !== 'object') return ''
-  const p = payload as Record<string, unknown>
-  return typeof p.code === 'string' ? p.code : ''
-}
-
-function readErrorMessage(payload: unknown, fallback: string): string {
-  if (!payload || typeof payload !== 'object') return fallback
-  const p = payload as Record<string, unknown>
-  if (typeof p.message === 'string' && p.message.trim()) return p.message
-  if (typeof p.error === 'string' && p.error.trim()) return p.error
-  return fallback
-}
-
-function logPermissionApi(context: string, endpoint: string, status: number, payload?: unknown): void {
-  const code = readErrorCode(payload)
-  console.info('[permission-ui]', {
-    context,
-    endpoint,
-    status,
-    code: code || undefined,
-    tenant: getBrowserApiHeaders()['X-Tenant-Id'] || '(missing)',
-  })
-}
-
-/**
- * Same shapes as HRMS `flattenCatalog` / PERMISSION_API_BACKEND_CONTRACT:
- * `data.groups[]`, or `data.flat[]` when groups are omitted.
- * Also: `result`, nested `catalog`, `response.data`.
- */
-function parseCatalogGroupsFromPayload(payload: any): PermissionGroup[] {
-  if (payload == null || typeof payload !== 'object') return []
-  const root =
-    payload?.data ??
-    payload?.result ??
-    payload?.response?.data ??
-    payload?.response ??
-    payload
-  const data = root && typeof root === 'object' && !Array.isArray(root) ? root : payload
-  const rawGroups = Array.isArray(data?.groups)
-    ? data.groups
-    : Array.isArray(data?.catalog?.groups)
-      ? data.catalog.groups
-      : Array.isArray(payload?.groups)
-        ? payload.groups
-        : []
-
-  const mapped: PermissionGroup[] = rawGroups
-    .map((group: any) => {
-      const sourceItems = Array.isArray(group?.items)
-        ? group.items
-        : Array.isArray(group?.permissions)
-          ? group.permissions
-          : []
-      const items: PermissionItem[] = sourceItems
-        .map((item: any) => {
-          const id = normalizeId(item?.id ?? item?.code ?? item?.permissionId ?? item?.permission)
-          if (!id) return null
-          return {
-            id,
-            label: typeof item?.label === 'string' ? item.label : undefined,
-            description: typeof item?.description === 'string' ? item.description : undefined,
-          }
-        })
-        .filter(Boolean) as PermissionItem[]
-      return {
-        key: normalizeId(group?.key || group?.id || group?.name || group?.label) || 'misc',
-        label:
-          (typeof group?.label === 'string' && group.label) ||
-          (typeof group?.name === 'string' && group.name) ||
-          'Other',
-        items: uniqueSorted(items.map((i) => i.id)).map((id) => items.find((i) => i.id === id) as PermissionItem),
-      }
-    })
-    .filter((g: PermissionGroup) => g.items.length > 0)
-
-  if (mapped.length > 0) return mapped
-
-  const flat = Array.isArray(data?.flat)
-    ? data.flat
-    : Array.isArray(payload?.flat)
-      ? payload.flat
-      : Array.isArray(root?.flat)
-        ? root.flat
-        : []
-  const ids = uniqueSorted(
-    flat.filter((x: unknown) => typeof x === 'string').map((s: string) => (s as string).trim())
-  )
-  if (ids.length === 0) return []
-  return [
-    {
-      key: 'catalog-flat',
-      label: 'Permissions',
-      items: ids.map((id) => ({ id, label: id })),
-    },
-  ]
-}
 
 /** Plain-language hint for shell sidebar (`canAccessRouteForUser` in `utils/routeAccess.ts`). */
 function shellSidebarHintForCode(code: string): string | null {
@@ -232,16 +66,9 @@ function computeShellSidebarInsight(effective: string[]): {
 
 export default function AdminPermissionManagement() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { user: authUser, isReady: authReady } = useAuth()
-  /** permission API filled the picker vs tenant/users fallback vs logged-in user only */
-  const [userPickerSource, setUserPickerSource] = useState<'permission' | 'tenant' | 'session' | null>(null)
-  const [loadingUsers, setLoadingUsers] = useState(false)
-  const [loadingCatalog, setLoadingCatalog] = useState(false)
-  const [loadingUserState, setLoadingUserState] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [previewing, setPreviewing] = useState(false)
-  const [users, setUsers] = useState<PermissionUser[]>([])
-  const [groups, setGroups] = useState<PermissionGroup[]>([])
+
   const [selectedUserId, setSelectedUserId] = useState('')
   const [search, setSearch] = useState('')
   const [customPermissions, setCustomPermissions] = useState<string[]>([])
@@ -256,6 +83,77 @@ export default function AdminPermissionManagement() {
     added?: string[]
     removed?: string[]
   } | null>(null)
+
+  const pickerQuery = useShellPermissionPickerUsers(authReady, authUser ?? null)
+  const catalogQuery = useShellPermissionCatalog(authReady)
+  const userDetailQuery = useShellPermissionUserState(selectedUserId, authReady)
+  const { previewEscalation, patchOverrides, resetOverrides: commitResetOverrides } =
+    useShellPermissionMutations()
+
+  const saving = patchOverrides.isPending || commitResetOverrides.isPending
+  const previewing = previewEscalation.isPending
+
+  const users = pickerQuery.data?.users ?? []
+  const userPickerSource = pickerQuery.data?.source ?? null
+  const groups = catalogQuery.data ?? []
+  const loadingUsers = pickerQuery.isLoading
+  const loadingCatalog = catalogQuery.isLoading
+  const loadingUserState = userDetailQuery.isLoading
+
+  const refetchUserPermissionState = async () => {
+    const id = normalizeId(selectedUserId)
+    if (!id) return
+    await queryClient.invalidateQueries({ queryKey: shellQueryKeys.permissionUserState(id) })
+    await queryClient.refetchQueries({ queryKey: shellQueryKeys.permissionUserState(id) })
+  }
+
+  useEffect(() => {
+    if (!selectedUserId) {
+      setCustomPermissions([])
+      setPermissionDenials([])
+      setEffectivePermissions([])
+      setRolePermissions([])
+      setPermissionRevision(null)
+      setEtag(null)
+      setPreviewSummary(null)
+    }
+  }, [selectedUserId])
+
+  useEffect(() => {
+    if (!userDetailQuery.data) return
+    const { state, etag: nextEtag } = userDetailQuery.data
+    setCustomPermissions(uniqueSorted(state.custom_permissions ?? []))
+    setPermissionDenials(uniqueSorted(state.permission_denials ?? []))
+    setEffectivePermissions(
+      uniqueSorted([...(state.effective_permissions ?? []), ...(state.effectivePermissions ?? [])])
+    )
+    setRolePermissions(uniqueSorted([...(state.role_permissions ?? []), ...(state.rolePermissions ?? [])]))
+    setPermissionRevision(state.permissionsRevision ?? state.permRev ?? null)
+    setEtag(nextEtag)
+    setPreviewSummary(null)
+  }, [userDetailQuery.data])
+
+  useEffect(() => {
+    if (pickerQuery.isError) {
+      toast.error(pickerQuery.error instanceof Error ? pickerQuery.error.message : 'Unable to load users')
+    }
+  }, [pickerQuery.isError, pickerQuery.error])
+
+  useEffect(() => {
+    if (catalogQuery.isError) {
+      toast.error(
+        catalogQuery.error instanceof Error ? catalogQuery.error.message : 'Unable to load permission catalog'
+      )
+    }
+  }, [catalogQuery.isError, catalogQuery.error])
+
+  useEffect(() => {
+    if (userDetailQuery.isError) {
+      toast.error(
+        userDetailQuery.error instanceof Error ? userDetailQuery.error.message : 'Unable to load selected user state'
+      )
+    }
+  }, [userDetailQuery.isError, userDetailQuery.error])
 
   const selectedUser = useMemo(
     () => users.find((u) => normalizeId(u.id) === normalizeId(selectedUserId)) ?? null,
@@ -283,244 +181,6 @@ export default function AdminPermissionManagement() {
     [effectivePermissions]
   )
 
-  useEffect(() => {
-    if (!authReady) return
-    void loadUsers()
-    void loadCatalog()
-  }, [authReady])
-
-  useEffect(() => {
-    if (!selectedUserId) return
-    void loadUserPermissions(selectedUserId)
-  }, [selectedUserId])
-
-  async function loadUsers(): Promise<void> {
-    setLoadingUsers(true)
-    setUserPickerSource(null)
-    const headers = { ...getBrowserApiHeaders() }
-    /** Shell proxy allows ~45s for GET /permission/users; keep client wait below that but long enough for slow gateways. */
-    const PERMISSION_USERS_TIMEOUT_MS = 22_000
-    const TENANT_USERS_TIMEOUT_MS = 22_000
-
-    let fromPermission: PermissionUser[] = []
-    {
-      const permCtrl = new AbortController()
-      const pt = window.setTimeout(() => permCtrl.abort(), PERMISSION_USERS_TIMEOUT_MS)
-      try {
-        const seen = new Set<string>()
-        const merged: PermissionUser[] = []
-        const pageSize = 100
-        const maxPages = 30
-        for (let page = 1; page <= maxPages; page += 1) {
-          const res = await fetch(`/api/permission/users?page=${page}&limit=${pageSize}`, {
-            credentials: 'include',
-            headers,
-            signal: permCtrl.signal,
-          })
-          if (!res.ok) break
-          const text = await res.text()
-          let payload: unknown = {}
-          try {
-            payload = text.trim() ? parseJsonBody(text) : {}
-          } catch {
-            payload = {}
-          }
-          const chunk = mapUnknownRowsToPickerUsers(extractPermissionUsersList(payload))
-          if (chunk.length === 0) break
-          for (const u of chunk) {
-            if (!u.id || seen.has(u.id)) continue
-            seen.add(u.id)
-            merged.push(u)
-          }
-          if (chunk.length < pageSize) break
-        }
-        fromPermission = merged
-      } catch {
-        /* timeout or network — continue to /api/tenant/users */
-      } finally {
-        window.clearTimeout(pt)
-      }
-    }
-
-    try {
-      if (fromPermission.length > 0) {
-        setUsers(fromPermission)
-        setUserPickerSource('permission')
-        return
-      }
-
-      let fromTenant: PermissionUser[] = []
-      {
-        const ctrl = new AbortController()
-        const t = window.setTimeout(() => ctrl.abort(), TENANT_USERS_TIMEOUT_MS)
-        try {
-          const r2 = await fetch('/api/tenant/users', {
-            credentials: 'include',
-            headers,
-            signal: ctrl.signal,
-          })
-          if (r2.ok) {
-            const t2 = await r2.text()
-            let p2: unknown = {}
-            try {
-              p2 = t2.trim() ? parseJsonBody(t2) : {}
-            } catch {
-              p2 = {}
-            }
-            fromTenant = mapUnknownRowsToPickerUsers(extractPermissionUsersList(p2))
-          }
-        } catch (e: any) {
-          if (e?.name === 'AbortError') {
-            toast.error('Tenant user list request timed out — try again or check API')
-          }
-        } finally {
-          window.clearTimeout(t)
-        }
-      }
-      if (fromTenant.length > 0) {
-        setUsers(fromTenant)
-        setUserPickerSource('tenant')
-        return
-      }
-
-      const selfId = authUser?.id ? normalizeId(authUser.id) : ''
-      if (selfId) {
-        setUsers([
-          {
-            id: selfId,
-            email: authUser?.email,
-            name: authUser?.name,
-            role: authUser?.role,
-          },
-        ])
-        setUserPickerSource('session')
-        return
-      }
-
-      setUsers([])
-      setUserPickerSource(null)
-    } catch (error: any) {
-      toast.error(error?.message || 'Unable to load users')
-      setUsers([])
-      setUserPickerSource(null)
-    } finally {
-      setLoadingUsers(false)
-    }
-  }
-
-  async function loadCatalog(): Promise<void> {
-    setLoadingCatalog(true)
-    try {
-      const res = await fetch('/api/permission/catalog', {
-        credentials: 'include',
-        headers: { ...getBrowserApiHeaders() },
-      })
-      const text = await res.text()
-      if (res.status === 204 || !text.trim()) {
-        if (!res.ok) throw new Error(`Failed to load catalog (${res.status})`)
-        setGroups([])
-        return
-      }
-      let payload: any
-      try {
-        payload = JSON.parse(text) as any
-      } catch {
-        throw new Error(`Catalog response was not JSON (${res.status}). Check /api/permission proxy → gateway.`)
-      }
-      if (!res.ok) {
-        const msg =
-          typeof payload?.message === 'string'
-            ? payload.message
-            : typeof payload?.error === 'string'
-              ? payload.error
-              : `Failed to load catalog (${res.status})`
-        throw new Error(msg)
-      }
-      if (payload?.success === false && typeof payload?.message === 'string') {
-        throw new Error(payload.message)
-      }
-      setGroups(parseCatalogGroupsFromPayload(payload))
-    } catch (error: any) {
-      toast.error(error?.message || 'Unable to load permission catalog')
-      setGroups([])
-    } finally {
-      setLoadingCatalog(false)
-    }
-  }
-
-  function parseUserState(payload: any): UserPermissionState {
-    const root = payload?.data?.state ?? payload?.state ?? payload?.data ?? payload
-    return {
-      custom_permissions: Array.isArray(root?.custom_permissions)
-        ? root.custom_permissions
-        : Array.isArray(root?.customPermissions)
-          ? root.customPermissions
-          : [],
-      permission_denials: Array.isArray(root?.permission_denials)
-        ? root.permission_denials
-        : Array.isArray(root?.permissionDenials)
-          ? root.permissionDenials
-          : [],
-      effective_permissions: Array.isArray(root?.effective_permissions)
-        ? root.effective_permissions
-        : Array.isArray(root?.effectivePermissions)
-          ? root.effectivePermissions
-          : [],
-      effectivePermissions: Array.isArray(root?.effectivePermissions) ? root.effectivePermissions : [],
-      role_permissions: Array.isArray(root?.role_permissions)
-        ? root.role_permissions
-        : Array.isArray(root?.rolePermissions)
-          ? root.rolePermissions
-          : [],
-      rolePermissions: Array.isArray(root?.rolePermissions) ? root.rolePermissions : [],
-      permissionsRevision:
-        typeof root?.permissionsRevision === 'number'
-          ? root.permissionsRevision
-          : typeof payload?.permissionsRevision === 'number'
-            ? payload.permissionsRevision
-            : undefined,
-      permRev:
-        typeof root?.permRev === 'number'
-          ? root.permRev
-          : typeof payload?.permRev === 'number'
-            ? payload.permRev
-            : undefined,
-    }
-  }
-
-  async function loadUserPermissions(userId: string): Promise<void> {
-    setLoadingUserState(true)
-    try {
-      const res = await fetch(`/api/permission/user/${encodeURIComponent(userId)}`, {
-        credentials: 'include',
-        headers: { ...getBrowserApiHeaders() },
-      })
-      const endpoint = `/api/permission/user/${encodeURIComponent(userId)}`
-      if (!res.ok) {
-        const payload = (await res.json().catch(() => ({}))) as ApiErrorPayload
-        logPermissionApi('loadUserPermissions', endpoint, res.status, payload)
-        if (res.status === 401) throw new Error('Session expired. Please login again.')
-        if (res.status === 403 && payload?.code === 'TENANT_MISMATCH') {
-          throw new Error('Tenant mismatch detected. Please re-login with correct tenant.')
-        }
-        throw new Error(readErrorMessage(payload, `Failed to load user permissions (${res.status})`))
-      }
-      const body = await res.json()
-      const state = parseUserState(body)
-      setCustomPermissions(uniqueSorted(state.custom_permissions ?? []))
-      setPermissionDenials(uniqueSorted(state.permission_denials ?? []))
-      setEffectivePermissions(uniqueSorted([...(state.effective_permissions ?? []), ...(state.effectivePermissions ?? [])]))
-      setRolePermissions(uniqueSorted([...(state.role_permissions ?? []), ...(state.rolePermissions ?? [])]))
-      setPermissionRevision(state.permissionsRevision ?? state.permRev ?? null)
-      setEtag(res.headers.get('ETag'))
-      setPreviewSummary(null)
-    } catch (error: any) {
-      toast.error(error?.message || 'Unable to load selected user state')
-    } finally {
-      setLoadingUserState(false)
-    }
-  }
-
   function setGrant(code: string, checked: boolean): void {
     const id = normalizeId(code)
     if (!id) return
@@ -537,36 +197,23 @@ export default function AdminPermissionManagement() {
 
   async function runEscalationPreview(): Promise<void> {
     if (!selectedUserId) return
-    setPreviewing(true)
     try {
-      const body = {
-        custom_permissions: uniqueSorted(customPermissions),
-        permission_denials: uniqueSorted(permissionDenials),
-      }
-      const res = await fetch(`/api/permission/user/${encodeURIComponent(selectedUserId)}/escalation-preview`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getBrowserApiHeaders(),
+      const summary = await previewEscalation.mutateAsync({
+        userId: selectedUserId,
+        body: {
+          custom_permissions: uniqueSorted(customPermissions),
+          permission_denials: uniqueSorted(permissionDenials),
         },
-        credentials: 'include',
-        body: JSON.stringify(body),
       })
-      const payload = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(payload?.message || `Preview failed (${res.status})`)
-      const root = payload?.data ?? payload
       setPreviewSummary({
-        allowed: root?.allowed !== false,
-        blockingPermission:
-          typeof root?.blockingPermission === 'string' && root.blockingPermission ? root.blockingPermission : null,
-        added: Array.isArray(root?.added) ? root.added : [],
-        removed: Array.isArray(root?.removed) ? root.removed : [],
+        allowed: summary.allowed,
+        blockingPermission: summary.blockingPermission,
+        added: summary.added,
+        removed: summary.removed,
       })
       toast.success('Escalation preview generated')
-    } catch (error: any) {
-      toast.error(error?.message || 'Preview failed')
-    } finally {
-      setPreviewing(false)
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : 'Preview failed')
     }
   }
 
@@ -575,109 +222,59 @@ export default function AdminPermissionManagement() {
       toast.error('Select a user first')
       return
     }
-    setSaving(true)
+    const custom = uniqueSorted(customPermissions.filter((id) => allCatalogIds.includes(id)))
+    const denials = uniqueSorted(permissionDenials.filter((id) => allCatalogIds.includes(id) && !custom.includes(id)))
+    const body = { custom_permissions: custom, permission_denials: denials }
+    const ifMatchHdr = permissionOverridesIfMatch(etag, permissionRevision)
+    const overridesEndpoint = `/api/permission/user/${encodeURIComponent(selectedUserId)}/overrides`
     try {
-      const custom = uniqueSorted(customPermissions.filter((id) => allCatalogIds.includes(id)))
-      const denials = uniqueSorted(permissionDenials.filter((id) => allCatalogIds.includes(id) && !custom.includes(id)))
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        ...getBrowserApiHeaders(),
-      }
-      if (etag) headers['If-Match'] = etag
-      else if (permissionRevision != null) headers['If-Match'] = `W/"permrev-${permissionRevision}"`
-
-      const endpoint = `/api/permission/user/${encodeURIComponent(selectedUserId)}/overrides`
-      const res = await fetch(endpoint, {
-        method: 'PATCH',
-        headers,
-        credentials: 'include',
-        body: JSON.stringify({
-          custom_permissions: custom,
-          permission_denials: denials,
-        }),
+      const out = await patchOverrides.mutateAsync({
+        userId: selectedUserId,
+        body,
+        etag,
+        permissionRevision,
       })
-      const payload = (await res.json().catch(() => ({}))) as ApiErrorPayload
-      if (res.status === 412) {
-        logPermissionApi('saveOverrides', endpoint, res.status, payload)
+      if (out.kind === 'revision_conflict') {
         toast.error('Permission revision conflict. Reloading latest state...')
-        await loadUserPermissions(selectedUserId)
+        await refetchUserPermissionState()
         if (window.confirm('Permissions were updated by someone else. Re-apply your changes and retry now?')) {
-          const retryHeaders: Record<string, string> = {
-            'Content-Type': 'application/json',
-            ...getBrowserApiHeaders(),
-          }
-          if (etag) retryHeaders['If-Match'] = etag
-          else if (permissionRevision != null) retryHeaders['If-Match'] = `W/"permrev-${permissionRevision}"`
-          const retry = await fetch(endpoint, {
-            method: 'PATCH',
-            headers: retryHeaders,
-            credentials: 'include',
-            body: JSON.stringify({
-              custom_permissions: custom,
-              permission_denials: denials,
-            }),
-          })
-          const retryPayload = (await retry.json().catch(() => ({}))) as ApiErrorPayload
-          if (!retry.ok) {
-            logPermissionApi('saveOverrides.retry', endpoint, retry.status, retryPayload)
-            throw new Error(readErrorMessage(retryPayload, `Save retry failed (${retry.status})`))
+          const retry = await patchPermissionUserOverrides(selectedUserId, body, ifMatchHdr)
+          const retryInterpret = interpretOverridesPatchResponse(
+            'saveOverrides.retry',
+            overridesEndpoint,
+            retry.status,
+            retry.payload
+          )
+          if (retryInterpret.kind === 'revision_conflict') {
+            throw new Error('Save retry failed: revision still in conflict.')
           }
           toast.success('Permission overrides saved (after refresh)')
-          await loadUserPermissions(selectedUserId)
+          await refetchUserPermissionState()
         }
         return
       }
-      if (!res.ok) {
-        logPermissionApi('saveOverrides', endpoint, res.status, payload)
-        if (res.status === 401) throw new Error('Session expired. Please login again.')
-        if (res.status === 403 && payload?.code === 'TENANT_MISMATCH') {
-          throw new Error('Tenant mismatch detected. Please re-login with correct tenant.')
-        }
-        throw new Error(readErrorMessage(payload, `Save failed (${res.status})`))
-      }
       toast.success('Permission overrides saved')
-      await loadUserPermissions(selectedUserId)
-    } catch (error: any) {
-      toast.error(error?.message || 'Save failed')
-    } finally {
-      setSaving(false)
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : 'Save failed')
     }
   }
 
   async function resetOverrides(): Promise<void> {
     if (!selectedUserId) return
-    setSaving(true)
     try {
-      const headers: Record<string, string> = { ...getBrowserApiHeaders() }
-      if (etag) headers['If-Match'] = etag
-      else if (permissionRevision != null) headers['If-Match'] = `W/"permrev-${permissionRevision}"`
-      const endpoint = `/api/permission/user/${encodeURIComponent(selectedUserId)}/reset`
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers,
-        credentials: 'include',
+      const out = await commitResetOverrides.mutateAsync({
+        userId: selectedUserId,
+        etag,
+        permissionRevision,
       })
-      const payload = (await res.json().catch(() => ({}))) as ApiErrorPayload
-      if (res.status === 412) {
-        logPermissionApi('resetOverrides', endpoint, res.status, payload)
+      if (out.kind === 'revision_conflict') {
         toast.error('Permission revision conflict. Reloading latest state...')
-        await loadUserPermissions(selectedUserId)
+        await refetchUserPermissionState()
         return
       }
-      if (!res.ok) {
-        logPermissionApi('resetOverrides', endpoint, res.status, payload)
-        if (res.status === 401) throw new Error('Session expired. Please login again.')
-        if (res.status === 403 && payload?.code === 'TENANT_MISMATCH') {
-          throw new Error('Tenant mismatch detected. Please re-login with correct tenant.')
-        }
-        throw new Error(readErrorMessage(payload, `Reset failed (${res.status})`))
-      }
       toast.success('Overrides reset')
-      await loadUserPermissions(selectedUserId)
-    } catch (error: any) {
-      toast.error(error?.message || 'Reset failed')
-    } finally {
-      setSaving(false)
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : 'Reset failed')
     }
   }
 

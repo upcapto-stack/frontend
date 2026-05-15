@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
+import { appendShellAuthToCrossOriginUrl } from '@/lib/append-shell-auth-cross-origin'
 import { getFinancialUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
 import { getShellReferrerForStoredSession } from '@/lib/shell-referrer-from-permissions'
 
@@ -56,19 +57,19 @@ export default function FinancialCatchAll() {
         sessionStorage.setItem('financial_referrer', referrerUrl)
       }
 
-      // Build the target URL
+      // Build the target URL (add auth query when leaving shell origin so Financial middleware + client can establish session)
       const targetUrl = buildMicroserviceUrl(FINANCIAL_URL, remainingPath)
-      
+      const targetWithHandoff = appendShellAuthToCrossOriginUrl(targetUrl, window.location.origin)
+
       console.log('🔍 Financial Catch-All Redirect:', {
         pathname,
         fullPath,
         remainingPath,
         FINANCIAL_URL,
-        targetUrl
+        targetUrl: targetWithHandoff.split('?')[0],
       })
 
-      // Redirect to Financial microservice
-      window.location.href = targetUrl
+      window.location.href = targetWithHandoff
     } catch (err) {
       console.error('Error redirecting to Financial:', err)
       redirectShellHomeForUser(getShellUrl())

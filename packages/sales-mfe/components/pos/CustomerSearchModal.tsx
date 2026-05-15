@@ -5,17 +5,7 @@ import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Search, Phone, Mail, MapPin, User, CheckCircle2 } from 'lucide-react'
-
-interface Customer {
-  id: string
-  name: string
-  phone: string
-  email: string
-  location?: string
-  lastOrder?: string
-  lastOrderAmount?: number
-  avatar?: string
-}
+import type { Customer } from '@etelios/shared/api/customers'
 
 interface CustomerSearchModalProps {
   isOpen: boolean
@@ -39,39 +29,55 @@ export function CustomerSearchModal({
   const customers: Customer[] = [
     {
       id: '1',
-      name: 'Raj Kumar',
+      fullName: 'Raj Kumar',
       phone: '+91 98765 43210',
       email: 'raj@example.com',
+      customerType: 'Individual',
+      city: '',
+      state: '',
+      pinCode: '',
       location: 'Mumbai',
       lastOrder: '2 days ago',
-      lastOrderAmount: 5230,
+      lastPurchaseAmount: 5230,
     },
     {
       id: '2',
-      name: 'Priya Sharma',
+      fullName: 'Priya Sharma',
       phone: '+91 87654 32109',
       email: 'priya@example.com',
+      customerType: 'Individual',
+      city: '',
+      state: '',
+      pinCode: '',
       location: 'Delhi',
       lastOrder: '5 days ago',
-      lastOrderAmount: 2450,
+      lastPurchaseAmount: 2450,
     },
     {
       id: '3',
-      name: 'Amit Shah',
+      fullName: 'Amit Shah',
       phone: '+91 76543 21098',
       email: 'amit@example.com',
+      customerType: 'Individual',
+      city: '',
+      state: '',
+      pinCode: '',
       location: 'Bangalore',
       lastOrder: '1 week ago',
-      lastOrderAmount: 8750,
+      lastPurchaseAmount: 8750,
     },
     {
       id: '4',
-      name: 'Sneha Patel',
+      fullName: 'Sneha Patel',
       phone: '+91 65432 10987',
       email: 'sneha@example.com',
+      customerType: 'Individual',
+      city: '',
+      state: '',
+      pinCode: '',
       location: 'Pune',
       lastOrder: '3 days ago',
-      lastOrderAmount: 3890,
+      lastPurchaseAmount: 3890,
     },
   ]
 
@@ -83,17 +89,17 @@ export function CustomerSearchModal({
       case 'phone':
         return customer.phone.toLowerCase().includes(query)
       case 'email':
-        return customer.email.toLowerCase().includes(query)
+        return (customer.email ?? '').toLowerCase().includes(query)
       case 'id':
         return customer.id.toLowerCase().includes(query)
       case 'location':
-        return customer.location?.toLowerCase().includes(query)
+        return customer.location?.toLowerCase().includes(query) ?? false
       default:
         return (
-          customer.name.toLowerCase().includes(query) ||
+          customer.fullName.toLowerCase().includes(query) ||
           customer.phone.toLowerCase().includes(query) ||
-          customer.email.toLowerCase().includes(query) ||
-          customer.location?.toLowerCase().includes(query)
+          (customer.email ?? '').toLowerCase().includes(query) ||
+          (customer.location?.toLowerCase().includes(query) ?? false)
         )
     }
   })
@@ -177,7 +183,7 @@ export function CustomerSearchModal({
                     {customer.avatar ? (
                       <img
                         src={customer.avatar}
-                        alt={customer.name}
+                        alt={customer.fullName}
                         className="w-full h-full rounded-full object-cover"
                       />
                     ) : (
@@ -186,7 +192,7 @@ export function CustomerSearchModal({
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-gray-900 dark:text-white text-base">
-                      {customer.name}
+                      {customer.fullName}
                     </h3>
                     <div className="flex items-center gap-3 text-sm text-gray-600 dark:text-gray-400 mt-1 flex-wrap">
                       <span className="flex items-center gap-1">
@@ -200,7 +206,7 @@ export function CustomerSearchModal({
                     </div>
                     <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
                       Last Order: {customer.lastOrder} | ₹
-                      {customer.lastOrderAmount?.toLocaleString()}
+                      {customer.lastPurchaseAmount?.toLocaleString()}
                     </p>
                   </div>
                 </div>

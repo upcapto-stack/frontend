@@ -32,18 +32,7 @@ import {
   Activity
 } from 'lucide-react';
 
-interface JournalEntry {
-  id: string;
-  entryNumber: string;
-  date: string;
-  type: string;
-  description: string;
-  amount: number;
-  status: string;
-  department: string;
-  requester: string;
-  approver?: string;
-}
+import type { JournalEntry } from '@etelios/shared/api/journalEntry'
 
 interface ReportStats {
   totalEntries: number;

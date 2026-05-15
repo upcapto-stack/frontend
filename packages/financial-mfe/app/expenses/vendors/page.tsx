@@ -1,31 +1,26 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import BackButton from '@/components/ui/back-button';
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth';
+import { financialMfeApiUrl } from '@/lib/financial-mfe-base-path';
+import VendorForm from '@/features/vendor/components/VendorForm';
 import { 
   Search,
-  Filter,
   Plus,
   Eye,
   Edit,
-  BarChart3,
-  MessageSquare,
-  X,
   Building2,
   Phone,
   Mail,
   MapPin,
   Star,
-  Calendar,
   DollarSign,
   CheckCircle,
-  XCircle,
-  MoreHorizontal,
   User
 } from 'lucide-react';
 
@@ -52,76 +47,64 @@ interface VendorStats {
   averageRating: number;
 }
 
-export default function VendorManagement() {
-  const [stats] = useState<VendorStats>({
-    totalVendors: 45,
-    activeVendors: 38,
-    totalTransactions: '₹5.2L',
-    averageRating: 4.2
-  });
+type VendorApiRow = Record<string, unknown>;
 
-  const [vendors] = useState<Vendor[]>([
-    {
-      id: '1',
-      name: 'ABC Office Supplies Pvt Ltd',
-      contactPerson: 'Rajesh Kumar',
-      email: 'contact@abcoffice.com',
-      phone: '+91-9876543210',
-      address: 'Mumbai, Maharashtra',
-      category: 'Office Supplies, Stationery',
-      rating: 4.5,
-      totalTransactions: '₹1,25,000',
-      lastTransaction: '2024-01-10',
-      status: 'active',
-      taxId: 'GST123456789',
-      paymentTerms: 30
-    },
-    {
-      id: '2',
-      name: 'XYZ Equipment Company',
-      contactPerson: 'Priya Sharma',
-      email: 'sales@xyzequipment.com',
-      phone: '+91-9876543211',
-      address: 'Delhi, NCR',
-      category: 'IT Equipment, Hardware',
-      rating: 4.2,
-      totalTransactions: '₹85,000',
-      lastTransaction: '2024-01-08',
-      status: 'active',
-      taxId: 'GST987654321',
-      paymentTerms: 15
-    },
-    {
-      id: '3',
-      name: 'Quick Travel Services',
-      contactPerson: 'Amit Singh',
-      email: 'bookings@quicktravel.com',
-      phone: '+91-9876543212',
-      address: 'Bangalore, Karnataka',
-      category: 'Travel, Transportation',
-      rating: 4.8,
-      totalTransactions: '₹45,000',
-      lastTransaction: '2024-01-12',
-      status: 'active',
-      taxId: 'GST456789123',
-      paymentTerms: 7
-    },
-    {
-      id: '4',
-      name: 'Tech Solutions Inc',
-      contactPerson: 'Suresh Patel',
-      email: 'info@techsolutions.com',
-      phone: '+91-9876543213',
-      address: 'Pune, Maharashtra',
-      category: 'Software, IT Services',
-      rating: 4.0,
-      totalTransactions: '₹2,50,000',
-      lastTransaction: '2024-01-05',
-      status: 'inactive',
-      taxId: 'GST789123456',
-      paymentTerms: 45
+const VENDOR_LIST_ENDPOINTS = ['/api/financial/vendors', '/api/v1/vendors'];
+
+function toINR(amount: number): string {
+  if (!Number.isFinite(amount) || amount <= 0) return '₹0';
+  if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)}L`;
+  return `₹${amount.toLocaleString('en-IN')}`;
+}
+
+function extractArrayPayload(data: unknown): VendorApiRow[] {
+  if (Array.isArray(data)) return data as VendorApiRow[];
+  if (data && typeof data === 'object') {
+    const obj = data as Record<string, unknown>;
+    if (Array.isArray(obj.data)) return obj.data as VendorApiRow[];
+    if (obj.data && typeof obj.data === 'object') {
+      const nested = obj.data as Record<string, unknown>;
+      if (Array.isArray(nested.items)) return nested.items as VendorApiRow[];
+      if (Array.isArray(nested.rows)) return nested.rows as VendorApiRow[];
+      if (Array.isArray(nested.vendors)) return nested.vendors as VendorApiRow[];
     }
-  ]);
+    if (Array.isArray(obj.items)) return obj.items as VendorApiRow[];
+    if (Array.isArray(obj.rows)) return obj.rows as VendorApiRow[];
+    if (Array.isArray(obj.vendors)) return obj.vendors as VendorApiRow[];
+  }
+  return [];
+}
+
+function mapVendorRow(row: VendorApiRow, index: number): Vendor {
+  const name =
+    String(row.name ?? row.companyName ?? row.vendorName ?? `Vendor ${index + 1}`).trim();
+  const totalAmountRaw =
+    Number(row.totalAmount ?? row.totalTransactionsAmount ?? row.totalSpent ?? row.total ?? 0) || 0;
+  const statusRaw = String(row.status ?? row.isActive ?? 'active').toLowerCase();
+  const status: Vendor['status'] =
+    statusRaw === 'inactive' || statusRaw === 'false' || statusRaw === '0' ? 'inactive' : 'active';
+
+  return {
+    id: String(row.id ?? row._id ?? row.vendorId ?? `vendor-${index}`),
+    name,
+    contactPerson: String(row.contactPerson ?? row.contactName ?? row.ownerName ?? '-'),
+    email: String(row.email ?? row.contactEmail ?? '-'),
+    phone: String(row.phone ?? row.contactPhone ?? '-'),
+    address: String(row.address ?? row.city ?? row.location ?? '-'),
+    category: String(row.category ?? row.vendorType ?? row.type ?? 'General'),
+    rating: Number(row.rating ?? row.avgRating ?? 0) || 0,
+    totalTransactions: toINR(totalAmountRaw),
+    lastTransaction: String(row.lastTransaction ?? row.lastTransactionDate ?? row.updatedAt ?? '-'),
+    status,
+    taxId: String(row.taxId ?? row.gstNumber ?? row.gstin ?? ''),
+    paymentTerms: Number(row.paymentTerms ?? row.creditDays ?? 30) || 30,
+  };
+}
+
+export default function VendorManagement() {
+  const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -129,20 +112,73 @@ export default function VendorManagement() {
   const [selectedLocation, setSelectedLocation] = useState('All Cities');
   const [selectedRating, setSelectedRating] = useState('All Ratings');
   const [showAddVendor, setShowAddVendor] = useState(false);
-  const [newVendor, setNewVendor] = useState({
-    companyName: '',
-    contactPerson: '',
-    email: '',
-    phone: '',
-    address: '',
-    category: '',
-    taxId: '',
-    paymentTerms: 30
-  });
 
-  const categories = ['All', 'Office Supplies', 'IT Equipment', 'Travel', 'Software', 'Marketing', 'Maintenance'];
-  const locations = ['All Cities', 'Mumbai', 'Delhi', 'Bangalore', 'Pune', 'Chennai', 'Hyderabad'];
+  const categories = useMemo(
+    () => ['All', ...Array.from(new Set(vendors.map((v) => v.category).filter(Boolean))).sort()],
+    [vendors]
+  );
+  const locations = useMemo(
+    () => ['All Cities', ...Array.from(new Set(vendors.map((v) => v.address).filter(Boolean))).sort()],
+    [vendors]
+  );
   const ratings = ['All Ratings', '5 Stars', '4+ Stars', '3+ Stars', '2+ Stars'];
+
+  const stats = useMemo<VendorStats>(() => {
+    const totalVendors = vendors.length;
+    const activeVendors = vendors.filter((v) => v.status === 'active').length;
+    const averageRating =
+      totalVendors > 0 ? vendors.reduce((sum, v) => sum + (v.rating || 0), 0) / totalVendors : 0;
+    const totalTransactionsAmount = vendors.reduce((sum, v) => {
+      const cleaned = String(v.totalTransactions || '')
+        .replace(/[₹,\sL]/g, '')
+        .trim();
+      const numeric = Number(cleaned);
+      if (!Number.isFinite(numeric)) return sum;
+      // If value already looked like L format in string, convert to absolute for aggregate.
+      return sum + (String(v.totalTransactions).includes('L') ? numeric * 100000 : numeric);
+    }, 0);
+    return {
+      totalVendors,
+      activeVendors,
+      totalTransactions: toINR(totalTransactionsAmount),
+      averageRating,
+    };
+  }, [vendors]);
+
+  const loadVendors = useCallback(async () => {
+      setLoading(true);
+      setError(null);
+      let lastError: string | null = null;
+
+      for (const endpoint of VENDOR_LIST_ENDPOINTS) {
+        try {
+          const res = await fetchWithBrowserAuth(financialMfeApiUrl(endpoint), {
+            method: 'GET',
+            headers: { Accept: 'application/json' },
+          });
+          if (res.status === 404) continue;
+          if (!res.ok) {
+            const raw = await res.text().catch(() => '');
+            throw new Error(raw || `HTTP ${res.status}`);
+          }
+          const body = (await res.json()) as unknown;
+          const rows = extractArrayPayload(body).map(mapVendorRow);
+          setVendors(rows);
+          setLoading(false);
+          return true;
+        } catch (e) {
+          lastError = e instanceof Error ? e.message : 'Failed to fetch vendors';
+        }
+      }
+
+      setError(lastError || 'Unable to load vendors from API');
+      setLoading(false);
+      return false;
+  }, []);
+
+  useEffect(() => {
+    void loadVendors();
+  }, [loadVendors]);
 
   const filteredVendors = vendors.filter(vendor => {
     const matchesSearch = vendor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -171,26 +207,9 @@ export default function VendorManagement() {
     ));
   };
 
-  const handleAddVendor = () => {
+  const handleCreateSuccess = async () => {
     setShowAddVendor(false);
-    setNewVendor({
-      companyName: '',
-      contactPerson: '',
-      email: '',
-      phone: '',
-      address: '',
-      category: '',
-      taxId: '',
-      paymentTerms: 30
-    });
-    alert('Vendor added successfully!');
-  };
-
-  const handleInputChange = (field: string, value: string) => {
-    setNewVendor(prev => ({
-      ...prev,
-      [field]: value
-    }));
+    await loadVendors();
   };
 
   return (
@@ -271,6 +290,15 @@ export default function VendorManagement() {
             </CardContent>
           </Card>
         </div>
+
+        {loading && (
+          <div className="mb-4 text-sm text-gray-600 dark:text-gray-300">Loading vendors...</div>
+        )}
+        {error && (
+          <div className="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
+            {error}
+          </div>
+        )}
 
         {/* Filters */}
         <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-lg mb-4 sm:mb-6 md:mb-8">
@@ -399,78 +427,14 @@ export default function VendorManagement() {
           <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 z-50 flex items-center justify-center p-4">
             <Card className="w-full max-w-2xl bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 shadow-lg max-h-[90vh] overflow-y-auto">
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base sm:text-lg text-gray-900 dark:text-white">Add New Vendor</CardTitle>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowAddVendor(false)}
-                    className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-gray-700"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
+                <CardTitle className="text-base sm:text-lg text-gray-900 dark:text-white">Create Vendor</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">Company Name</label>
-                    <Input
-                      value={newVendor.companyName}
-                      onChange={(e) => handleInputChange('companyName', e.target.value)}
-                      className="bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-900 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">Contact Person</label>
-                    <Input
-                      value={newVendor.contactPerson}
-                      onChange={(e) => handleInputChange('contactPerson', e.target.value)}
-                      className="bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-900 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">Email</label>
-                    <Input
-                      type="email"
-                      value={newVendor.email}
-                      onChange={(e) => handleInputChange('email', e.target.value)}
-                      className="bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-900 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">Phone</label>
-                    <Input
-                      value={newVendor.phone}
-                      onChange={(e) => handleInputChange('phone', e.target.value)}
-                      className="bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-900 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">Address</label>
-                    <Input
-                      value={newVendor.address}
-                      onChange={(e) => handleInputChange('address', e.target.value)}
-                      className="bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-900 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">Tax ID</label>
-                    <Input
-                      value={newVendor.taxId}
-                      onChange={(e) => handleInputChange('taxId', e.target.value)}
-                      className="bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-900 dark:text-white"
-                    />
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <Button onClick={handleAddVendor} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white">
-                    Add Vendor
-                  </Button>
-                  <Button onClick={() => setShowAddVendor(false)} variant="outline" className="flex-1 bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-900 dark:text-white">
-                    Cancel
-                  </Button>
-                </div>
+                <VendorForm
+                  existingVendorNames={vendors.map((v) => v.name)}
+                  onCancel={() => setShowAddVendor(false)}
+                  onSuccess={handleCreateSuccess}
+                />
               </CardContent>
             </Card>
           </div>

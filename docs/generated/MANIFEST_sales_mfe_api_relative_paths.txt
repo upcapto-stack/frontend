@@ -1,0 +1,12 @@
+contracts/[id]/route.ts
+contracts/route.ts
+financial/[[...path]]/route.ts
+health/route.ts
+leads/[id]/convert/route.ts
+leads/[id]/route.ts
+leads/route.ts
+orders/route.ts
+payments/route.ts
+sales/[[...path]]/route.ts
+territories/[id]/route.ts
+territories/route.ts

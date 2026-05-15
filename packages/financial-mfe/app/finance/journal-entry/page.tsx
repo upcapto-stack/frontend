@@ -26,27 +26,7 @@ import {
   BarChart3
 } from 'lucide-react';
 
-interface JournalLine {
-  id: string;
-  account: string;
-  description: string;
-  debit: number;
-  credit: number;
-}
-
-interface JournalEntry {
-  id: string;
-  entryNumber: string;
-  date: string;
-  description: string;
-  reference: string;
-  lines: JournalLine[];
-  totalDebit: number;
-  totalCredit: number;
-  difference: number;
-  status: 'draft' | 'pending' | 'posted';
-  approvalRequired: boolean;
-}
+import type { JournalEntry, JournalLine } from '@etelios/shared/api/journalEntry'
 
 const JournalEntrySystem = () => {
   const [currentEntry, setCurrentEntry] = useState<JournalEntry>({
@@ -189,7 +169,7 @@ const JournalEntrySystem = () => {
     };
     
     setCurrentEntry(prev => {
-      const newLines = [...prev.lines, line];
+      const newLines = [...(prev.lines ?? []), line];
       const totalDebit = newLines.reduce((sum, l) => sum + l.debit, 0);
       const totalCredit = newLines.reduce((sum, l) => sum + l.credit, 0);
       const difference = totalDebit - totalCredit;
@@ -215,7 +195,7 @@ const JournalEntrySystem = () => {
 
   const handleRemoveLine = (lineId: string) => {
     setCurrentEntry(prev => {
-      const newLines = prev.lines.filter(line => line.id !== lineId);
+      const newLines = (prev.lines ?? []).filter(line => line.id !== lineId);
       const totalDebit = newLines.reduce((sum, line) => sum + line.debit, 0);
       const totalCredit = newLines.reduce((sum, line) => sum + line.credit, 0);
       const difference = totalDebit - totalCredit;
@@ -232,7 +212,7 @@ const JournalEntrySystem = () => {
 
   const handleLineChange = (lineId: string, field: string, value: string | number) => {
     setCurrentEntry(prev => {
-      const newLines = prev.lines.map(line => 
+      const newLines = (prev.lines ?? []).map(line =>
         line.id === lineId ? { ...line, [field]: value } : line
       );
       const totalDebit = newLines.reduce((sum, line) => sum + line.debit, 0);
@@ -257,8 +237,8 @@ const JournalEntrySystem = () => {
   };
 
   const calculateTotals = () => {
-    const totalDebit = currentEntry.lines.reduce((sum, line) => sum + line.debit, 0);
-    const totalCredit = currentEntry.lines.reduce((sum, line) => sum + line.credit, 0);
+    const totalDebit = (currentEntry.lines ?? []).reduce((sum, line) => sum + line.debit, 0);
+    const totalCredit = (currentEntry.lines ?? []).reduce((sum, line) => sum + line.credit, 0);
     const difference = totalDebit - totalCredit;
     
     setCurrentEntry(prev => ({
@@ -464,14 +444,14 @@ const JournalEntrySystem = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {currentEntry.lines.length === 0 ? (
+                    {(currentEntry.lines?.length ?? 0) === 0 ? (
                       <tr>
                         <td colSpan={5} className="text-center py-8 text-gray-500">
                           No journal lines added yet
                         </td>
                       </tr>
                     ) : (
-                      currentEntry.lines.map((line) => (
+                      (currentEntry.lines ?? []).map((line) => (
                         <tr key={line.id} className="border-b hover:bg-gray-50">
                           <td className="py-3 px-4">
                             <select
@@ -533,14 +513,14 @@ const JournalEntrySystem = () => {
                     <tr className="border-t-2 font-semibold">
                       <td colSpan={2} className="py-3 px-4 text-right">Total:</td>
                       <td className="py-3 px-4 text-right text-red-600">
-                        ₹{currentEntry.totalDebit.toLocaleString()}
+                        ₹{(currentEntry.totalDebit ?? 0).toLocaleString()}
                       </td>
                       <td className="py-3 px-4 text-right text-green-600">
-                        ₹{currentEntry.totalCredit.toLocaleString()}
+                        ₹{(currentEntry.totalCredit ?? 0).toLocaleString()}
                       </td>
                       <td className="py-3 px-4">
                         <Badge className={currentEntry.difference === 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
-                          {currentEntry.difference === 0 ? 'Balanced' : `Difference: ₹${Math.abs(currentEntry.difference).toLocaleString()}`}
+                          {currentEntry.difference === 0 ? 'Balanced' : `Difference: ₹${Math.abs(currentEntry.difference ?? 0).toLocaleString()}`}
                         </Badge>
                       </td>
                     </tr>
@@ -591,7 +571,7 @@ const JournalEntrySystem = () => {
                     <p className="text-sm text-gray-600 mb-2">{entry.description}</p>
                     <div className="flex items-center justify-between text-xs text-gray-500">
                       <span>{entry.date}</span>
-                      <span>₹{entry.totalDebit.toLocaleString()}</span>
+                      <span>₹{(entry.totalDebit ?? 0).toLocaleString()}</span>
                     </div>
                     <div className="flex space-x-2 mt-2">
                       <Button variant="ghost" size="sm">

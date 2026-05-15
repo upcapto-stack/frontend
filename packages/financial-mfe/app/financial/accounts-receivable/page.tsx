@@ -1339,7 +1339,7 @@ export default function AccountsReceivable() {
                   {invoiceForm.items.length === 0 ? (
                     <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                       <FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                      <p>No items added yet. Click "Add Item" to get started.</p>
+                      <p>No items added yet. Click &quot;Add Item&quot; to get started.</p>
                     </div>
                   ) : (
                     <div className="space-y-3">

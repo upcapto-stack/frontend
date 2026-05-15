@@ -2,8 +2,10 @@
 import { Suspense, useState, useEffect } from 'react'
 import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 import { NavigationContextHandler } from '@/components/NavigationContextHandler'
+import { QueryProvider } from '@/app/providers/QueryProvider'
 import { TenantProvider } from '@etelios/shared/contexts/TenantContext'
 import { PermissionProvider } from '@etelios/shared'
+import { useAuth } from '@etelios/shared/hooks/useAuth'
 import {
   Menu, X, Home, Package, BarChart3, Search, Settings, User,
   Building, Truck, ShoppingCart, Wrench, Smartphone, ChevronDown, ChevronRight, Sun, Moon
@@ -156,6 +158,12 @@ const sidebarSections = [
 ]
 
 export default function InventoryClientLayout({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth()
+  const navUserLabel =
+    user?.name?.trim() ||
+    (user?.email?.trim() ? user.email.trim().split('@')[0] : '') ||
+    'User'
+
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [darkMode, setDarkMode] = useState(false)
   const [expandedSections, setExpandedSections] = useState<{ [key: string]: boolean }>({
@@ -184,6 +192,7 @@ export default function InventoryClientLayout({ children }: { children: React.Re
       </Suspense>
       <TenantProvider allowSuperAdminWithoutTenant={false}>
         <PermissionProvider>
+        <QueryProvider>
         <HiddenAdminAccess />
         <div className="min-h-screen flex">
           <div className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 z-[60] w-64 sm:w-80 bg-white dark:bg-gray-800 shadow-lg transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:relative lg:z-[55]`}>
@@ -246,11 +255,13 @@ export default function InventoryClientLayout({ children }: { children: React.Re
                   <button className="p-2 rounded-md text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
                     <Settings className="h-5 w-5" />
                   </button>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+                  <div className="flex items-center space-x-2 min-w-0" title={user?.email || undefined}>
+                    <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center shrink-0">
                       <User className="h-4 w-4 text-white" />
                     </div>
-                    <span className="hidden md:block text-sm font-medium text-gray-700 dark:text-gray-300">User</span>
+                    <span className="hidden md:block text-sm font-medium text-gray-700 dark:text-gray-300 truncate max-w-[12rem]">
+                      {navUserLabel}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -273,6 +284,7 @@ export default function InventoryClientLayout({ children }: { children: React.Re
         {sidebarOpen && (
           <div className="fixed inset-0 z-[55] bg-gray-900 bg-opacity-50 dark:bg-gray-900 dark:bg-opacity-75 lg:hidden transition-opacity duration-300" onClick={() => setSidebarOpen(false)} aria-label="Close sidebar" />
         )}
+        </QueryProvider>
         </PermissionProvider>
       </TenantProvider>
     </>

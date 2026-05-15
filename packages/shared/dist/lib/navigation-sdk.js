@@ -332,7 +332,9 @@ export class ShellNavigationCoordinator {
                 try {
                     user = JSON.parse(userDataStr);
                 }
-                catch (e) { }
+                catch {
+                    // ignore malformed stored user JSON
+                }
             }
             // Check if same origin
             const shellOrigin = window.location.origin;

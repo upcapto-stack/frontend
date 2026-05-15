@@ -4,8 +4,18 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { io, Socket } from 'socket.io-client'
 import { useAuthStore } from '@etelios/shared/stores'
 
-/** Set to `false` in `.env.local` to disable Socket.IO entirely (stops wss noise in dev). */
-const SOCKET_IO_ENABLED = process.env.NEXT_PUBLIC_SOCKET_IO_ENABLED !== 'false'
+/**
+ * Socket.IO is opt-in for local dev (unset = off) so Shell pointed at a remote API does not
+ * spam failed `wss://` attempts. Production: unset defaults to on. Override anytime:
+ * - `NEXT_PUBLIC_SOCKET_IO_ENABLED=true` — connect in dev
+ * - `NEXT_PUBLIC_SOCKET_IO_ENABLED=false` — disable everywhere
+ */
+function isSocketIoGloballyEnabled(): boolean {
+  const v = process.env.NEXT_PUBLIC_SOCKET_IO_ENABLED?.trim().toLowerCase()
+  if (v === 'false' || v === '0' || v === 'no') return false
+  if (v === 'true' || v === '1' || v === 'yes') return true
+  return process.env.NODE_ENV === 'production'
+}
 
 /**
  * `polling` only avoids WebSocket upgrade — use when corporate firewall blocks `wss://` or API has no WS.
@@ -93,7 +103,7 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
 
   // Connect to WebSocket server
   const connect = useCallback(() => {
-    if (!enabled || !SOCKET_IO_ENABLED) return
+    if (!enabled || !isSocketIoGloballyEnabled()) return
     if (gaveUpRef.current) return
 
     // CRITICAL: Check authentication BEFORE any connection attempt
@@ -255,7 +265,7 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
             setSocket(null)
             if (process.env.NODE_ENV === 'development') {
               console.info(
-                '[socket] Stopped reconnecting after repeated failures. Set NEXT_PUBLIC_SOCKET_IO_ENABLED=false to disable, or NEXT_PUBLIC_SOCKET_IO_TRANSPORTS=polling if WebSocket is blocked.'
+                '[socket] Stopped reconnecting. In dev, Socket.IO is off unless NEXT_PUBLIC_SOCKET_IO_ENABLED=true. If you need it: set that, or NEXT_PUBLIC_SOCKET_IO_TRANSPORTS=polling when WebSocket is blocked.'
               )
             }
           }
@@ -430,7 +440,7 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
 
   // Auto-connect on mount if enabled AND authenticated
   useEffect(() => {
-    if (!autoConnect || !enabled || !SOCKET_IO_ENABLED || hasConnectedRef.current) {
+    if (!autoConnect || !enabled || !isSocketIoGloballyEnabled() || hasConnectedRef.current) {
       return
     }
 

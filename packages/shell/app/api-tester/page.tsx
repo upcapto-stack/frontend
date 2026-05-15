@@ -2,21 +2,15 @@
 
 import { useState } from 'react'
 import { useAuthStore } from '@etelios/shared'
+import { useShellApiTesterMutation } from '@/hooks/useShellApiTesterMutation'
 import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@etelios/shared/components/ui'
 import { Button } from '@etelios/shared/components/ui'
 import { Badge } from '@etelios/shared/components/ui'
 import { CheckCircle, XCircle, RefreshCw, ListChecks } from 'lucide-react'
+import type { ShellApiProbeResult } from '@/core/api/shellApiDevProbeApi'
 
-interface ApiResult {
-  name: string
-  method: string
-  url: string
-  status: number
-  ok: boolean
-  message: string
-  timeMs: number
-}
+type ApiResult = ShellApiProbeResult
 
 const getEndpoints = (employeeId: string, date: string): { name: string; method: string; url: string }[] => [
   { name: 'Attendance Today', method: 'GET', url: `/api/attendance/today?employeeId=${employeeId}&date=${date}` },
@@ -30,65 +24,29 @@ const getEndpoints = (employeeId: string, date: string): { name: string; method:
   { name: 'Auth Profile', method: 'GET', url: `/api/auth/profile` },
 ]
 
+type AuthUserWithEmployeeIds = {
+  employeeId?: string
+  employee_id?: string
+}
+
 export default function APITesterPage() {
   const { token, user, isAuthenticated } = useAuthStore()
-  const employeeId = (user as any)?.employeeId ?? (user as any)?.employee_id ?? 'EMP-REQUIRED'
+  const u = user as AuthUserWithEmployeeIds | null | undefined
+  const employeeId = u?.employeeId ?? u?.employee_id ?? 'EMP-REQUIRED'
   const today = typeof window !== 'undefined' ? new Date().toISOString().split('T')[0] : ''
 
   const [results, setResults] = useState<ApiResult[]>([])
-  const [loading, setLoading] = useState(false)
+  const batchMutation = useShellApiTesterMutation()
+  const loading = batchMutation.isPending
 
-  const runTests = async () => {
-    setLoading(true)
+  const runTests = () => {
     setResults([])
     const endpoints = getEndpoints(employeeId, today)
-    const next: ApiResult[] = []
-
-    for (const ep of endpoints) {
-      const start = Date.now()
-      try {
-        const url = ep.url.startsWith('http') ? ep.url : `${window.location.origin}${ep.url}`
-        const res = await fetch(url, {
-          method: ep.method,
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        })
-        const timeMs = Date.now() - start
-        let message = res.statusText
-        try {
-          const body = await res.json()
-          message = body?.message ?? body?.error ?? body?.hint ?? (body?.required ? `Required: ${(body.required as string[]).join(', ')}` : null) ?? message
-        } catch {
-          const text = await res.text().catch(() => '')
-          if (text) message = text.slice(0, 200)
-        }
-        next.push({
-          name: ep.name,
-          method: ep.method,
-          url: ep.url,
-          status: res.status,
-          ok: res.ok,
-          message: String(message),
-          timeMs,
-        })
-      } catch (err: any) {
-        next.push({
-          name: ep.name,
-          method: ep.method,
-          url: ep.url,
-          status: 0,
-          ok: false,
-          message: err?.message ?? 'Network error',
-          timeMs: Date.now() - start,
-        })
-      }
-      setResults([...next])
-    }
-
-    setLoading(false)
+    batchMutation.mutate({
+      endpoints,
+      bearerToken: token ?? null,
+      onProgress: (partial) => setResults(partial),
+    })
   }
 
   return (

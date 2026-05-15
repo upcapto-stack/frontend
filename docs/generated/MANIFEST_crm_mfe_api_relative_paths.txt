@@ -1,0 +1,7 @@
+customers/[id]/360/route.ts
+customers/[id]/route.ts
+health/route.ts
+leads/[id]/convert/route.ts
+leads/[id]/route.ts
+leads/route.ts
+opportunities/route.ts

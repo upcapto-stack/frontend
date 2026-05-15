@@ -3,7 +3,10 @@
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { getHRMSUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
+import { appendHrmsShellReturnQueryParam } from '@/lib/hrms-external-return-url'
+import { appendShellAuthToCrossOriginUrl } from '@/lib/append-shell-auth-cross-origin'
 import { getShellReferrerForStoredSession } from '@/lib/shell-referrer-from-permissions'
+import { isShellMfeRedirectGatewayPath } from '@etelios/shared/lib/shell-referrer-from-permissions'
 
 export default function HRCatchAll() {
   const pathname = usePathname()
@@ -40,6 +43,8 @@ export default function HRCatchAll() {
           // If referrer is NOT from shell (e.g., from another microservice), ignore it
           if (referrerUrlObj.origin !== shellUrlObj.origin && !referrerUrlObj.hostname.includes('shell')) {
             referrerUrl = null // Invalid referrer, will be replaced
+          } else if (isShellMfeRedirectGatewayPath(referrerUrlObj.pathname)) {
+            referrerUrl = null
           }
         } catch {
           referrerUrl = null // Invalid URL, will be replaced
@@ -75,8 +80,10 @@ export default function HRCatchAll() {
         targetUrl
       })
 
-      // Redirect to HRMS microservice
-      window.location.href = targetUrl
+      window.location.href = appendShellAuthToCrossOriginUrl(
+        appendHrmsShellReturnQueryParam(targetUrl, referrerUrl),
+        window.location.origin
+      )
     } catch (err) {
       console.error('Error redirecting to HRMS:', err)
       redirectShellHomeForUser(getShellUrl())

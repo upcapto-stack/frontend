@@ -509,7 +509,7 @@ export default function ViewTreasuryItem() {
         <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
           <div className="text-center">
             <h1 className="text-2xl font-bold text-[#111827] mb-4">Treasury Item Not Found</h1>
-            <p className="text-[#6B7280] mb-6">The treasury item you're looking for doesn't exist.</p>
+            <p className="text-[#6B7280] mb-6">The treasury item you&apos;re looking for doesn&apos;t exist.</p>
             <Button onClick={handleBack} className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Treasury

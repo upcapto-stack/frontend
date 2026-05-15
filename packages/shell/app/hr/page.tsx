@@ -3,7 +3,11 @@
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { getHRMSUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
+import { appendHrmsShellReturnQueryParam } from '@/lib/hrms-external-return-url'
+import { appendShellAuthToCrossOriginUrl } from '@/lib/append-shell-auth-cross-origin'
 import { getShellDashboardUrlForStoredUser } from '@/lib/permission-redirect'
+import { getShellReferrerForStoredSession } from '@/lib/shell-referrer-from-permissions'
+import { isShellMfeRedirectGatewayPath } from '@etelios/shared/lib/shell-referrer-from-permissions'
 
 export default function HRPage() {
   const [error, setError] = useState<string | null>(null)
@@ -26,25 +30,39 @@ export default function HRPage() {
       // Get the current pathname (could be /hr or /hr/something)
       const currentPath = pathname || '/hr'
       
-      // Store referrer for HRMS back button - only if not already set
-      // Priority: 1. Already stored referrer (from sidebar), 2. document.referrer if from shell, 3. current location
+      // Same contract as `hr/[...path]/page.tsx`: never persist `/hr` as return URL (causes HRMS "back" → /hr → HRMS loop).
       let referrerUrl = sessionStorage.getItem('hrms_referrer')
+      if (referrerUrl) {
+        try {
+          const referrerUrlObj = new URL(referrerUrl)
+          const shellUrlObj = new URL(SHELL_URL)
+          if (
+            (referrerUrlObj.origin !== shellUrlObj.origin && !referrerUrlObj.hostname.includes('shell')) ||
+            isShellMfeRedirectGatewayPath(referrerUrlObj.pathname)
+          ) {
+            referrerUrl = ''
+          }
+        } catch {
+          referrerUrl = ''
+        }
+      }
       if (!referrerUrl) {
         if (document.referrer) {
           try {
-            const referrerUrlObj = new URL(document.referrer)
+            const refObj = new URL(document.referrer)
             const shellUrlObj = new URL(SHELL_URL)
-            // If referrer is from shell, use it
-            if (referrerUrlObj.origin === shellUrlObj.origin || referrerUrlObj.hostname.includes('shell')) {
+            if (
+              (refObj.origin === shellUrlObj.origin || refObj.hostname.includes('shell')) &&
+              !isShellMfeRedirectGatewayPath(refObj.pathname)
+            ) {
               referrerUrl = document.referrer
             }
           } catch {
-            // Invalid referrer URL, continue to fallback
+            // ignore
           }
         }
-        // Fallback to current location if no valid referrer found
         if (!referrerUrl) {
-          referrerUrl = window.location.href
+          referrerUrl = getShellReferrerForStoredSession(SHELL_URL)
         }
         sessionStorage.setItem('hrms_referrer', referrerUrl)
       }
@@ -58,8 +76,10 @@ export default function HRPage() {
         targetUrl
       })
 
-      // Always redirect to full URL (separate app services = different origins)
-      window.location.href = targetUrl
+      window.location.href = appendShellAuthToCrossOriginUrl(
+        appendHrmsShellReturnQueryParam(targetUrl, referrerUrl),
+        window.location.origin
+      )
     } catch (err) {
       console.error('Error redirecting to HRMS:', err)
       setError('Failed to redirect to HRMS. Please check configuration.')

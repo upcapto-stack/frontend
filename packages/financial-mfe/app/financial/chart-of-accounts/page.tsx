@@ -1182,7 +1182,7 @@ export default function ChartOfAccounts() {
     const nameSuffix = (document.getElementById('bulk-name-suffix') as HTMLInputElement)?.value
     const description = (document.getElementById('bulk-description') as HTMLTextAreaElement)?.value
     
-    let changes = []
+    const changes = []
     if (accountType) changes.push(`Account Type: ${accountType}`)
     if (parentAccount) changes.push(`Parent Account: ${parentAccount}`)
     if (namePrefix) changes.push(`Name Prefix: "${namePrefix}"`)
@@ -1205,7 +1205,7 @@ export default function ChartOfAccounts() {
     const nameSuffix = (document.getElementById('bulk-name-suffix') as HTMLInputElement)?.value
     const description = (document.getElementById('bulk-description') as HTMLTextAreaElement)?.value
     
-    let changes = []
+    const changes = []
     if (accountType) changes.push(`Account Type: ${accountType}`)
     if (parentAccount) changes.push(`Parent Account: ${parentAccount}`)
     if (namePrefix) changes.push(`Name Prefix: "${namePrefix}"`)
@@ -1991,7 +1991,7 @@ export default function ChartOfAccounts() {
                       <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 bg-gray-50 dark:bg-gray-900 text-center">
                         <Move className="h-12 w-12 text-gray-400 mx-auto mb-3" />
                         <p className="text-sm text-gray-500 mb-2">No accounts selected</p>
-                        <p className="text-xs text-gray-400">Click "Select Accounts" to choose accounts for moving</p>
+                        <p className="text-xs text-gray-400">Click &quot;Select Accounts&quot; to choose accounts for moving</p>
                       </div>
                     )}
                   </div>

@@ -16,7 +16,6 @@ import {
   resolvePostLoginShellPath,
 } from '@etelios/shared'
 import { getConfiguredAdminMfeBaseUrl } from '@/lib/microservice-urls'
-import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 import { Card, CardContent, CardHeader, CardTitle } from '@etelios/shared/components/ui'
 import { Button } from '@etelios/shared/components/ui'
 import { Badge } from '@etelios/shared/components/ui'
@@ -67,10 +66,8 @@ import { getHRMSUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
 import { displayDepartmentForUser, pickDepartmentFromProfile, toDeptValue } from '@/lib/dept-utils'
 import { buildMicroserviceUrlWithToken } from '@/lib/microservice-urls-with-token'
 import { workforceApi } from '@/lib/api/workforceApi'
+import { useShellAuthMeProfile } from '@/hooks/useShellAuthMeProfile'
 import { useGeofenceTracking } from '@/hooks/useGeofenceTracking'
-import { GeofenceWarning, GeofenceStatusBadge } from '@/components/GeofenceWarning'
-import { SessionsTimeline, SessionsSummary } from '@/components/SessionsTimeline'
-import { SalesEntryForm } from '@/components/dashboard/SalesEntryForm'
 import type { AttendanceSession } from '@/types/attendance'
 import type { SalesEntryData } from '@/types/daily-sales'
 import {
@@ -89,6 +86,27 @@ const PayrollPreviewWidget = dynamic(() => import('@/widgets/PayrollPreviewWidge
 const LeaveBalanceWidget = dynamic(() => import('@/widgets/LeaveBalanceWidget'), { ssr: false })
 const TodayTasksWidget = dynamic(() => import('@/widgets/TodayTasksWidget'), { ssr: false })
 const NotificationsWidget = dynamic(() => import('@/widgets/NotificationsWidget'), { ssr: false })
+
+const GeofenceWarning = dynamic(
+  () => import('@/components/GeofenceWarning').then((m) => ({ default: m.GeofenceWarning })),
+  { ssr: false }
+)
+const GeofenceStatusBadge = dynamic(
+  () => import('@/components/GeofenceWarning').then((m) => ({ default: m.GeofenceStatusBadge })),
+  { ssr: false }
+)
+const SessionsTimeline = dynamic(
+  () => import('@/components/SessionsTimeline').then((m) => ({ default: m.SessionsTimeline })),
+  { ssr: false }
+)
+const SessionsSummary = dynamic(
+  () => import('@/components/SessionsTimeline').then((m) => ({ default: m.SessionsSummary })),
+  { ssr: false }
+)
+const SalesEntryForm = dynamic(
+  () => import('@/components/dashboard/SalesEntryForm').then((m) => ({ default: m.SalesEntryForm })),
+  { ssr: false }
+)
 
 /** Today's date in user's local timezone (YYYY-MM-DD). Use this instead of toISOString().split('T')[0] which is UTC. */
 function getLocalDateString(d: Date = new Date()): string {
@@ -435,67 +453,75 @@ export default function DashboardPage() {
 
   // Hydrate employeeId and storeId from profile when missing (backend may not send in login response)
   const [employeeIdHydrated, setEmployeeIdHydrated] = useState(false)
+  const authUserForHydrate = user as {
+    employeeId?: string
+    employee_id?: string
+    storeId?: string
+    store_id?: string
+    department?: unknown
+    departmentName?: unknown
+    dept?: unknown
+    departmentRef?: unknown
+  } | null | undefined
+  const hasEmpIdForHydrate = !!(authUserForHydrate?.employeeId ?? authUserForHydrate?.employee_id)
+  const shouldHydrateFromMe =
+    isAuthReady && isAuthenticated && !!user && !hasEmpIdForHydrate && !employeeIdHydrated
+
+  const meHydration = useShellAuthMeProfile({ enabled: shouldHydrateFromMe })
+
   useEffect(() => {
     if (!isAuthReady || !isAuthenticated || !user) return
-    const u = user as {
-      employeeId?: string
-      employee_id?: string
-      storeId?: string
-      store_id?: string
-      department?: unknown
-      departmentName?: unknown
-      dept?: unknown
-      departmentRef?: unknown
+    if (hasEmpIdForHydrate || employeeIdHydrated) {
+      if (hasEmpIdForHydrate) setEmployeeIdHydrated(true)
     }
-    const hasEmpId = !!(u.employeeId ?? u.employee_id)
-    if (hasEmpId || employeeIdHydrated) {
-      if (hasEmpId) setEmployeeIdHydrated(true)
-    }
-    let cancelled = false
-    fetch('/api/auth/me', {
-      credentials: 'include',
-      headers: { ...getBrowserApiHeaders() },
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((res: any) => {
-        if (cancelled || !res) return
-        const profile = res?.data ?? res
-        const empId = profile?.employeeId ?? profile?.employee_id
-        const profileDept = pickDepartmentFromProfile(profile)
-        const storeRaw = profile?.store
-        const storeId =
-          typeof storeRaw === 'string'
-            ? storeRaw
-            : storeRaw && typeof storeRaw === 'object'
-              ? (storeRaw._id ?? storeRaw.id ?? (storeRaw as any).storeId ?? (storeRaw as any).store_id)
+  }, [isAuthReady, isAuthenticated, user, hasEmpIdForHydrate, employeeIdHydrated])
+
+  useEffect(() => {
+    if (!meHydration.data) return
+    const profile = meHydration.data as Record<string, unknown>
+    const empId = profile?.employeeId ?? profile?.employee_id
+    const profileDept = pickDepartmentFromProfile(profile)
+    const storeRaw = profile?.store
+    const storeId =
+      typeof storeRaw === 'string'
+        ? storeRaw
+        : storeRaw && typeof storeRaw === 'object'
+          ? (storeRaw as Record<string, unknown>)._id ??
+            (storeRaw as Record<string, unknown>).id ??
+            (storeRaw as Record<string, unknown>).storeId ??
+            (storeRaw as Record<string, unknown>).store_id
+          : undefined
+    const setUser = useAuthStore.getState().setUser
+    const currentUser = useAuthStore.getState().user
+    if (currentUser) {
+      const updates: Partial<typeof currentUser> = {}
+      if (empId && typeof empId === 'string' && (!currentUser.employeeId || currentUser.employeeId === (currentUser as { id?: string }).id)) {
+        updates.employeeId = empId
+        setEmployeeIdHydrated(true)
+      }
+      if (storeId && typeof storeId === 'string' && !(currentUser as { storeId?: string }).storeId) {
+        updates.storeId = storeId
+      }
+      const cu = currentUser as unknown as Record<string, unknown>
+      if (
+        profileDept &&
+        !toDeptValue(cu.department) &&
+        !toDeptValue(cu.departmentName) &&
+        !toDeptValue(cu.dept) &&
+        !toDeptValue(cu.departmentRef)
+      ) {
+        ;(updates as Record<string, unknown>).department = profileDept
+        ;(updates as Record<string, unknown>).departmentRef = profile?.departmentRef ?? profileDept
+        ;(updates as Record<string, unknown>).departmentName =
+          typeof profile?.departmentName === 'string'
+            ? profile.departmentName
+            : typeof profileDept === 'string'
+              ? profileDept
               : undefined
-        const setUser = useAuthStore.getState().setUser
-        const currentUser = useAuthStore.getState().user
-        if (currentUser) {
-          const updates: Partial<typeof currentUser> = {}
-          if (empId && typeof empId === 'string' && (!currentUser.employeeId || currentUser.employeeId === (currentUser as any).id)) {
-            updates.employeeId = empId
-            setEmployeeIdHydrated(true)
-          }
-          if (storeId && typeof storeId === 'string' && !(currentUser as any).storeId) {
-            updates.storeId = storeId
-          }
-          if (profileDept && !toDeptValue((currentUser as any).department) && !toDeptValue((currentUser as any).departmentName) && !toDeptValue((currentUser as any).dept) && !toDeptValue((currentUser as any).departmentRef)) {
-            ;(updates as any).department = profileDept
-            ;(updates as any).departmentRef = profile?.departmentRef ?? profileDept
-            ;(updates as any).departmentName =
-              typeof profile?.departmentName === 'string'
-                ? profile.departmentName
-                : typeof profileDept === 'string'
-                  ? profileDept
-                  : undefined
-          }
-          if (Object.keys(updates).length > 0) setUser({ ...currentUser, ...updates })
-        }
-      })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [isAuthReady, isAuthenticated, user, employeeIdHydrated])
+      }
+      if (Object.keys(updates).length > 0) setUser({ ...currentUser, ...updates })
+    }
+  }, [meHydration.data])
 
   // React Query hooks – use EMP-style employeeId for attendance/today so backend and clock-in state match
   const employeeId = user?.employeeId ?? (user as { employee_id?: string })?.employee_id ?? user?.id ?? ''
@@ -1275,7 +1301,7 @@ export default function DashboardPage() {
                   Some data is temporarily unavailable
                 </div>
                 <div className="text-amber-700 dark:text-amber-300">
-                  We're showing you cached or default data. The dashboard is still functional, but some features may be limited. Please try refreshing the page.
+                  We&apos;re showing you cached or default data. The dashboard is still functional, but some features may be limited. Please try refreshing the page.
                 </div>
               </div>
               <Button
@@ -1510,7 +1536,7 @@ export default function DashboardPage() {
                 <div className="mt-3 p-2 rounded-lg bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-500/10 dark:to-emerald-500/10 border border-green-200 dark:border-green-500/20">
                   <div className="text-xs text-green-700 dark:text-green-300 flex items-center gap-2">
                     <TrendingUp className="h-3 w-3" />
-                    <span>You're on fire! 🔥 Keep pushing forward!</span>
+                    <span>You&apos;re on fire! 🔥 Keep pushing forward!</span>
                   </div>
                 </div>
               </div>

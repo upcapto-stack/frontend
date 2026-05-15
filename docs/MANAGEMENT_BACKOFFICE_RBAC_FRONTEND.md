@@ -1,27 +1,17 @@
-# Management / backoffice — RBAC & attendance labels (frontend)
+# Management / back-office RBAC (frontend)
 
-**Last updated:** 2026-04-03  
+RBAC spans **`@etelios/shared`** (permission helpers, identity codes) and each app’s **`PermissionProvider`** / route gates.
 
-## Role vs attendance
+## Machine-backed references
 
-- **JWT `role`** (employee, manager, hr, admin, …) controls **which APIs** the shell and HRMS call.
-- **`workMode` / `attendancePolicy`** on the employee profile control **how attendance** (geofence, roster, store binding) behaves — do not infer from department name alone.
+| Artifact | Notes |
+|----------|--------|
+| `docs/generated/PART_02_PACKAGE_SHARED_FILE_INVENTORY.md` | Shared library surface consumed for auth/RBAC |
+| `docs/generated/PART_06_shell_mfe_routes_api_core.md` | Shell permissions + admin API callouts |
+| `docs/generated/PART_12_admin_mfe_routes_api_core.md` | Super-admin / platform identity gate |
 
-## Enum labels
+## Verification
 
-Human-readable strings live on `@etelios/shared/utils`:
+- `pnpm run check:permissions` — shell permission config check (see root `package.json`).
 
-- `WORK_MODE_LABELS`, `ATTENDANCE_POLICY_LABELS`
-- Helpers: `resolveAttendanceDefaultsFromStoreId`, `isNonStoreBoundProfile`, `attendanceClockInUxHint`
-
-## FLEXI_SHIFT note
-
-`FLEXI_SHIFT` is valid in HR/onboarding but **does not** by itself imply a non–store-bound path in attendance logic. For relaxed HQ-style attendance, prefer **`BACKOFFICE` or `ROAMING`** with **`NO_GEOFENCE`** (see attendance service `isNonStoreBound` rules).
-
-## Post-onboarding corrections
-
-HR can update **`workMode`** and **`attendancePolicy`** via **employee edit** (`PUT /api/hr/employees/[id]`) in this app.
-
-## Full onboarding ↔ roster doc
-
-See [ONBOARDING_ROSTER_ATTENDANCE_FRONTEND.md](./ONBOARDING_ROSTER_ATTENDANCE_FRONTEND.md).
+Extend this document with matrix tables (role × route) once product definitions stabilize.

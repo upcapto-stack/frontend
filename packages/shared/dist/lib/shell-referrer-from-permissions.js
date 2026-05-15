@@ -1,7 +1,7 @@
 /**
  * Shell back-home / iframe referrer URLs from effective permission codes (aligned with post-login routing).
  */
-import { hasAnyPermission, mergePermissionsFromJwtPayload, PLATFORM_SUPER_ADMIN_PERMISSION_CODES, resolvePostLoginShellPath, } from './permissions';
+import { hasAnyPermission, mergePermissionsFromJwtPayload, PLATFORM_SUPER_ADMIN_IDENTITY_CODES, resolvePostLoginShellPath, } from './permissions';
 function readAccessTokenFromBrowser() {
     if (typeof window === 'undefined')
         return null;
@@ -32,7 +32,7 @@ export function resolveShellReferrerUrl(shellBase, userLike) {
         return base + '/dashboard';
     }
     const adminMfe = process.env.NEXT_PUBLIC_ADMIN_MFE_URL;
-    if (isResolvedAdminMfeUrl(adminMfe) && hasAnyPermission(u, PLATFORM_SUPER_ADMIN_PERMISSION_CODES)) {
+    if (isResolvedAdminMfeUrl(adminMfe) && hasAnyPermission(u, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) {
         const m = adminMfe.replace(/\/+$/, '');
         return m + '/super-admin';
     }

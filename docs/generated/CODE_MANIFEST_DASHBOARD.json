@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-05-09T23:42:17.669Z",
+  "repoRoot": "/Users/yuvrajsingh/Documents/hrms-frontend",
+  "outputDir": "/Users/yuvrajsingh/Documents/hrms-frontend/docs/generated",
+  "counts": {
+    "sourceFileManifestLines": 2309,
+    "nextApiRouteHandlers": 363
+  },
+  "packages": {
+    "shell": {
+      "tsTsx": 530,
+      "pages": 202,
+      "apiRoutes": 107
+    },
+    "hrms-mfe": {
+      "tsTsx": 637,
+      "pages": 225,
+      "apiRoutes": 183
+    },
+    "financial-mfe": {
+      "tsTsx": 230,
+      "pages": 135,
+      "apiRoutes": 9
+    },
+    "inventory-mfe": {
+      "tsTsx": 205,
+      "pages": 128,
+      "apiRoutes": 15
+    },
+    "sales-mfe": {
+      "tsTsx": 169,
+      "pages": 89,
+      "apiRoutes": 12
+    },
+    "crm-mfe": {
+      "tsTsx": 111,
+      "pages": 64,
+      "apiRoutes": 7
+    },
+    "admin-mfe": {
+      "tsTsx": 154,
+      "pages": 74,
+      "apiRoutes": 30
+    },
+    "shared": {
+      "tsTsx": 131,
+      "pages": 0,
+      "apiRoutes": 0
+    }
+  }
+}

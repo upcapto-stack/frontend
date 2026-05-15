@@ -5,6 +5,7 @@ import axios, {
   AxiosResponse,
   InternalAxiosRequestConfig,
 } from 'axios'
+import { redirectToShellLogin } from '@etelios/shared/lib/auth-redirect'
 
 function toInternalConfig(config?: AxiosRequestConfig): InternalAxiosRequestConfig {
   return { ...config, headers: config?.headers ?? {} } as InternalAxiosRequestConfig
@@ -62,7 +63,6 @@ apiClient.interceptors.response.use(
     // Handle common errors
     if (error.response?.status === 401) {
       // Unauthorized - redirect to Shell login
-      const { redirectToShellLogin } = require('@etelios/shared/lib/auth-redirect')
       redirectToShellLogin()
     } else if (error.response?.status === 403) {
       // Forbidden

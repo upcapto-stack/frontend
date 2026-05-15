@@ -1,25 +1,15 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Link, Plus, Search, Download, RefreshCw, Eye, Edit, Trash2, AlertTriangle, CheckCircle, Package, TrendingUp, BarChart3, Filter, ArrowRight, Settings, Bell, ShoppingCart, DollarSign, TrendingDown } from 'lucide-react'
-import { apiRequest } from '@/lib/config/api-config'
+import { useQueryClient } from '@tanstack/react-query'
+import { Link, Plus, Search, Download, RefreshCw, Eye, Edit, Trash2, AlertTriangle, CheckCircle, Package, Filter, DollarSign } from 'lucide-react'
 import { API_CONFIG } from '@/lib/config/api-config'
-
-interface InventoryItem {
-  id: string
-  sku: string
-  name: string
-  category: string
-  brand: string
-  currentStock: number
-  minStock: number
-  maxStock: number
-  unitPrice: number
-  status: 'in-stock' | 'low-stock' | 'out-of-stock'
-  location: string
-  lastUpdated: string
-}
+import type { InventoryListItem } from '@/core/api/inventoryItemsReadsApi'
+import { deleteInventoryItem } from '@/core/api/inventoryItemsMutationsApi'
+import { inventoryQueryKeys } from '@/core/api/queryKeys'
+import { useInventoryItemsList } from '@/hooks/useInventoryItemsList'
+import { useInventoryItemMutations } from '@/hooks/useInventoryItemMutations'
 
 interface InventorySummary {
   totalItems: number
@@ -33,30 +23,18 @@ interface InventorySummary {
 
 export default function InventoryDashboard() {
   const router = useRouter()
+  const queryClient = useQueryClient()
+  const { data: inventoryItems = [], isFetching, isPending, refetch } = useInventoryItemsList()
+  const { deleteItem } = useInventoryItemMutations()
+
   const [activeTab, setActiveTab] = useState('all')
-  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([])
-  const [summary, setSummary] = useState<InventorySummary>({
-    totalItems: 0,
-    inStock: 0,
-    lowStock: 0,
-    outOfStock: 0,
-    totalValue: 0,
-    averagePrice: 0,
-    categories: 0
-  })
   const [searchTerm, setSearchTerm] = useState('')
-  const [isRefreshing, setIsRefreshing] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [selectedItems, setSelectedItems] = useState<string[]>([])
   const [showFilters, setShowFilters] = useState(false)
 
-  // Fetch inventory data
-  useEffect(() => {
-    fetchInventoryData()
-  }, [])
-
   // Calculate summary from items
-  const calculateSummary = (items: InventoryItem[]) => {
+  const calculateSummary = (items: InventoryListItem[]): InventorySummary => {
     const totalItems = items.length
     const inStock = items.filter(item => item.status === 'in-stock').length
     const lowStock = items.filter(item => item.status === 'low-stock').length
@@ -76,142 +54,10 @@ export default function InventoryDashboard() {
     }
   }
 
-  const fetchInventoryData = async () => {
-    try {
-      setIsRefreshing(true)
-      const data = await apiRequest<InventoryItem[]>('/items')
-      
-      // Transform API data to match our interface if needed
-      const items = (data || []).map((item: any) => ({
-        id: item.id || item.sku,
-        sku: item.sku,
-        name: item.name,
-        category: item.category || 'Uncategorized',
-        brand: item.brand || '',
-        currentStock: item.currentStock || item.stock || 0,
-        minStock: item.minStock || 0,
-        maxStock: item.maxStock || 0,
-        unitPrice: item.unitPrice || item.price || 0,
-        status: item.status || (item.currentStock === 0 ? 'out-of-stock' : 
-                item.currentStock <= (item.minStock || 0) ? 'low-stock' : 'in-stock'),
-        location: item.location || 'Unknown',
-        lastUpdated: item.lastUpdated || new Date().toISOString().split('T')[0]
-      }))
-      
-      setInventoryItems(items)
-      setSummary(calculateSummary(items))
-    } catch (error) {
-      console.error('Error fetching inventory:', error)
-      // Fallback to mock data
-      const mockItems: InventoryItem[] = [
-        {
-          id: '1',
-          sku: 'LAP001',
-          name: 'Dell Laptop XPS 13',
-          category: 'Electronics',
-          brand: 'Dell',
-          currentStock: 45,
-          minStock: 10,
-          maxStock: 100,
-          unitPrice: 65000,
-          status: 'in-stock',
-          location: 'Warehouse A',
-          lastUpdated: '2024-01-15'
-        },
-        {
-          id: '2',
-          sku: 'CHR001',
-          name: 'Office Chair',
-          category: 'Furniture',
-          brand: 'IKEA',
-          currentStock: 120,
-          minStock: 20,
-          maxStock: 200,
-          unitPrice: 8000,
-          status: 'in-stock',
-          location: 'Warehouse B',
-          lastUpdated: '2024-01-14'
-        },
-        {
-          id: '3',
-          sku: 'PRN001',
-          name: 'HP Printer',
-          category: 'Electronics',
-          brand: 'HP',
-          currentStock: 25,
-          minStock: 5,
-          maxStock: 50,
-          unitPrice: 15000,
-          status: 'in-stock',
-          location: 'Warehouse A',
-          lastUpdated: '2024-01-13'
-        },
-        {
-          id: '4',
-          sku: 'MON001',
-          name: 'Samsung Monitor',
-          category: 'Electronics',
-          brand: 'Samsung',
-          currentStock: 80,
-          minStock: 15,
-          maxStock: 150,
-          unitPrice: 25000,
-          status: 'in-stock',
-          location: 'Warehouse A',
-          lastUpdated: '2024-01-12'
-        },
-        {
-          id: '5',
-          sku: 'DES001',
-          name: 'Wooden Desk',
-          category: 'Furniture',
-          brand: 'Local',
-          currentStock: 200,
-          minStock: 50,
-          maxStock: 300,
-          unitPrice: 12000,
-          status: 'in-stock',
-          location: 'Warehouse B',
-          lastUpdated: '2024-01-11'
-        },
-        {
-          id: '6',
-          sku: 'KEY001',
-          name: 'Keyboard',
-          category: 'Electronics',
-          brand: 'Logitech',
-          currentStock: 0,
-          minStock: 10,
-          maxStock: 50,
-          unitPrice: 2000,
-          status: 'out-of-stock',
-          location: 'Warehouse A',
-          lastUpdated: '2024-01-10'
-        },
-        {
-          id: '7',
-          sku: 'MOU001',
-          name: 'Mouse',
-          category: 'Electronics',
-          brand: 'Logitech',
-          currentStock: 5,
-          minStock: 20,
-          maxStock: 100,
-          unitPrice: 500,
-          status: 'low-stock',
-          location: 'Warehouse A',
-          lastUpdated: '2024-01-09'
-        }
-      ]
-      setInventoryItems(mockItems)
-      setSummary(calculateSummary(mockItems))
-    } finally {
-      setIsRefreshing(false)
-    }
-  }
+  const summary = useMemo(() => calculateSummary(inventoryItems), [inventoryItems])
 
-  const handleRefresh = async () => {
-    await fetchInventoryData()
+  const handleRefresh = () => {
+    void refetch()
   }
 
   const handleSearch = (term: string) => {
@@ -241,21 +87,7 @@ export default function InventoryDashboard() {
     }
 
     try {
-      // Try to delete via API
-      try {
-        await apiRequest(`/items/${id}`, {
-          method: 'DELETE'
-        })
-      } catch (error) {
-        }
-
-      // Remove from local state
-      setInventoryItems(prev => {
-        const updated = prev.filter(item => item.id !== id)
-        setSummary(calculateSummary(updated))
-        return updated
-      })
-      
+      await deleteItem.mutateAsync(id)
       alert('Item deleted successfully!')
     } catch (error) {
       console.error('Error deleting item:', error)
@@ -278,24 +110,15 @@ export default function InventoryDashboard() {
         break
       case 'delete':
         if (confirm(`Are you sure you want to delete ${selectedItems.length} items?`)) {
-          // Try to delete via API
-          selectedItems.forEach(async (id) => {
-            try {
-              await apiRequest(`/items/${id}`, {
-                method: 'DELETE'
-              })
-            } catch (error) {
-              }
-          })
-          
-          // Remove from local state
-          setInventoryItems(prev => {
-            const updated = prev.filter(item => !selectedItems.includes(item.id))
-            setSummary(calculateSummary(updated))
-            return updated
-          })
-          setSelectedItems([])
-          alert(`${selectedItems.length} items deleted successfully!`)
+          try {
+            const count = selectedItems.length
+            await Promise.all(selectedItems.map((id) => deleteInventoryItem(id)))
+            await queryClient.invalidateQueries({ queryKey: inventoryQueryKeys.itemsList() })
+            setSelectedItems([])
+            alert(`${count} items deleted successfully!`)
+          } catch {
+            alert('Failed to delete one or more items. Please try again.')
+          }
         }
         break
     }
@@ -389,15 +212,20 @@ export default function InventoryDashboard() {
     }).format(amount)
   }
 
-  const filteredItems = inventoryItems.filter(item => {
-    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.category.toLowerCase().includes(searchTerm.toLowerCase())
-    
-    if (activeTab === 'all') return matchesSearch
-    if (activeTab === 'low-stock') return matchesSearch && item.status === 'low-stock'
-    return matchesSearch
-  })
+  const filteredItems = useMemo(
+    () =>
+      inventoryItems.filter((item) => {
+        const matchesSearch =
+          item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          item.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          item.category.toLowerCase().includes(searchTerm.toLowerCase())
+
+        if (activeTab === 'all') return matchesSearch
+        if (activeTab === 'low-stock') return matchesSearch && item.status === 'low-stock'
+        return matchesSearch
+      }),
+    [inventoryItems, searchTerm, activeTab]
+  )
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
@@ -426,11 +254,11 @@ export default function InventoryDashboard() {
             <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
               <button
                 onClick={handleRefresh}
-                disabled={isRefreshing}
+                disabled={isFetching}
                 className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base whitespace-nowrap flex-1 sm:flex-none"
               >
-                <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
+                <RefreshCw className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">{isFetching ? 'Refreshing...' : 'Refresh'}</span>
                 <span className="sm:hidden">🔄</span>
               </button>
               <Link
@@ -448,6 +276,11 @@ export default function InventoryDashboard() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-4 sm:pb-6">
+        {isPending && (
+          <p className="text-sm text-gray-600 dark:text-gray-400 mb-4" role="status">
+            Loading inventory…
+          </p>
+        )}
         {/* Summary Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-6 mb-6 sm:mb-8 relative z-0">
           <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200/20 dark:border-gray-700/20 rounded-xl p-4 sm:p-6 shadow-lg relative z-0">
@@ -686,7 +519,8 @@ export default function InventoryDashboard() {
                               </button>
                               <button 
                                 onClick={() => handleDeleteItem(item.id)}
-                                className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 p-1 rounded hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors cursor-pointer" 
+                                disabled={deleteItem.isPending}
+                                className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 p-1 rounded hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" 
                                 title="Delete"
                               >
                                 <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />

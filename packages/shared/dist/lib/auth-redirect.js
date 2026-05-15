@@ -1,3 +1,4 @@
+import { useAuthStore } from '../stores/authStore';
 /**
  * Shared utility for redirecting to Shell login page
  * Used across all microservices when token validation fails or 401 errors occur
@@ -129,7 +130,6 @@ export function redirectToShellLogin(currentUrl) {
     localStorage.removeItem('user_role');
     // Clear Zustand auth store if available (use logout; setAuth expects valid user)
     try {
-        const { useAuthStore } = require('@etelios/shared/stores');
         const store = useAuthStore.getState();
         if (typeof store.logout === 'function') {
             store.logout();

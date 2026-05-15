@@ -278,7 +278,7 @@ export class EmployeeService {
      * Get department employees
      */
     static getDepartmentEmployees(departmentId, employees, includeSubDepartments = false, departments = []) {
-        let deptIds = [departmentId];
+        const deptIds = [departmentId];
         if (includeSubDepartments) {
             const subDepts = DepartmentService.getSubDepartments(departmentId, departments);
             deptIds.push(...subDepts.map(dept => dept.id));

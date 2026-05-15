@@ -695,7 +695,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
       <div className="p-4 bg-gradient-to-br from-indigo-50 to-blue-50 dark:from-indigo-900/20 dark:to-blue-900/20 rounded-lg border border-indigo-200 dark:border-indigo-800">
         <div className="flex items-start justify-between">
           <div className="flex-1">
-            <p className="text-xs text-indigo-600 dark:text-indigo-400 mb-2 font-semibold">Today's Shift & Location</p>
+            <p className="text-xs text-indigo-600 dark:text-indigo-400 mb-2 font-semibold">Today&apos;s Shift & Location</p>
             {roster ? (
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
@@ -745,7 +745,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
       <div className="p-4 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 rounded-lg border border-blue-200 dark:border-blue-800">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <p className="text-xs text-blue-600 dark:text-blue-400 mb-1">Today's Status</p>
+            <p className="text-xs text-blue-600 dark:text-blue-400 mb-1">Today&apos;s Status</p>
             <p className="text-xl font-bold text-blue-900 dark:text-blue-100">
               {attendance?.status || 'Not Checked In'}
             </p>

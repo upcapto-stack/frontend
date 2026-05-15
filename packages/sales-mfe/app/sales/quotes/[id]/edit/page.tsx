@@ -20,12 +20,7 @@ import {
   Calendar
 } from 'lucide-react'
 
-interface Customer {
-  id: string
-  name: string
-  phone: string
-  email: string
-}
+import type { Customer } from '@etelios/shared/api/customers'
 
 interface QuoteItem {
   id: string
@@ -108,9 +103,9 @@ const mockQuotes: Record<string, any> = {
 
 // Mock data
 const mockCustomers: Customer[] = [
-  { id: '1', name: 'Raj Kumar', phone: '+91 98765 43210', email: 'raj@example.com' },
-  { id: '2', name: 'Priya S.', phone: '+91 87654 32109', email: 'priya@example.com' },
-  { id: '3', name: 'Amit Patel', phone: '+91 76543 21098', email: 'amit@example.com' },
+  { id: '1', fullName: 'Raj Kumar', phone: '+91 98765 43210', email: 'raj@example.com', customerType: 'Individual', city: '', state: '', pinCode: '' },
+  { id: '2', fullName: 'Priya S.', phone: '+91 87654 32109', email: 'priya@example.com', customerType: 'Individual', city: '', state: '', pinCode: '' },
+  { id: '3', fullName: 'Amit Patel', phone: '+91 76543 21098', email: 'amit@example.com', customerType: 'Individual', city: '', state: '', pinCode: '' },
 ]
 
 const mockProducts: QuoteItem[] = [
@@ -162,9 +157,9 @@ export default function EditQuotePage() {
 
   const filteredCustomers = customerSearch 
     ? mockCustomers.filter(c => 
-        c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
+        c.fullName.toLowerCase().includes(customerSearch.toLowerCase()) ||
         c.phone.includes(customerSearch) ||
-        c.email.toLowerCase().includes(customerSearch.toLowerCase())
+        (c.email ?? '').toLowerCase().includes(customerSearch.toLowerCase())
       )
     : []
 
@@ -336,7 +331,7 @@ export default function EditQuotePage() {
                           }}
                           className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 last:border-0"
                         >
-                          <p className="font-medium text-black dark:text-white">{customer.name}</p>
+                          <p className="font-medium text-black dark:text-white">{customer.fullName}</p>
                           <p className="text-sm text-gray-600 dark:text-gray-300">{customer.phone}</p>
                           <p className="text-sm text-gray-600 dark:text-gray-300">{customer.email}</p>
                         </button>
@@ -349,7 +344,7 @@ export default function EditQuotePage() {
                   <div className="p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
                     <div className="flex items-center justify-between mb-2">
                       <div>
-                        <p className="font-medium text-black dark:text-white">👤 {selectedCustomer.name}</p>
+                        <p className="font-medium text-black dark:text-white">👤 {selectedCustomer.fullName}</p>
                         <p className="text-sm text-gray-600 dark:text-gray-300">📱 {selectedCustomer.phone}</p>
                         <p className="text-sm text-gray-600 dark:text-gray-300">✉️ {selectedCustomer.email}</p>
                       </div>

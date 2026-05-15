@@ -128,6 +128,8 @@ interface NavItem {
   href: string
   icon: any
   badge?: string
+  /** When true, `href` is ignored and the link opens Shell `/reports` in a new tab. */
+  openInShell?: boolean
   children?: NavItem[]
 }
 
@@ -454,6 +456,8 @@ export default function FinancialDashboard() {
       title: 'Reports & Analytics',
       icon: FileBarChart,
       items: [
+        { name: 'Tenant reports hub (Shell)', href: '#', openInShell: true, icon: Globe },
+        { name: 'Operational reports (this app)', href: '/reports', icon: BarChart3 },
         { name: 'Financial Reports', href: '/financial/reports', icon: FileBarChart },
         { name: 'Balance Sheet', href: '/financial/reports/balance-sheet', icon: BarChart3 },
         { name: 'Income Statement', href: '/financial/reports/income-statement', icon: TrendingUp },
@@ -519,7 +523,7 @@ export default function FinancialDashboard() {
   const maxValue = Math.max(maxRevenue, maxExpenses)
 
   return (
-    <ProtectedComponent requiredPermissions={['view_financial', 'manage_financial']}>
+    <ProtectedComponent requiredPermissions={['view_financial', 'manage_financial', 'view_finance', 'manage_finance']}>
       <div className={`min-h-screen transition-colors ${isDarkMode ? 'dark bg-gray-900' : 'bg-gray-50'}`}>
         {/* Sidebar */}
         <aside className={`fixed left-0 top-0 h-full w-80 ${isDarkMode ? 'bg-gray-800 border-r border-gray-700' : 'bg-white border-r border-gray-200'} shadow-lg z-50 transform transition-transform duration-300 ease-in-out ${
@@ -594,29 +598,51 @@ export default function FinancialDashboard() {
                       <div className="ml-4 space-y-1 border-l-2 border-gray-300 dark:border-gray-600 pl-3">
                         {section.items.map((item, itemIdx) => {
                           const ItemIcon = item.icon
-                          const isActive = typeof window !== 'undefined' && window.location.pathname === item.href
+                          const resolvedHref = item.openInShell
+                            ? `${getShellUrl().replace(/\/$/, '')}/reports`
+                            : item.href
+                          const isActive =
+                            typeof window !== 'undefined' &&
+                            !item.openInShell &&
+                            window.location.pathname === item.href
+
+                          const rowClass = `flex items-center space-x-2 px-3 py-2 rounded-lg text-sm transition-colors ${
+                            isActive
+                              ? isDarkMode
+                                ? 'bg-blue-600 text-white'
+                                : 'bg-blue-50 text-blue-700'
+                              : isDarkMode
+                                ? 'text-gray-400 hover:bg-gray-700 hover:text-white'
+                                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                          }`
 
                           return (
                             <div key={itemIdx}>
-                              <Link href={item.href}>
-                                <div className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm transition-colors ${
-                                  isActive
-                                    ? isDarkMode
-                                      ? 'bg-blue-600 text-white'
-                                      : 'bg-blue-50 text-blue-700'
-                                    : isDarkMode
-                                      ? 'text-gray-400 hover:bg-gray-700 hover:text-white'
-                                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                                }`}>
-                                  <ItemIcon className="h-4 w-4" />
-                                  <span className="flex-1">{item.name}</span>
-                                  {item.badge && (
-                                    <Badge variant="secondary" className="text-xs">
-                                      {item.badge}
-                                    </Badge>
-                                  )}
-                                </div>
-                              </Link>
+                              {item.openInShell ? (
+                                <a href={resolvedHref} target="_blank" rel="noreferrer">
+                                  <div className={rowClass}>
+                                    <ItemIcon className="h-4 w-4" />
+                                    <span className="flex-1">{item.name}</span>
+                                    {item.badge && (
+                                      <Badge variant="secondary" className="text-xs">
+                                        {item.badge}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                </a>
+                              ) : (
+                                <Link href={item.href}>
+                                  <div className={rowClass}>
+                                    <ItemIcon className="h-4 w-4" />
+                                    <span className="flex-1">{item.name}</span>
+                                    {item.badge && (
+                                      <Badge variant="secondary" className="text-xs">
+                                        {item.badge}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                </Link>
+                              )}
                               {item.children && (
                                 <div className="ml-4 mt-1 space-y-1 border-l-2 border-gray-200 dark:border-gray-700 pl-3">
                                   {item.children.map((child, childIdx) => {
@@ -717,7 +743,7 @@ export default function FinancialDashboard() {
                       Financial Dashboard
                     </h1>
                     <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                      Complete overview of your company's financial health
+                      Complete overview of your company&apos;s financial health
                     </p>
                   </div>
                 </div>

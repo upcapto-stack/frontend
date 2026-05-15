@@ -51,7 +51,7 @@ export class OrganizationValidationService {
             errors.push('Invalid email format');
         }
         // Phone validation
-        if (data.phone && !/^[\d\s\-\+\(\)]+$/.test(data.phone)) {
+        if (data.phone && !/^[\d\s\-+()]+$/.test(data.phone)) {
             errors.push('Invalid phone number format');
         }
         return {

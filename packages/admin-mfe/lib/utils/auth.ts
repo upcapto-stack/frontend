@@ -12,11 +12,11 @@ import {
   parseEffectiveCodesFromJwtToken,
   PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
 } from '@etelios/shared'
+import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
 
 function readAccessToken(): string | null {
   if (typeof window === 'undefined') return null
   try {
-    const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
     return getAccessToken()
   } catch {
     return localStorage.getItem('auth-token') || localStorage.getItem('access_token')

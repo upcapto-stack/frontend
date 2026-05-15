@@ -18,14 +18,7 @@ import {
   Filter
 } from 'lucide-react'
 import Link from 'next/link'
-
-interface Customer {
-  id: string
-  name: string
-  phone: string
-  email: string
-  type: 'Indv' | 'Corp'
-}
+import type { Customer } from '@etelios/shared/api/customers'
 
 export default function CustomerManagement() {
   const router = useRouter()
@@ -35,17 +28,17 @@ export default function CustomerManagement() {
   const itemsPerPage = 20
 
   const [customers] = useState<Customer[]>([
-    { id: '1', name: 'Raj Kumar', phone: '98765', email: 'raj@..', type: 'Indv' },
-    { id: '2', name: 'Priya S.', phone: '87654', email: 'priya@..', type: 'Corp' },
-    { id: '3', name: 'Amit Shah', phone: '76543', email: 'amit@..', type: 'Indv' },
-    { id: '4', name: 'Sneha Patel', phone: '65432', email: 'sneha@..', type: 'Indv' },
-    { id: '5', name: 'Vikram Singh', phone: '54321', email: 'vikram@..', type: 'Corp' },
+    { id: '1', fullName: 'Raj Kumar', phone: '98765', email: 'raj@..', customerType: 'Individual', city: '', state: '', pinCode: '' },
+    { id: '2', fullName: 'Priya S.', phone: '87654', email: 'priya@..', customerType: 'Corporate', city: '', state: '', pinCode: '' },
+    { id: '3', fullName: 'Amit Shah', phone: '76543', email: 'amit@..', customerType: 'Individual', city: '', state: '', pinCode: '' },
+    { id: '4', fullName: 'Sneha Patel', phone: '65432', email: 'sneha@..', customerType: 'Individual', city: '', state: '', pinCode: '' },
+    { id: '5', fullName: 'Vikram Singh', phone: '54321', email: 'vikram@..', customerType: 'Corporate', city: '', state: '', pinCode: '' },
   ])
 
-  const filteredCustomers = customers.filter(customer => 
-    customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+  const filteredCustomers = customers.filter(customer =>
+    customer.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     customer.phone.includes(searchTerm) ||
-    customer.email.toLowerCase().includes(searchTerm.toLowerCase())
+    (customer.email ?? '').toLowerCase().includes(searchTerm.toLowerCase())
   )
 
   const totalPages = Math.ceil(filteredCustomers.length / itemsPerPage)
@@ -197,10 +190,10 @@ export default function CustomerManagement() {
                       className="h-16 border-b border-[#E5E7EB] hover:bg-[#F9FAFB] transition-colors"
                     >
                       <td className="px-4 text-sm text-[#111827]">{index + 1}</td>
-                      <td className="px-4 text-sm font-medium text-[#111827]">{customer.name}</td>
+                      <td className="px-4 text-sm font-medium text-[#111827]">{customer.fullName}</td>
                       <td className="px-4 text-sm text-[#111827]">{customer.phone}...</td>
                       <td className="px-4 text-sm text-[#111827]">{customer.email}</td>
-                      <td className="px-4 text-sm text-[#111827]">{customer.type}</td>
+                      <td className="px-4 text-sm text-[#111827]">{customer.customerType === 'Individual' ? 'Indv' : 'Corp'}</td>
                       <td className="px-4">
                         <div className="flex items-center space-x-2">
                           <Link href={`/sales/customers/${customer.id}`}>

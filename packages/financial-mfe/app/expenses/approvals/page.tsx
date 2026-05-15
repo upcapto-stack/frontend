@@ -265,7 +265,7 @@ export default function ExpenseApprovalWorkflow() {
                             )}
                             {level.comments && (
                               <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 mt-2 italic">
-                                "{level.comments}"
+                                &quot;{level.comments}&quot;
                               </p>
                             )}
                           </div>

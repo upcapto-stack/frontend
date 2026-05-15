@@ -430,7 +430,7 @@ export default function FinancialSettings() {
         <div className="space-y-2">
           {settings.tax.taxCategories.length === 0 ? (
             <p className="text-sm text-gray-500 dark:text-gray-400 py-4 text-center">
-              No tax categories added yet. Click "Add Category" to get started.
+              No tax categories added yet. Click &quot;Add Category&quot; to get started.
             </p>
           ) : (
             settings.tax.taxCategories.map((category) => (
@@ -484,7 +484,7 @@ export default function FinancialSettings() {
         <div className="space-y-3">
           {settings.accounts.accountCategories.length === 0 ? (
             <p className="text-sm text-gray-500 dark:text-gray-400 py-8 text-center border border-dashed border-gray-300 dark:border-gray-700 rounded-lg">
-              No account categories added yet. Click "Add Category" to get started.
+              No account categories added yet. Click &quot;Add Category&quot; to get started.
             </p>
           ) : (
             settings.accounts.accountCategories.map((category) => (

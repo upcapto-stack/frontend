@@ -1,10 +1,4 @@
 /**
- * Shared utility for redirecting to Shell login page
- * Used across all microservices when token validation fails or 401 errors occur
- *
- * PRODUCTION-SAFE: Edge Runtime compatible, never throws, always returns valid URLs
- */
-/**
  * Get Shell login URL with return URL
  * ALWAYS returns absolute URL using new URL() for Edge Runtime compatibility
  * @param currentUrl - Current page URL to return to after login

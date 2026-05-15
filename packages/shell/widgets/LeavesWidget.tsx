@@ -253,7 +253,7 @@ export default function LeavesWidget({ user }: LeavesWidgetProps) {
         <div className="text-center py-6 sm:py-8 flex-1 flex flex-col items-center justify-center">
           <Calendar className="h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-1">No leave applications</p>
-          <p className="text-[10px] sm:text-xs text-gray-400 dark:text-gray-500">Click "Request Leave" to apply</p>
+          <p className="text-[10px] sm:text-xs text-gray-400 dark:text-gray-500">Click &quot;Request Leave&quot; to apply</p>
         </div>
       )}
 

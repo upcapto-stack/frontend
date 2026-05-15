@@ -1,6 +1,5 @@
 'use client'
 
-import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -35,37 +34,28 @@ import {
   Sun,
   Building2} from 'lucide-react'
 import ProtectedComponent from '@/components/auth/ProtectedComponent'
-import { CRM_ENDPOINTS } from '@/lib/api-config'
+import { useCrmCustomersList } from '@/hooks/useCrmCustomersList'
+import { useCreateCrmCustomer, useDeleteCrmCustomer } from '@/hooks/useCrmCustomerMutations'
+import type { Customer } from '@etelios/shared/api/customers'
 
-interface Customer {
-  id: string
-  customerId: string
-  name: string
-  email: string
-  phone: string
-  dateOfBirth?: string
-  gender?: 'male' | 'female' | 'other'
+/**
+ * CRM-extended customer view. The canonical fields live on the shared
+ * `Customer` type. The extras below are CRM-specific:
+ *   - `address` is a nested object here (shared has flat fields)
+ *   - `gender` uses lowercase values (shared uses capitalized)
+ *   - `dateOfBirth` is the legacy field name (shared uses `dob`)
+ */
+interface CrmCustomer extends Omit<Customer, 'gender'> {
   address?: {
-    street: string
-    city: string
-    state: string
-    country: string
-    pincode: string
+    street?: string
+    city?: string
+    state?: string
+    country?: string
+    pincode?: string
   }
-  preferences?: {
-    communication: string[]
-    language: string
-    timezone: string
-  }
-  tags?: string[]
-  source?: string
-  notes?: string
-  status: 'active' | 'inactive' | 'vip' | 'new'
-  createdAt: string
-  lastVisit?: string
-  totalSpent?: number
-  loyaltyPoints?: number
-  walletBalance?: number
+  gender?: 'male' | 'female' | 'other'
+  dateOfBirth?: string
+  createdAt?: string
 }
 
 export default function CustomerManagementDashboard() {
@@ -74,12 +64,20 @@ export default function CustomerManagementDashboard() {
   const [mounted, setMounted] = useState(false)
   const [lastRefresh, setLastRefresh] = useState('')
   const [showCreateDialog, setShowCreateDialog] = useState(false)
-  const [customers, setCustomers] = useState<Customer[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const {
+    customers: customersRaw,
+    loading,
+    error: customersLoadError,
+    refetch: refetchCustomers,
+  } = useCrmCustomersList()
+  const createCustomerMutation = useCreateCrmCustomer()
+  const deleteCustomerMutation = useDeleteCrmCustomer()
+  const customers = customersRaw as CrmCustomer[]
+  const [actionError, setActionError] = useState<string | null>(null)
+  const error = customersLoadError || actionError
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null)
+  const [selectedCustomer, setSelectedCustomer] = useState<CrmCustomer | null>(null)
 
   // Form state for creating new customer
   const [newCustomer, setNewCustomer] = useState({
@@ -112,7 +110,6 @@ export default function CustomerManagementDashboard() {
     const savedDarkMode = localStorage.getItem('darkMode') === 'true'
     setDarkMode(savedDarkMode)
     setLastRefresh(new Date().toLocaleTimeString())
-    loadCustomers()
   }, [])
 
   useEffect(() => {
@@ -122,145 +119,10 @@ export default function CustomerManagementDashboard() {
     }
   }, [darkMode, mounted])
 
-  const loadCustomers = async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const response = await fetchWithBrowserAuth(CRM_ENDPOINTS.customers, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      })
-
-      if (!response.ok) {
-        throw new Error(`Failed to load customers: ${response.statusText}`)
-      }
-
-      const data = await response.json()
-      setCustomers(data.data || data.customers || data)
-    } catch (error) {
-      console.error('Error loading customers:', error)
-      setError('Failed to load customers. Please try again.')
-      // Fallback to mock data for development
-      setCustomers(getMockCustomers())
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const getMockCustomers = (): Customer[] => [
-    {
-      id: '1',
-      customerId: 'CUST001',
-      name: 'Raj Kumar',
-      email: 'raj.kumar@email.com',
-      phone: '+91 98765 43210',
-      dateOfBirth: '1990-05-15',
-      gender: 'male',
-      address: {
-        street: '123 Main Street',
-        city: 'Mumbai',
-        state: 'Maharashtra',
-        country: 'India',
-        pincode: '400001'
-      },
-      preferences: {
-        communication: ['email', 'sms'],
-        language: 'English',
-        timezone: 'UTC+5:30'
-      },
-      tags: ['VIP', 'Premium'],
-      source: 'website',
-      notes: 'Regular customer, prefers premium products',
-      status: 'vip',
-      createdAt: '2024-01-15',
-      lastVisit: '2024-01-20',
-      totalSpent: 25000,
-      loyaltyPoints: 1250,
-      walletBalance: 500
-    },
-    {
-      id: '2',
-      customerId: 'CUST002',
-      name: 'Priya Sharma',
-      email: 'priya.sharma@email.com',
-      phone: '+91 98765 43211',
-      dateOfBirth: '1988-08-22',
-      gender: 'female',
-      address: {
-        street: '456 Park Avenue',
-        city: 'Delhi',
-        state: 'Delhi',
-        country: 'India',
-        pincode: '110001'
-      },
-      preferences: {
-        communication: ['email'],
-        language: 'Hindi',
-        timezone: 'UTC+5:30'
-      },
-      tags: ['New'],
-      source: 'referral',
-      notes: 'New customer, interested in eyewear',
-      status: 'new',
-      createdAt: '2024-01-18',
-      lastVisit: '2024-01-18',
-      totalSpent: 5000,
-      loyaltyPoints: 250,
-      walletBalance: 0
-    },
-    {
-      id: '3',
-      customerId: 'CUST003',
-      name: 'Amit Singh',
-      email: 'amit.singh@email.com',
-      phone: '+91 98765 43212',
-      dateOfBirth: '1985-12-10',
-      gender: 'male',
-      address: {
-        street: '789 Business Plaza',
-        city: 'Bangalore',
-        state: 'Karnataka',
-        country: 'India',
-        pincode: '560001'
-      },
-      preferences: {
-        communication: ['email', 'whatsapp'],
-        language: 'English',
-        timezone: 'UTC+5:30'
-      },
-      tags: ['Regular'],
-      source: 'walk-in',
-      notes: 'Regular customer, prefers contact lenses',
-      status: 'active',
-      createdAt: '2023-12-01',
-      lastVisit: '2024-01-19',
-      totalSpent: 15000,
-      loyaltyPoints: 750,
-      walletBalance: 200
-    }
-  ]
-
   const handleCreateCustomer = async () => {
     try {
-      setError(null)
-      const response = await fetchWithBrowserAuth(CRM_ENDPOINTS.customers, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(newCustomer)
-      })
-
-      if (!response.ok) {
-        throw new Error(`Failed to create customer: ${response.statusText}`)
-      }
-
-      const data = await response.json()
-      
-      // Reload customers list
-      await loadCustomers()
+      setActionError(null)
+      await createCustomerMutation.mutateAsync(newCustomer)
       setShowCreateDialog(false)
       setNewCustomer({
         customerId: '',
@@ -287,7 +149,7 @@ export default function CustomerManagementDashboard() {
       })
     } catch (error) {
       console.error('Error creating customer:', error)
-      setError('Failed to create customer. Please try again.')
+      setActionError('Failed to create customer. Please try again.')
     }
   }
 
@@ -297,22 +159,11 @@ export default function CustomerManagementDashboard() {
     }
 
     try {
-      setError(null)
-      const response = await fetchWithBrowserAuth(CRM_ENDPOINTS.customer(customerId), {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      })
-
-      if (!response.ok) {
-        throw new Error(`Failed to delete customer: ${response.statusText}`)
-      }
-
-      await loadCustomers()
+      setActionError(null)
+      await deleteCustomerMutation.mutateAsync(customerId)
     } catch (error) {
       console.error('Error deleting customer:', error)
-      setError('Failed to delete customer. Please try again.')
+      setActionError('Failed to delete customer. Please try again.')
     }
   }
 
@@ -322,8 +173,10 @@ export default function CustomerManagementDashboard() {
 
   const handleRefresh = () => {
     setLastRefresh(new Date().toLocaleTimeString())
-    loadCustomers()
+    void refetchCustomers()
   }
+
+  const mutationsBusy = createCustomerMutation.isPending || deleteCustomerMutation.isPending
 
   const handleModuleClick = (path: string) => {
     router.push(path)
@@ -344,10 +197,10 @@ export default function CustomerManagementDashboard() {
   // Filter customers based on search and status
   const filteredCustomers = customers.filter(customer => {
     const matchesSearch = searchQuery === '' || 
-      customer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      customer.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      customer.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (customer.email ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       customer.phone.includes(searchQuery) ||
-      customer.customerId.toLowerCase().includes(searchQuery.toLowerCase())
+      (customer.customerId ?? '').toLowerCase().includes(searchQuery.toLowerCase())
     
     const matchesStatus = statusFilter === 'all' || customer.status === statusFilter
     
@@ -405,10 +258,10 @@ export default function CustomerManagementDashboard() {
                   variant="outline"
                   size="sm"
                   onClick={handleRefresh}
-                  disabled={loading}
+                  disabled={loading || mutationsBusy}
                   className={`${darkMode ? 'border-gray-600 text-gray-300 hover:bg-gray-700' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}
                 >
-                  <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`h-4 w-4 mr-2 ${loading || mutationsBusy ? 'animate-spin' : ''}`} />
                   Refresh
                 </Button>
                 <Button
@@ -570,8 +423,12 @@ export default function CustomerManagementDashboard() {
                         <Button variant="outline" onClick={() => setShowCreateDialog(false)} className={darkMode ? 'border-gray-600 text-gray-300' : ''}>
                           Cancel
                         </Button>
-                        <Button onClick={handleCreateCustomer} className="bg-blue-600 hover:bg-blue-700 text-white">
-                          Create Customer
+                        <Button
+                          onClick={handleCreateCustomer}
+                          disabled={createCustomerMutation.isPending}
+                          className="bg-blue-600 hover:bg-blue-700 text-white"
+                        >
+                          {createCustomerMutation.isPending ? 'Creating…' : 'Create Customer'}
                         </Button>
                       </div>
                     </div>
@@ -735,9 +592,9 @@ export default function CustomerManagementDashboard() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center space-x-2 mb-2">
                               <h3 className={`text-lg font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                                {customer.name}
+                                {customer.fullName}
                               </h3>
-                              {getStatusBadge(customer.status)}
+                              {getStatusBadge(customer.status ?? '')}
                               {customer.tags && customer.tags.map((tag, index) => (
                                 <Badge key={index} variant="outline" className={darkMode ? 'border-gray-600 text-gray-300' : ''}>
                                   {tag}
@@ -814,6 +671,7 @@ export default function CustomerManagementDashboard() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            disabled={deleteCustomerMutation.isPending}
                             onClick={(e) => {
                               e.stopPropagation()
                               handleDeleteCustomer(customer.id)

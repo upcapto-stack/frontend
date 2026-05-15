@@ -3,6 +3,8 @@
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { getHRMSUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
+import { appendHrmsShellReturnQueryParam } from '@/lib/hrms-external-return-url'
+import { appendShellAuthToCrossOriginUrl } from '@/lib/append-shell-auth-cross-origin'
 import { getShellDashboardUrlForStoredUser } from '@/lib/permission-redirect'
 
 export default function EmployeesCatchAll() {
@@ -49,7 +51,10 @@ export default function EmployeesCatchAll() {
         sessionStorage.setItem('hrms_referrer', referrerUrl)
       }
       const targetUrl = buildMicroserviceUrl(HRMS_URL, fullPath)
-      window.location.href = targetUrl
+      window.location.href = appendShellAuthToCrossOriginUrl(
+        appendHrmsShellReturnQueryParam(targetUrl, referrerUrl),
+        window.location.origin
+      )
     } catch (err) {
       console.error('Error redirecting to HRMS:', err)
       redirectShellHomeForUser(getShellUrl())

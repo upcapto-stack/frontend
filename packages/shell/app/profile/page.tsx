@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Layout from '@/components/layout/Layout'
 import { Button } from '@/components/ui/button'
@@ -16,7 +16,8 @@ import {
   Shield,
   User,
 } from 'lucide-react'
-import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
+import type { ShellAuthMeUser } from '@/core/api/shellProfileReadsApi'
+import { useShellAuthMeProfile } from '@/hooks/useShellAuthMeProfile'
 
 type AnyRecord = Record<string, unknown>
 
@@ -47,42 +48,15 @@ function toDeptLabel(value: unknown): string {
 
 export default function UserProfilePage() {
   const router = useRouter()
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [profile, setProfile] = useState<AnyRecord | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-
-    const load = async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const res = await fetch('/api/auth/me', {
-          credentials: 'include',
-          headers: { ...getBrowserApiHeaders() },
-        })
-        const body = (await res.json().catch(() => ({}))) as AnyRecord
-        if (!res.ok) {
-          throw new Error(pickString(body.message, body.error) || 'Failed to load profile')
-        }
-        const user = (body.data as AnyRecord) || body
-        if (!cancelled) setProfile(user)
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load profile')
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const { data: profile, isPending: loading, isError, error } = useShellAuthMeProfile()
+  const errorMessage = isError
+    ? error instanceof Error
+      ? error.message
+      : 'Failed to load profile'
+    : null
 
   const info = useMemo(() => {
-    const u = profile || {}
+    const u = (profile ?? {}) as ShellAuthMeUser
     const department = toDeptLabel(u.department) || toDeptLabel(u.departmentRef) || pickString(u.departmentName, u.dept)
     const storeValue = u.store
     const storeName =
@@ -138,13 +112,13 @@ export default function UserProfilePage() {
           </Card>
         ) : null}
 
-        {error ? (
+        {errorMessage ? (
           <Card>
-            <CardContent className="py-8 text-red-600 dark:text-red-400">{error}</CardContent>
+            <CardContent className="py-8 text-red-600 dark:text-red-400">{errorMessage}</CardContent>
           </Card>
         ) : null}
 
-        {!loading && !error ? (
+        {!loading && !errorMessage && profile ? (
           <>
             <Card>
               <CardHeader>

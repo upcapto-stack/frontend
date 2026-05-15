@@ -355,7 +355,7 @@ export default function POSBillingPage() {
                   <div className="space-y-2">
                     <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-lg">
                       <p className="font-semibold text-gray-900 dark:text-white">
-                        {customer.name}
+                        {customer.fullName}
                       </p>
                       <p className="text-sm text-gray-600 dark:text-gray-400">
                         📱 {customer.phone}
@@ -656,7 +656,7 @@ export default function POSBillingPage() {
           setIsAddCustomerModalOpen(true)
         }}
         onWalkIn={() => {
-          setCustomer({ id: 'walkin', name: 'Walk-in Customer' })
+          setCustomer({ id: 'walkin', fullName: 'Walk-in Customer' })
           setIsCustomerModalOpen(false)
         }}
       />

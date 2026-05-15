@@ -26,27 +26,22 @@ import {
   Calendar} from 'lucide-react'
 import { CRM_ENDPOINTS } from '@/lib/api-config'
 import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
+import type { Customer } from '@etelios/shared/api/customers'
 
-interface Customer {
-  id: string
-  customerId?: string
-  name: string
-  email: string
-  phone: string
-  status: 'active' | 'inactive' | 'vip' | 'new'
-  totalSpent?: number
-  revenue?: number
-  lastContact?: string
-  lastVisit?: string
-  createdAt?: string
+/**
+ * CRM-extended customer view. Shares the canonical fields and adds
+ * CRM-specific extras: nested address, alternative `revenue`/`orders`
+ * naming, and a `lastContact` timestamp.
+ */
+interface CrmCustomer extends Customer {
   address?: {
     city?: string
     state?: string
     country?: string
   }
-  tags?: string[]
+  revenue?: number
+  lastContact?: string
   orders?: number
-  loyaltyPoints?: number
 }
 
 export default function AllCustomers() {
@@ -56,7 +51,7 @@ export default function AllCustomers() {
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [segmentFilter, setSegmentFilter] = useState('all')
-  const [customers, setCustomers] = useState<Customer[]>([])
+  const [customers, setCustomers] = useState<CrmCustomer[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
@@ -179,8 +174,8 @@ export default function AllCustomers() {
     if (!searchTerm) return true
     const search = searchTerm.toLowerCase()
     return (
-      customer.name.toLowerCase().includes(search) ||
-      customer.email.toLowerCase().includes(search) ||
+      customer.fullName.toLowerCase().includes(search) ||
+      (customer.email ?? '').toLowerCase().includes(search) ||
       customer.phone.includes(search) ||
       (customer.customerId && customer.customerId.toLowerCase().includes(search))
     )
@@ -376,7 +371,7 @@ export default function AllCustomers() {
                             </div>
                             <div>
                               <p className={`font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                                {customer.name}
+                                {customer.fullName}
                               </p>
                               {customer.customerId && (
                                 <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
@@ -412,8 +407,8 @@ export default function AllCustomers() {
                           </div>
                         </td>
                         <td className="py-3 px-4">
-                          <Badge className={getStatusBadgeColor(customer.status)}>
-                            {customer.status.toUpperCase()}
+                          <Badge className={getStatusBadgeColor(customer.status ?? '')}>
+                            {(customer.status ?? '').toUpperCase()}
                           </Badge>
                           {customer.tags && customer.tags.length > 0 && (
                             <div className="flex flex-wrap gap-1 mt-2">

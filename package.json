@@ -2,6 +2,10 @@
   "name": "etelios-erp-monorepo",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.12.0"
+  },
   "workspaces": [
     "packages/*"
   ],
@@ -23,6 +27,7 @@
     "lint:fix": "turbo run lint -- --fix",
     "type-check": "pnpm run type-check:packages",
     "type-check:packages": "pnpm exec tsc --noEmit -p packages/shared/tsconfig.json && pnpm exec tsc --noEmit -p packages/shell/tsconfig.json && pnpm exec tsc --noEmit -p packages/hrms-mfe/tsconfig.json && pnpm exec tsc --noEmit -p packages/admin-mfe/tsconfig.json && pnpm exec tsc --noEmit -p packages/crm-mfe/tsconfig.json && pnpm exec tsc --noEmit -p packages/sales-mfe/tsconfig.json && pnpm exec tsc --noEmit -p packages/inventory-mfe/tsconfig.json && pnpm exec tsc --noEmit -p packages/financial-mfe/tsconfig.json",
+    "verify": "pnpm run type-check:packages && pnpm run lint && pnpm run build:prod",
     "type-check:inventory-mfe": "pnpm exec tsc --noEmit -p packages/inventory-mfe/tsconfig.json",
     "type-check:financial-mfe": "pnpm exec tsc --noEmit -p packages/financial-mfe/tsconfig.json",
     "clean": "turbo run clean && rm -rf node_modules",
@@ -36,7 +41,16 @@
     "tunnel": "bash scripts/start-cloudflare-tunnel.sh",
     "tunnel:setup": "bash scripts/setup-cloudflare-tunnel.sh",
     "tunnel:quick": "bash scripts/start-quick-tunnels.sh",
-    "dev:tunnel": "bash scripts/dev-with-tunnel.sh"
+    "dev:tunnel": "bash scripts/dev-with-tunnel.sh",
+    "docs:manifests": "node tools/generate-code-manifests.mjs",
+    "docs:extraction-doc": "node tools/generate-etelios-extraction-doc.mjs",
+    "docs:hrms-structure": "node tools/generate-hrms-mfe-structure-guide.mjs",
+    "docs:recover-segments": "node tools/split-full-system-documentation-complete.mjs",
+    "docs:merge": "node tools/merge-full-system-documentation.mjs",
+    "docs:repo-complete": "node tools/merge-full-system-documentation.mjs && node tools/build-repo-documentation-complete.mjs",
+    "docs:generated": "node tools/generate-code-manifests.mjs && node tools/generate-shell-page-classification.mjs && node tools/generate-hrms-attendance-payroll-api-verbs.mjs && node tools/merge-full-system-documentation.mjs && node tools/build-repo-documentation-complete.mjs",
+    "docs:generated:check": "pnpm run docs:generated && git diff --exit-code docs/generated docs/REPO_DOCUMENTATION_COMPLETE.md",
+    "docs:manifests:check": "pnpm run docs:generated:check"
   },
   "packageManager": "pnpm@9.12.0",
   "dependencies": {

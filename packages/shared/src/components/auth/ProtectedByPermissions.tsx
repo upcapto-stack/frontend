@@ -52,6 +52,10 @@ export function ProtectedByPermissions({
   }, [user, extraPermissionStrings])
 
   const synth = { permissions: strings }
+  const normalizedRole = String((user as { role?: string } | null)?.role ?? '')
+    .toLowerCase()
+    .replace(/[\s_-]/g, '')
+  const isTenantAdminRole = normalizedRole === 'tenantadmin' || normalizedRole === 'admin'
 
   if (!isReady) {
     if (loading === null) return null
@@ -65,6 +69,7 @@ export function ProtectedByPermissions({
 
   const allowed =
     requiredPermissions.length === 0 ||
+    isTenantAdminRole ||
     hasWildcard(effectivePermissionSet(synth)) ||
     hasAnyPermission(synth, requiredPermissions)
 

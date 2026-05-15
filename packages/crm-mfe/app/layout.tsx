@@ -7,6 +7,7 @@ import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 import { NavigationContextHandler } from '@/components/NavigationContextHandler'
 import { TenantProvider } from '@etelios/shared/contexts/TenantContext'
 import { PermissionProvider } from '@etelios/shared'
+import { QueryProvider } from '@/app/providers/QueryProvider'
 
 export const metadata: Metadata = {
   title: 'Etelios ERP - CRM Module',
@@ -28,10 +29,12 @@ export default function RootLayout({
         <NavigationContextHandler />
         <TenantProvider allowSuperAdminWithoutTenant={false}>
           <PermissionProvider>
-            <GlobalThemeProvider>
-              <HiddenAdminAccess />
-              {children}
-            </GlobalThemeProvider>
+            <QueryProvider>
+              <GlobalThemeProvider>
+                <HiddenAdminAccess />
+                {children}
+              </GlobalThemeProvider>
+            </QueryProvider>
           </PermissionProvider>
         </TenantProvider>
       </body>

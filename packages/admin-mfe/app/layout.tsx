@@ -24,14 +24,19 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
+      <head suppressHydrationWarning>
         {/*
           Sync `access_token` cookie → localStorage BEFORE React hydration.
           TenantProvider reads localStorage on first render; middleware sets the
           token as a cookie (non-HttpOnly), so without this script TenantProvider
           sees empty localStorage and forces logout via redirectToShellLogin().
+
+          suppressHydrationWarning here: some Chrome extensions inject src/integrity
+          attributes into inline <script> tags, which would otherwise trip React's
+          hydration mismatch detection on this element.
         */}
         <script
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `
               (function() {

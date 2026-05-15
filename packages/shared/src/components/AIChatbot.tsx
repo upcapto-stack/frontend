@@ -306,7 +306,7 @@ export default function AIChatbot({
         const fileMessage: Message = {
           id: Date.now().toString(),
           role: 'user',
-          content: `📎 Uploaded file: ${file.name} (${(file.size / 1024).toFixed(2)} KB)`,
+          content: `📎 Uploaded file: ${file.name} (${String(Math.round(((Number(file.size) || 0) / 1024) * 100) / 100)} KB)`,
           timestamp: new Date()
         }
         setMessages(prev => [...prev, fileMessage])
@@ -495,7 +495,14 @@ export default function AIChatbot({
                             {message.sources.slice(0, 3).map((source, idx) => (
                               <div key={idx} className="text-xs text-gray-500 dark:text-gray-400 flex items-center justify-between">
                                 <span className="truncate flex-1">{source.filename}</span>
-                                <span className="ml-2 text-gray-400">{(source.relevance_score * 100).toFixed(0)}%</span>
+                                <span className="ml-2 text-gray-400">
+                                  {(() => {
+                                    const r = Number(source?.relevance_score)
+                                    if (!Number.isFinite(r)) return '0%'
+                                    const pct = r <= 1 ? Math.round(r * 100) : Math.round(r)
+                                    return `${pct}%`
+                                  })()}
+                                </span>
                               </div>
                             ))}
                           </div>

@@ -290,7 +290,7 @@ export default function AppointmentCalendar() {
         {/* Today's Appointments */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg sm:text-xl font-semibold">Today's Appointments</CardTitle>
+            <CardTitle className="text-lg sm:text-xl font-semibold">Today&apos;s Appointments</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">

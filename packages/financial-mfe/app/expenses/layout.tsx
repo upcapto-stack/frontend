@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAuth } from '@etelios/shared/hooks/useAuth';
 
 interface ExpenseLayoutProps {
   children: React.ReactNode;
@@ -25,6 +26,21 @@ interface ExpenseLayoutProps {
 
 const ExpenseLayout: React.FC<ExpenseLayoutProps> = ({ children }) => {
   const pathname = usePathname() ?? '';
+  const { user, isReady } = useAuth();
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
+
+  const showResolvedUser = isHydrated && isReady;
+  const displayName =
+    (showResolvedUser
+      ? user?.name?.trim() ||
+        (user?.email?.trim() ? user.email.trim().split('@')[0] : '')
+      : '') ||
+    'User';
+  const displayEmail = showResolvedUser ? user?.email?.trim() || 'No email' : 'No email';
 
   const navigationItems = [
     {
@@ -171,8 +187,8 @@ const ExpenseLayout: React.FC<ExpenseLayoutProps> = ({ children }) => {
                   <Users className="h-4 w-4 text-white" />
                 </div>
                 <div className="text-sm">
-                  <p className="font-medium text-gray-900">Finance Manager</p>
-                  <p className="text-gray-500">finance@company.com</p>
+                  <p className="font-medium text-gray-900">{displayName}</p>
+                  <p className="text-gray-500">{displayEmail}</p>
                 </div>
               </div>
             </div>

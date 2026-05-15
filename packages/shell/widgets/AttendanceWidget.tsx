@@ -163,7 +163,7 @@ export default function AttendanceWidget({ user }: AttendanceWidgetProps) {
         <div className="p-2 sm:p-3 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-lg border border-blue-200 dark:border-blue-800 flex-shrink-0">
           <div className="flex items-start justify-between">
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] sm:text-xs text-blue-600 dark:text-blue-400 mb-1.5 sm:mb-2 font-medium">Today's Shift</p>
+              <p className="text-[10px] sm:text-xs text-blue-600 dark:text-blue-400 mb-1.5 sm:mb-2 font-medium">Today&apos;s Shift</p>
               <div className="space-y-1 sm:space-y-1.5">
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                   <Clock className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-blue-600 dark:text-blue-400 flex-shrink-0" />

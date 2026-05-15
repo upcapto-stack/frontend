@@ -1,0 +1,15 @@
+asset-assignments/route.ts
+asset-register/[assetId]/return/route.ts
+assets/[id]/route.ts
+assets/reports/route.ts
+assets/route.ts
+auth/refresh/route.ts
+health/route.ts
+hr/stores/route.ts
+inventory/analytics/route.ts
+inventory/items/route.ts
+inventory/low-stock/route.ts
+inventory/product-masters/route.ts
+inventory/reports/route.ts
+inventory/summary/route.ts
+maintenance-records/route.ts

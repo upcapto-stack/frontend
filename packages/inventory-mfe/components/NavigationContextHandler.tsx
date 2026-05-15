@@ -17,6 +17,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
+import { setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 
 // Dynamic imports to ensure client-side only
 let NavigationContextManager: any = null
@@ -169,8 +170,8 @@ function handleLegacyTokenParams(
 }
 
 /**
- * Store tokens in localStorage (for client-side access)
- * Cookies are set by middleware for HTTP requests
+ * Store tokens via tokenManager and sync auth store (Zustand)
+ * so permission gates use the latest auth context immediately.
  */
 function storeTokens(
   token: string | null,
@@ -181,26 +182,65 @@ function storeTokens(
 
   try {
     if (token && token.length > 20 && !token.includes('mock')) {
-      localStorage.setItem('access_token', token)
-      console.log('✅ [NavContextHandler] Token stored in localStorage')
+      setAccessToken(token)
+      console.log('✅ [NavContextHandler] Token stored via tokenManager')
     }
 
     if (refreshToken && refreshToken.length > 20) {
-      localStorage.setItem('refresh_token', refreshToken)
+      setRefreshToken(refreshToken)
     }
 
+    let userData: Record<string, unknown> | null = null
     if (user) {
       try {
         const decoded = atob(user)
-        const userData = JSON.parse(decoded)
-        localStorage.setItem('user_data', JSON.stringify(userData))
+        userData = JSON.parse(decoded) as Record<string, unknown>
+        setUserDataJson(JSON.stringify(userData))
         console.log('✅ [NavContextHandler] User data stored')
       } catch (e) {
         console.warn('⚠️ [NavContextHandler] Failed to parse user data:', e)
       }
     }
 
-    // Auth store not used in HRMS MFE - tokens stored in localStorage only
+    if (token && token.length > 20 && !token.includes('mock')) {
+      try {
+        const minimalUserFromToken = (() => {
+          try {
+            const payloadRaw = token.split('.')[1]
+            if (!payloadRaw) return null
+            const payload = JSON.parse(atob(payloadRaw.replace(/-/g, '+').replace(/_/g, '/'))) as Record<string, unknown>
+            const userId = String(payload.userId ?? payload.id ?? payload.sub ?? '').trim()
+            if (!userId) return null
+            return {
+              id: userId,
+              email: String(payload.email ?? 'loading@example.com'),
+              name: String(payload.name ?? payload.fullName ?? 'Loading...'),
+              role: String(payload.role ?? payload.userRole ?? 'employee'),
+              tenantId: String(payload.tenantId ?? payload.tenant_id ?? ''),
+              permissions: Array.isArray(payload.permissions) ? (payload.permissions as string[]) : [],
+            }
+          } catch {
+            return null
+          }
+        })()
+
+        const { useAuthStore } = require('@etelios/shared/stores')
+        const store = useAuthStore.getState()
+        const setAuth = store?.setAuth
+        if (typeof setAuth === 'function') {
+          const ref = (refreshToken && refreshToken.length > 20 ? refreshToken : store?.refreshToken) || ''
+          setAuth(
+            (userData as any) ??
+              (minimalUserFromToken as any) ??
+              ({ id: 'temp', email: 'loading@example.com', name: 'Loading...', role: 'employee', tenantId: '', permissions: [] } as any),
+            token,
+            ref
+          )
+        }
+      } catch (e) {
+        console.warn('⚠️ [NavContextHandler] Failed to sync auth store:', e)
+      }
+    }
   } catch (error) {
     console.error('❌ [NavContextHandler] Error storing tokens:', error)
   }

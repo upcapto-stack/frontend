@@ -1,0 +1,9 @@
+analytics/[[...path]]/route.ts
+auth/refresh/route.ts
+budgets/route.ts
+financial/[[...path]]/route.ts
+forecasting/route.ts
+health/route.ts
+hr/[[...path]]/route.ts
+jts/[[...path]]/route.ts
+v1/[[...path]]/route.ts

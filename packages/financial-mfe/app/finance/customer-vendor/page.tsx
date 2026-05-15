@@ -35,15 +35,15 @@ interface IntegrationStats {
   activeVendors: number;
 }
 
-interface Customer {
-  id: string;
-  customerId: string;
-  name: string;
-  phone: string;
-  email: string;
+import type { Customer } from '@etelios/shared/api/customers';
+
+/**
+ * Finance-extended customer view: shares canonical fields, adds the
+ * `balance` and `lastTransaction` strings the AR/AP tables need.
+ */
+interface FinancialCustomer extends Customer {
   balance: string;
   lastTransaction: string;
-  status: 'active' | 'inactive';
 }
 
 interface Vendor {
@@ -65,13 +65,17 @@ const CustomerVendorIntegration = () => {
     activeVendors: 420
   });
 
-  const [customers] = useState<Customer[]>([
+  const [customers] = useState<FinancialCustomer[]>([
     {
       id: '1',
       customerId: 'CUST-001',
-      name: 'Raj Kumar',
+      fullName: 'Raj Kumar',
       phone: '+91-9876543210',
       email: 'raj@email.com',
+      customerType: 'Individual',
+      city: '',
+      state: '',
+      pinCode: '',
       balance: '₹15,000',
       lastTransaction: '2024-01-15',
       status: 'active'
@@ -79,9 +83,13 @@ const CustomerVendorIntegration = () => {
     {
       id: '2',
       customerId: 'CUST-002',
-      name: 'Priya Sharma',
+      fullName: 'Priya Sharma',
       phone: '+91-9876543211',
       email: 'priya@email.com',
+      customerType: 'Individual',
+      city: '',
+      state: '',
+      pinCode: '',
       balance: '₹25,000',
       lastTransaction: '2024-01-14',
       status: 'active'
@@ -89,9 +97,13 @@ const CustomerVendorIntegration = () => {
     {
       id: '3',
       customerId: 'CUST-003',
-      name: 'Amit Singh',
+      fullName: 'Amit Singh',
       phone: '+91-9876543212',
       email: 'amit@email.com',
+      customerType: 'Individual',
+      city: '',
+      state: '',
+      pinCode: '',
       balance: '₹35,000',
       lastTransaction: '2024-01-13',
       status: 'active'
@@ -99,9 +111,13 @@ const CustomerVendorIntegration = () => {
     {
       id: '4',
       customerId: 'CUST-004',
-      name: 'Sarah Kumar',
+      fullName: 'Sarah Kumar',
       phone: '+91-9876543213',
       email: 'sarah@email.com',
+      customerType: 'Individual',
+      city: '',
+      state: '',
+      pinCode: '',
       balance: '₹5,000',
       lastTransaction: '2024-01-12',
       status: 'active'
@@ -109,9 +125,13 @@ const CustomerVendorIntegration = () => {
     {
       id: '5',
       customerId: 'CUST-005',
-      name: 'Mike Raj',
+      fullName: 'Mike Raj',
       phone: '+91-9876543214',
       email: 'mike@email.com',
+      customerType: 'Individual',
+      city: '',
+      state: '',
+      pinCode: '',
       balance: '₹75,000',
       lastTransaction: '2024-01-11',
       status: 'active'
@@ -198,10 +218,10 @@ const CustomerVendorIntegration = () => {
     }
   };
 
-  const filteredCustomers = customers.filter(customer => 
-    customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    customer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    customer.customerId.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredCustomers = customers.filter(customer =>
+    customer.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (customer.email ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (customer.customerId ?? '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const filteredVendors = vendors.filter(vendor => 
@@ -342,7 +362,7 @@ const CustomerVendorIntegration = () => {
                 {filteredCustomers.map((customer) => (
                   <tr key={customer.id} className="border-b hover:bg-gray-50">
                     <td className="py-3 px-4 text-gray-900 font-medium">{customer.customerId}</td>
-                    <td className="py-3 px-4 text-gray-900">{customer.name}</td>
+                    <td className="py-3 px-4 text-gray-900">{customer.fullName}</td>
                     <td className="py-3 px-4 text-gray-900">
                       <div className="flex items-center space-x-1">
                         <Phone className="h-3 w-3 text-gray-400" />
@@ -363,9 +383,9 @@ const CustomerVendorIntegration = () => {
                       </div>
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <Badge className={getStatusColor(customer.status)}>
+                      <Badge className={getStatusColor(customer.status ?? '')}>
                         <span className="flex items-center space-x-1">
-                          {getStatusIcon(customer.status)}
+                          {getStatusIcon(customer.status ?? '')}
                           <span className="capitalize">{customer.status}</span>
                         </span>
                       </Badge>

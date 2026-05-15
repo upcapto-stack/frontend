@@ -57,6 +57,21 @@ const nextConfig = {
       },
     ];
   },
+  /** Old optical orders URLs → POS-embedded flow (respects `basePath` when set). */
+  async redirects() {
+    return [
+      {
+        source: '/optical/orders/:path*',
+        destination: '/pos/optical/orders/:path*',
+        permanent: true,
+      },
+      {
+        source: '/optical/orders',
+        destination: '/pos/optical/orders',
+        permanent: true,
+      },
+    ];
+  },
   webpack: (config, { isServer, dev }) => {
     if (!isServer) {
       config.resolve.fallback = {

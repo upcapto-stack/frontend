@@ -1,7 +1,10 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
+import { salesMfeApiUrl } from '@/lib/sales-mfe-base-path'
 import AdminLayout from '../../../components/layout/AdminLayout'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -40,58 +43,23 @@ export default function SalesOrdersListPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 20
 
-  const [orders] = useState<Order[]>([
-    { 
-      id: '1234', 
-      orderNumber: '1234',
-      customerName: 'Raj Kumar', 
-      customerPhone: '+91 98765', 
-      date: '15/01/24', 
-      items: '2 items', 
-      amount: 5230, 
-      status: 'Delivered' 
+  const { data: orders = [], isLoading, isError, error } = useQuery<Order[], Error>({
+    queryKey: ['sales-orders'],
+    queryFn: async () => {
+      const res = await fetchWithBrowserAuth(salesMfeApiUrl('/api/sales/orders'))
+      if (!res.ok) throw new Error(`Failed to load orders: ${res.status} ${res.statusText}`)
+      const json = await res.json() as Record<string, unknown>
+      if (json.success === false) {
+        throw new Error(typeof json.message === 'string' ? json.message : 'Failed to load orders')
+      }
+      const payload: unknown = json.data ?? json
+      if (Array.isArray(payload)) return payload as Order[]
+      if (payload && typeof payload === 'object' && Array.isArray((payload as { orders?: unknown }).orders)) {
+        return (payload as { orders: Order[] }).orders
+      }
+      throw new Error('Sales orders API returned unexpected payload shape.')
     },
-    { 
-      id: '1235', 
-      orderNumber: '1235',
-      customerName: 'Priya S.', 
-      customerPhone: '+91 87654', 
-      date: '14/01/24', 
-      items: '1 item', 
-      amount: 2450, 
-      status: 'Pending' 
-    },
-    { 
-      id: '1236', 
-      orderNumber: '1236',
-      customerName: 'Amit Shah', 
-      customerPhone: '+91 76543', 
-      date: '13/01/24', 
-      items: '3 items', 
-      amount: 8750, 
-      status: 'Shipped' 
-    },
-    { 
-      id: '1237', 
-      orderNumber: '1237',
-      customerName: 'Sneha Patel', 
-      customerPhone: '+91 65432', 
-      date: '12/01/24', 
-      items: '1 item', 
-      amount: 3450, 
-      status: 'Confirmed' 
-    },
-    { 
-      id: '1238', 
-      orderNumber: '1238',
-      customerName: 'Vikram Singh', 
-      customerPhone: '+91 54321', 
-      date: '11/01/24', 
-      items: '2 items', 
-      amount: 6250, 
-      status: 'Delivered' 
-    }
-  ])
+  })
 
   const filteredOrders = orders.filter(order => {
     const matchesSearch = 
@@ -459,6 +427,16 @@ export default function SalesOrdersListPage() {
 
           {/* Orders Table */}
           <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm">
+            {isLoading && (
+              <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
+                Loading orders...
+              </div>
+            )}
+            {isError && (
+              <div className="px-4 py-8 text-center text-sm text-red-600">
+                {error?.message ?? 'Failed to load orders.'}
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>

@@ -11,8 +11,8 @@ import {
   hasWildcard,
   resolveShellReferrerUrl,
 } from '@etelios/shared';
-import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth';
-import { financialMfeApiUrl } from '@/lib/financial-mfe-base-path';
+import { deriveEmployeeExpenseStats } from '@/core/api/financialEmployeeExpensesReadsApi';
+import { useFinancialEmployeeExpenses } from '@/hooks/useFinancialEmployeeExpenses';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -174,21 +174,12 @@ function ExpenseDashboardContent() {
   const searchParams = useSearchParams()
   const viewParam = searchParams ? searchParams.get('view') : null
   const [employeeId, setEmployeeId] = useState<string | null>(null)
-  const [expenses, setExpenses] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [stats, setStats] = useState<ExpenseStats>({
+  const [stats] = useState<ExpenseStats>({
     totalExpenses: 245,
     pendingApprovals: 12,
     approvedThisMonth: 89,
     totalAmount: '₹2.5L'
   });
-  const [employeeStats, setEmployeeStats] = useState<ExpenseStats>({
-    totalExpenses: 0,
-    pendingApprovals: 0,
-    approvedThisMonth: 0,
-    totalAmount: '₹0'
-  });
-
   const isEmployee = useMemo(() => {
     if (viewParam === 'employee') return true
     const u = typeof window !== 'undefined' ? readNavUserFromBrowserStorage() : null
@@ -199,59 +190,15 @@ function ExpenseDashboardContent() {
     return true
   }, [viewParam])
 
+  const { data: expenses = [], isPending } = useFinancialEmployeeExpenses(employeeId, isEmployee)
+  const employeeStats = useMemo(() => deriveEmployeeExpenseStats(expenses), [expenses])
+  const loading = isEmployee && !!employeeId && isPending
+
   useEffect(() => {
-    const empId = getCurrentEmployeeId()
-    setEmployeeId(empId)
-    if (isEmployee && empId) {
-      fetchEmployeeExpenses(empId)
+    if (isEmployee) {
+      setEmployeeId(getCurrentEmployeeId())
     }
   }, [isEmployee])
-
-  const fetchEmployeeExpenses = async (empId: string) => {
-    setLoading(true)
-    try {
-      const result = await fetchWithBrowserAuth(
-        financialMfeApiUrl(`/api/financial/expenses?employeeId=${encodeURIComponent(empId)}`)
-      )
-      const data = await result.json()
-      
-      if (data.success && data.data) {
-        const employeeExpenses = Array.isArray(data.data) ? data.data : []
-        setExpenses(employeeExpenses)
-        
-        // Calculate employee stats
-        const totalExpenses = employeeExpenses.length
-        const pendingApprovals = employeeExpenses.filter((e: any) => 
-          e.status?.toLowerCase() === 'pending' || e.status?.toLowerCase() === 'submitted'
-        ).length
-        const approvedThisMonth = employeeExpenses.filter((e: any) => {
-          const isApproved = e.status?.toLowerCase() === 'approved'
-          const expenseDate = new Date(e.expenseDate || e.submissionDate)
-          const now = new Date()
-          const isThisMonth = expenseDate.getMonth() === now.getMonth() && 
-                             expenseDate.getFullYear() === now.getFullYear()
-          return isApproved && isThisMonth
-        }).length
-        
-        const totalAmount = employeeExpenses.reduce((sum: number, e: any) => {
-          return sum + (parseFloat(e.amount) || 0)
-        }, 0)
-        
-        setEmployeeStats({
-          totalExpenses,
-          pendingApprovals,
-          approvedThisMonth,
-          totalAmount: totalAmount >= 100000 
-            ? `₹${(totalAmount / 100000).toFixed(1)}L` 
-            : `₹${totalAmount.toLocaleString('en-IN')}`
-        })
-      }
-    } catch (error) {
-      console.error('Error fetching expenses:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const [recentActivity] = useState<RecentActivity[]>([
     {
@@ -430,7 +377,7 @@ function ExpenseDashboardContent() {
                     <div className="text-center py-12">
                       <Receipt className="h-16 w-16 text-gray-400 mx-auto mb-4" />
                       <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">No Expenses Found</h3>
-                      <p className="text-gray-600 dark:text-gray-400 mb-4">You haven't submitted any expenses yet.</p>
+                      <p className="text-gray-600 dark:text-gray-400 mb-4">You haven&apos;t submitted any expenses yet.</p>
                       <Link href="/expenses/submit?view=employee">
                         <Button className="bg-blue-600 hover:bg-blue-700 text-white">
                           <Plus className="h-4 w-4 mr-2" />
@@ -459,17 +406,19 @@ function ExpenseDashboardContent() {
                               {expense.description || 'No description'}
                             </h3>
                             <p className="text-sm text-gray-600 dark:text-gray-400">
-                              {new Date(expense.expenseDate || expense.submissionDate).toLocaleDateString('en-US', { 
-                                month: 'short', 
-                                day: 'numeric', 
-                                year: 'numeric' 
+                              {new Date(
+                                expense.expenseDate || expense.submissionDate || Date.now()
+                              ).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
                               })}
                             </p>
                           </div>
                           <div className="flex items-center gap-4">
                             <div className="text-right">
                               <p className="text-lg font-bold text-gray-900 dark:text-white">
-                                ₹{parseFloat(expense.amount || 0).toLocaleString('en-IN')}
+                                ₹{parseFloat(String(expense.amount ?? 0)).toLocaleString('en-IN')}
                               </p>
                               {expense.currency && expense.currency !== 'INR' && (
                                 <p className="text-xs text-gray-500 dark:text-gray-500">{expense.currency}</p>

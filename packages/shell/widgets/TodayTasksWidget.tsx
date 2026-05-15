@@ -5,10 +5,14 @@
 
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { CheckCircle, Clock, Play, AlertCircle, ListTodo, CheckCircle2, Circle } from 'lucide-react'
+import { CheckCircle, ListTodo, CheckCircle2, Circle } from 'lucide-react'
+import { shellQueryKeys } from '@/core/api/queryKeys'
+import type { ShellWorkforceTask } from '@/core/api/shellWorkforceTasksReadsApi'
+import { useShellWorkforceTasksQuery } from '@/hooks/useShellWorkforceTasksQuery'
 import { useWorkforceSocket } from '@/hooks/useWorkforceSocket'
 import { workforceApi } from '@/lib/api/workforceApi'
 import type { User } from '@/lib/rbac'
@@ -17,19 +21,15 @@ interface TodayTasksWidgetProps {
   user: User
 }
 
-interface Task {
-  id: string
-  title: string
-  description?: string
-  status: 'assigned' | 'in_progress' | 'completed'
-  priority: 'low' | 'medium' | 'high' | 'critical'
-  dueDate?: string
-  projectName?: string
+type Task = ShellWorkforceTask
+
+function readSocketRecord(data: unknown): Record<string, unknown> | null {
+  if (data === null || typeof data !== 'object') return null
+  return data as Record<string, unknown>
 }
 
 export default function TodayTasksWidget({ user }: TodayTasksWidgetProps) {
-  const [tasks, setTasks] = useState<Task[]>([])
-  const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
 
   const employeeKey = useMemo(
     () =>
@@ -39,67 +39,44 @@ export default function TodayTasksWidget({ user }: TodayTasksWidgetProps) {
     [user]
   )
 
+  const tasksQueryKey = useMemo(
+    () => shellQueryKeys.workforceTasks(String(employeeKey).trim() || 'none'),
+    [employeeKey]
+  )
+  const tasksQuery = useShellWorkforceTasksQuery(String(employeeKey))
+  const tasks = tasksQuery.data ?? []
+  const loading = tasksQuery.isLoading
+
   const { socket, isConnected } = useWorkforceSocket({
     events: ['task.assigned', 'task.started', 'task.completed']
   })
 
-  useEffect(() => {
-    const loadTasks = async () => {
-      try {
-        const result = await workforceApi.getTasks(employeeKey)
-        if (result.success && result.data) {
-          setTasks(result.data)
-        }
-      } catch (error) {
-        console.error('Error loading tasks:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    loadTasks()
-  }, [employeeKey])
-
-  // Listen to WebSocket events
+  // Listen to WebSocket events — refresh list (same source as initial load)
   useEffect(() => {
     if (!socket || !isConnected) return
 
-    const handleAssigned = (data: any) => {
-      if (data.employeeId === employeeKey || data.employeeId === user.id) {
-        setTasks(prev => [...prev, {
-          id: data.taskId,
-          title: data.title,
-          description: data.description,
-          status: 'assigned',
-          priority: data.priority || 'medium',
-          dueDate: data.dueDate,
-          projectName: data.projectName
-        }])
-      }
+    const invalidateIfRelevant = (data: unknown) => {
+      const d = readSocketRecord(data)
+      if (!d) return
+      const emp = d.employeeId
+      if (emp !== employeeKey && emp !== user.id) return
+      void queryClient.invalidateQueries({ queryKey: tasksQueryKey })
     }
 
-    const handleCompleted = (data: any) => {
-      setTasks(prev => prev.map(t => 
-        t.id === data.taskId ? { ...t, status: 'completed' } : t
-      ))
-    }
-
-    socket.on('task.assigned', handleAssigned)
-    socket.on('task.completed', handleCompleted)
+    socket.on('task.assigned', invalidateIfRelevant)
+    socket.on('task.completed', invalidateIfRelevant)
 
     return () => {
-      socket.off('task.assigned', handleAssigned)
-      socket.off('task.completed', handleCompleted)
+      socket.off('task.assigned', invalidateIfRelevant)
+      socket.off('task.completed', invalidateIfRelevant)
     }
-  }, [socket, isConnected, employeeKey, user.id])
+  }, [socket, isConnected, employeeKey, user.id, queryClient, tasksQueryKey])
 
   const handleAccept = async (taskId: string) => {
     try {
       const result = await workforceApi.acceptTask(taskId)
       if (result.success) {
-        setTasks(prev => prev.map(t => 
-          t.id === taskId ? { ...t, status: 'in_progress' } : t
-        ))
+        await queryClient.invalidateQueries({ queryKey: tasksQueryKey })
       }
     } catch (error) {
       console.error('Error accepting task:', error)
@@ -115,11 +92,11 @@ export default function TodayTasksWidget({ user }: TodayTasksWidgetProps) {
     }
   }
 
-  const completeTask = async (taskId: string) => {
-    // This would need to be implemented in the API
-    setTasks(prev => prev.map(t => 
-      t.id === taskId ? { ...t, status: 'completed' } : t
-    ))
+  const completeTask = (taskId: string) => {
+    queryClient.setQueryData<Task[]>(tasksQueryKey, (prev) => {
+      const list = Array.isArray(prev) ? prev : []
+      return list.map((t) => (t.id === taskId ? { ...t, status: 'completed' as const } : t))
+    })
   }
 
   const getPriorityColor = (priority: string) => {
@@ -212,10 +189,12 @@ export default function TodayTasksWidget({ user }: TodayTasksWidgetProps) {
                     {task.title}
                   </h4>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 flex-wrap">
                   <span>{task.projectName || 'General'}</span>
                   <span>•</span>
-                  <span className="capitalize">{task.priority}</span>
+                  <Badge variant="outline" className={`text-[10px] px-1.5 py-0 font-normal capitalize ${getPriorityColor(task.priority)}`}>
+                    {task.priority}
+                  </Badge>
                   <span>•</span>
                   <span>0 min</span>
                 </div>

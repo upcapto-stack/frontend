@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -332,6 +333,14 @@ export default function InventoryDashboard() {
             <Button variant="outline" onClick={handleAnalytics}>
               <BarChart3 className="h-4 w-4 mr-2" />
               Analytics
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/reports">Inventory reports</Link>
+            </Button>
+            <Button asChild variant="ghost" className="text-blue-700">
+              <a href={`${getShellUrl().replace(/\/$/, '')}/reports`} target="_blank" rel="noreferrer">
+                Shell reports hub
+              </a>
             </Button>
           </div>
         </div>

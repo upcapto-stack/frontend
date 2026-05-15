@@ -142,7 +142,7 @@ export default function OpticalDashboard() {
             <CardContent className="p-4 sm:p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs sm:text-sm font-medium text-blue-600 dark:text-blue-400">Today's Orders</p>
+                  <p className="text-xs sm:text-sm font-medium text-blue-600 dark:text-blue-400">Today&apos;s Orders</p>
                   <p className="text-2xl sm:text-3xl font-bold text-blue-900 dark:text-blue-100 mt-2">{stats.todayOrders}</p>
                 </div>
                 <Calendar className="h-8 w-8 sm:h-10 sm:w-10 text-blue-500 dark:text-blue-400" />

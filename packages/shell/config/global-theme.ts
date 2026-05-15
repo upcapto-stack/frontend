@@ -68,7 +68,6 @@ export const GLOBAL_ETELIOS_THEME = {
   // These pages ALWAYS use Etelios branding
   protectedPages: [
     '/login',
-    '/register', 
     '/forgot-password',
     '/reset-password',
     '/verify-email',

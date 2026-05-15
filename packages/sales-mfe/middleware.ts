@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { getShellLoginUrl } from '@etelios/shared/lib/auth-redirect'
 
 /**
  * PRODUCTION-SAFE Middleware for Sales MFE
@@ -18,7 +19,6 @@ import type { NextRequest } from 'next/server'
  */
 function getShellLoginUrlSafe(request: NextRequest): string {
   try {
-    const { getShellLoginUrl } = require('@etelios/shared/lib/auth-redirect')
     return getShellLoginUrl(request.url)
   } catch (error) {
     console.error('❌ Error getting Shell login URL:', error)

@@ -3,6 +3,8 @@
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { getHRMSUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
+import { appendHrmsShellReturnQueryParam } from '@/lib/hrms-external-return-url'
+import { appendShellAuthToCrossOriginUrl } from '@/lib/append-shell-auth-cross-origin'
 import { getShellReferrerForStoredSession } from '@/lib/shell-referrer-from-permissions'
 
 export default function AttendanceCatchAll() {
@@ -61,8 +63,10 @@ export default function AttendanceCatchAll() {
         targetUrl
       })
 
-      // Redirect to HRMS microservice
-      window.location.href = targetUrl
+      window.location.href = appendShellAuthToCrossOriginUrl(
+        appendHrmsShellReturnQueryParam(targetUrl, referrerUrl),
+        window.location.origin
+      )
     } catch (err) {
       console.error('Error redirecting to HRMS:', err)
       redirectShellHomeForUser(getShellUrl())

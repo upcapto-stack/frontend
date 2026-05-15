@@ -1,6 +1,7 @@
 import { PHASE_PRODUCTION_BUILD } from 'next/constants'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { getShellLoginUrl } from '@etelios/shared/lib/auth-redirect'
 
 /**
  * Enforce JWT checks in middleware only when this runtime env is `1`.
@@ -39,7 +40,6 @@ function shouldEnforceMiddlewareAuth(): boolean {
  */
 function getShellLoginUrlSafe(request: NextRequest): string {
   try {
-    const { getShellLoginUrl } = require('@etelios/shared/lib/auth-redirect')
     return getShellLoginUrl(request.url)
   } catch (error) {
     console.error('❌ Error getting Shell login URL:', error)
@@ -63,9 +63,13 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
   try {
     const { validateJWTToken } = await import('@etelios/shared/lib/auth-redirect')
     
-    const token = request.cookies.get('access_token')?.value || 
-                 request.cookies.get('auth-token')?.value ||
-                 request.headers.get('authorization')?.replace('Bearer ', '')
+    // Shell handoff: cross-origin navigation cannot send HttpOnly cookies; shell may pass `token` once (see NavigationContextHandler).
+    const qpToken = request.nextUrl.searchParams.get('token')?.trim()
+    const token =
+      request.cookies.get('access_token')?.value ||
+      request.cookies.get('auth-token')?.value ||
+      request.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ||
+      (qpToken && qpToken.length > 20 ? qpToken : undefined)
     
     if (!token) {
       return NextResponse.redirect(getShellLoginUrlSafe(request))

@@ -122,19 +122,21 @@ export class RequestQueue {
      * Execute function with timeout
      */
     executeWithTimeout(fn, timeout) {
-        return new Promise(async (resolve, reject) => {
+        return new Promise((resolve, reject) => {
             const timer = setTimeout(() => {
                 reject(new Error(`Request timeout after ${timeout}ms`));
             }, timeout);
-            try {
-                const result = await fn();
-                clearTimeout(timer);
-                resolve(result);
-            }
-            catch (error) {
-                clearTimeout(timer);
-                reject(error);
-            }
+            void (async () => {
+                try {
+                    const result = await fn();
+                    clearTimeout(timer);
+                    resolve(result);
+                }
+                catch (error) {
+                    clearTimeout(timer);
+                    reject(error);
+                }
+            })();
         });
     }
     /**

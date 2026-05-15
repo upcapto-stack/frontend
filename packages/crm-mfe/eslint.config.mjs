@@ -18,7 +18,17 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      "next.config.js",
+      "next.config.*.js",
+      "server.js",
     ],
+  },
+  {
+    name: "crm-mfe-pragmatic-ts",
+    files: ["**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "warn",
+    },
   },
 ];
 

@@ -56,6 +56,36 @@ export function resolveShellReferrerUrl(shellBase: string, userLike: BrowserStor
   return base + suffix
 }
 
+/**
+ * First path segment for Shell routes that only bounce the browser to an external MFE.
+ * Not valid "return to main dashboard" targets (would re-enter HRMS / other MFEs).
+ */
+const SHELL_CROSS_MFE_REDIRECT_FIRST_SEGMENTS = [
+  'hr',
+  'crm',
+  'attendance',
+  'leaves',
+  'employees',
+  'financial',
+  'purchase',
+  'inventory',
+  'sales',
+] as const
+
+/**
+ * True when pathname is Shell's same-origin redirect hop (e.g. `/hr`, `/hr/departments`).
+ * Does not match `/hrms` (first segment `hrms`).
+ */
+export function isShellMfeRedirectGatewayPath(pathname: string): boolean {
+  const trimmed = pathname.replace(/\/+$/, '') || '/'
+  if (trimmed === '/') return false
+  const first = trimmed.split('/').filter(Boolean)[0]
+  if (!first) return false
+  return (SHELL_CROSS_MFE_REDIRECT_FIRST_SEGMENTS as readonly string[]).includes(
+    first as (typeof SHELL_CROSS_MFE_REDIRECT_FIRST_SEGMENTS)[number]
+  )
+}
+
 export function resolveShellReferrerUrlFromBrowserStorage(shellBase: string): string {
   const base = shellBase.replace(/\/+$/, '')
   if (typeof window === 'undefined') {

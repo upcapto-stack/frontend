@@ -7,14 +7,31 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { 
+import {
   ArrowLeft,
-  Save
+  Save,
 } from 'lucide-react'
+import { useCreateCustomer } from '@etelios/shared/hooks/useCustomers'
+import type { CustomerInput } from '@etelios/shared/hooks/useCustomers'
 
 export default function AddCustomerPage() {
   const router = useRouter()
-  const [formData, setFormData] = useState({
+  const { mutateAsync, isPending, isError, error } = useCreateCustomer()
+
+  const [formData, setFormData] = useState<{
+    fullName: string
+    phone: string
+    email: string
+    customerType: 'Individual' | 'Corporate'
+    streetAddress: string
+    city: string
+    state: string
+    pinCode: string
+    gstin: string
+    preferredStore: string
+    dob: string
+    gender: 'Male' | 'Female' | 'Other' | ''
+  }>({
     fullName: '',
     phone: '',
     email: '',
@@ -26,15 +43,14 @@ export default function AddCustomerPage() {
     gstin: '',
     preferredStore: '',
     dob: '',
-    gender: ''
+    gender: '',
   })
 
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target
-    setFormData(prev => ({ ...prev, [name]: value }))
-    // Clear error when user starts typing
+    setFormData(prev => ({ ...prev, [name]: value } as typeof prev))
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: '' }))
     }
@@ -42,13 +58,13 @@ export default function AddCustomerPage() {
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {}
-    
+
     if (!formData.fullName.trim()) newErrors.fullName = 'Full name is required'
     if (!formData.phone.trim()) newErrors.phone = 'Phone number is required'
     if (!formData.city.trim()) newErrors.city = 'City is required'
     if (!formData.state.trim()) newErrors.state = 'State is required'
     if (!formData.pinCode.trim()) newErrors.pinCode = 'Pin code is required'
-    
+
     if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = 'Invalid email format'
     }
@@ -59,20 +75,28 @@ export default function AddCustomerPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
-    if (!validateForm()) {
-      return
+    if (!validateForm()) return
+
+    const payload: CustomerInput = {
+      fullName: formData.fullName,
+      phone: formData.phone,
+      email: formData.email || undefined,
+      customerType: formData.customerType,
+      streetAddress: formData.streetAddress || undefined,
+      city: formData.city,
+      state: formData.state,
+      pinCode: formData.pinCode,
+      gstin: formData.gstin || undefined,
+      preferredStore: formData.preferredStore || undefined,
+      dob: formData.dob || undefined,
+      gender: formData.gender || undefined,
     }
 
     try {
-      // Here you would make an API call to save the customer
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      
-      // Redirect to customer list or profile
+      await mutateAsync(payload)
       router.push('/sales/customers')
-    } catch (error) {
-      console.error('Error saving customer:', error)
+    } catch {
+      // error is captured in isError/error from the hook
     }
   }
 
@@ -82,8 +106,8 @@ export default function AddCustomerPage() {
         {/* Header Bar */}
         <div className="bg-white border-b border-[#E5E7EB] h-16 flex items-center justify-between px-6">
           <div className="flex items-center space-x-4">
-            <Button 
-              variant="ghost" 
+            <Button
+              variant="ghost"
               size="icon"
               onClick={() => router.back()}
               className="h-10 w-10"
@@ -217,11 +241,7 @@ export default function AddCustomerPage() {
                       className={`w-full h-11 border-2 rounded-lg px-4 ${errors.city ? 'border-[#EF4444]' : 'border-[#E5E7EB]'}`}
                     >
                       <option value="">Select City</option>
-                      <option value="Mumbai">Mumbai</option>
-                      <option value="Delhi">Delhi</option>
-                      <option value="Bangalore">Bangalore</option>
-                      <option value="Chennai">Chennai</option>
-                      <option value="Kolkata">Kolkata</option>
+                      {/* TODO: fetch cities from API — confirm endpoint with Rudraksh */}
                     </select>
                     {errors.city && <p className="text-xs text-[#EF4444] mt-1">{errors.city}</p>}
                   </div>
@@ -238,11 +258,7 @@ export default function AddCustomerPage() {
                       className={`w-full h-11 border-2 rounded-lg px-4 ${errors.state ? 'border-[#EF4444]' : 'border-[#E5E7EB]'}`}
                     >
                       <option value="">Select State</option>
-                      <option value="Maharashtra">Maharashtra</option>
-                      <option value="Delhi">Delhi</option>
-                      <option value="Karnataka">Karnataka</option>
-                      <option value="Tamil Nadu">Tamil Nadu</option>
-                      <option value="West Bengal">West Bengal</option>
+                      {/* TODO: fetch states from API — confirm endpoint with Rudraksh */}
                     </select>
                     {errors.state && <p className="text-xs text-[#EF4444] mt-1">{errors.state}</p>}
                   </div>
@@ -299,9 +315,7 @@ export default function AddCustomerPage() {
                     className="w-full h-11 border-2 border-[#E5E7EB] rounded-lg px-4"
                   >
                     <option value="">Select Store</option>
-                    <option value="Store #1">Store #1</option>
-                    <option value="Store #2">Store #2</option>
-                    <option value="Store #3">Store #3</option>
+                    {/* TODO: fetch stores from API — confirm endpoint with Rudraksh */}
                   </select>
                 </div>
 
@@ -363,6 +377,11 @@ export default function AddCustomerPage() {
             </Card>
 
             {/* Form Actions */}
+            {isError && (
+              <p className="text-sm text-[#EF4444] mb-4">
+                {error?.message ?? 'Failed to save customer. Please try again.'}
+              </p>
+            )}
             <div className="flex items-center justify-end space-x-3 pt-6 border-t border-[#E5E7EB]">
               <Button
                 type="button"
@@ -374,10 +393,11 @@ export default function AddCustomerPage() {
               </Button>
               <Button
                 type="submit"
-                className="h-11 px-6 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-lg font-semibold"
+                disabled={isPending}
+                className="h-11 px-6 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-lg font-semibold disabled:opacity-50"
               >
                 <Save className="h-4 w-4 mr-2" />
-                Save Customer
+                {isPending ? 'Saving...' : 'Save Customer'}
               </Button>
             </div>
           </form>
@@ -386,14 +406,3 @@ export default function AddCustomerPage() {
     </AdminLayout>
   )
 }
-
-
-
-
-
-
-
-
-
-
-

@@ -6,6 +6,7 @@ import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { POS_ROUTES } from '@/lib/pos-routes'
 import {
   ShoppingCart,
   Users,
@@ -18,7 +19,28 @@ import {
   TrendingUp,
   Clock,
   CheckCircle2,
+  Glasses,
 } from 'lucide-react'
+
+function shellReportsHubHref(): string {
+  const env = process.env.NEXT_PUBLIC_SHELL_URL?.replace(/\/$/, '')
+  if (env && env.startsWith('http')) return `${env}/reports`
+  if (typeof window !== 'undefined') {
+    try {
+      const u = new URL(window.location.href)
+      if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') {
+        u.port = '3000'
+        u.pathname = '/reports'
+        u.search = ''
+        u.hash = ''
+        return u.toString()
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return 'http://localhost:3000/reports'
+}
 
 export default function POSDashboardPage() {
   const router = useRouter()
@@ -155,14 +177,29 @@ export default function POSDashboardPage() {
           <div className="flex items-center gap-4">
             <span className="text-lg font-semibold">{storeName}</span>
             <span className="text-sm">👤 John Doe</span>
-            <Button 
-              variant="ghost" 
-              size="sm" 
+            <Button
+              variant="ghost"
+              size="sm"
               className="text-white hover:bg-gray-700"
               onClick={() => router.push('/pos/register')}
             >
               <Settings className="h-4 w-4 mr-2" />
               Settings
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-white hover:bg-gray-700"
+              onClick={() => router.push(POS_ROUTES.optical.orders)}
+            >
+              <Glasses className="h-4 w-4 mr-2" />
+              Optical
+            </Button>
+            <Button asChild variant="ghost" size="sm" className="text-white hover:bg-gray-700">
+              <a href={shellReportsHubHref()} target="_blank" rel="noreferrer">
+                <BarChart3 className="h-4 w-4 mr-2" />
+                All reports hub
+              </a>
             </Button>
           </div>
           <div className="flex items-center gap-4">
@@ -187,7 +224,7 @@ export default function POSDashboardPage() {
           <Card className="border border-gray-200 dark:border-gray-800 rounded-xl shadow-md h-[120px] flex flex-col">
             <CardHeader className="pb-2 flex-shrink-0">
               <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-                Today's Sales
+                Today&apos;s Sales
               </CardTitle>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col justify-between relative">

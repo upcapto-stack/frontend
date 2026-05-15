@@ -1,28 +1,30 @@
 'use client'
 
-import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
-import { useState, useEffect } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { 
+import {
   ArrowLeft,
   Users,
   Phone,
   Mail,
   Plus,
   Edit,
-  Eye ,
+  Eye,
   RefreshCw,
   BarChart3,
   Activity,
   Search,
   MessageSquare,
   CheckCircle,
-  Clock} from 'lucide-react'
+  Clock,
+} from 'lucide-react'
+import {
+  ENGAGEMENT_CONTACTS_DEFAULT_STATS,
+  useCreateEngagementContact,
+  useEngagementContactsList,
+  useEngagementContactStats,
+} from '@/hooks/useEngagementContactsQueries'
 
-// API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3005'
-
-// Types
 interface ContactStats {
   totalContacts: number
   activeContacts: number
@@ -43,16 +45,20 @@ interface Contact {
 
 export default function ContactManagement() {
   const router = useRouter()
-  const [isLoading, setIsLoading] = useState(true)
-  const [stats, setStats] = useState<ContactStats>({
-    totalContacts: 1250,
-    activeContacts: 980,
-    newThisMonth: 45,
-    lastActivity: '2 hours ago'
-  })
-  const [contacts, setContacts] = useState<Contact[]>([])
-  const [loading, setLoading] = useState(false)
-  const [lastRefresh, setLastRefresh] = useState(new Date())
+  const statsQuery = useEngagementContactStats()
+  const contactsQuery = useEngagementContactsList()
+  const createContactMutation = useCreateEngagementContact()
+
+  const stats = (statsQuery.data ?? ENGAGEMENT_CONTACTS_DEFAULT_STATS) as ContactStats
+  const contacts = (contactsQuery.data ?? []) as Contact[]
+
+  const bootPending = !statsQuery.isFetched || !contactsQuery.isFetched
+
+  const lastRefresh = useMemo(() => {
+    const t = Math.max(statsQuery.dataUpdatedAt, contactsQuery.dataUpdatedAt)
+    return t > 0 ? new Date(t) : new Date()
+  }, [statsQuery.dataUpdatedAt, contactsQuery.dataUpdatedAt])
+
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('')
   const [contactName, setContactName] = useState('')
@@ -61,96 +67,34 @@ export default function ContactManagement() {
   const [contactCompany, setContactCompany] = useState('')
   const [contactPosition, setContactPosition] = useState('')
 
-  // Auto-refresh every 30 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
-      fetchContactStats()
-      fetchContacts()
-    }, 30000)
-
-    return () => clearInterval(interval)
-  }, [])
-
-  // Initial data load
-  useEffect(() => {
-    fetchContactStats()
-    fetchContacts()
-  }, [])
-
-  // Fetch contact statistics from API
-  const fetchContactStats = async () => {
-    try {
-      const response = await fetchWithBrowserAuth(`${API_BASE_URL}/api/engagement/contacts/stats`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      })
-      
-      if (response.ok) {
-        const data = await response.json()
-        setStats(data)
-        setLastRefresh(new Date())
-      }
-    } catch (error) {
-      console.error('Error fetching contact stats:', error)
-    }
+  const refetchAll = () => {
+    void statsQuery.refetch()
+    void contactsQuery.refetch()
   }
 
-  // Fetch contacts from API
-  const fetchContacts = async () => {
-    try {
-      const response = await fetchWithBrowserAuth(`${API_BASE_URL}/api/engagement/contacts`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      })
-      
-      if (response.ok) {
-        const data = await response.json()
-        setContacts(data)
-      }
-    } catch (error) {
-      console.error('Error fetching contacts:', error)
-    }
-  }
-
-  // Add contact
   const addContact = async () => {
     try {
-      setLoading(true)
-      const response = await fetchWithBrowserAuth(`${API_BASE_URL}/api/engagement/contacts`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: contactName,
-          email: contactEmail,
-          phone: contactPhone,
-          company: contactCompany,
-          position: contactPosition
-        })
+      await createContactMutation.mutateAsync({
+        name: contactName,
+        email: contactEmail,
+        phone: contactPhone,
+        company: contactCompany,
+        position: contactPosition,
       })
-
-      if (response.ok) {
-        alert('Contact added successfully!')
-        setContactName('')
-        setContactEmail('')
-        setContactPhone('')
-        setContactCompany('')
-        setContactPosition('')
-        fetchContacts()
-      }
+      alert('Contact added successfully!')
+      setContactName('')
+      setContactEmail('')
+      setContactPhone('')
+      setContactCompany('')
+      setContactPosition('')
     } catch (error) {
       console.error('Error adding contact:', error)
-    } finally {
-      setLoading(false)
     }
   }
 
-  if (isLoading) {
+  const refreshBusy = statsQuery.isFetching || contactsQuery.isFetching
+
+  if (bootPending) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 font-inter flex items-center justify-center">
         <div className="text-center">
@@ -190,30 +134,28 @@ export default function ContactManagement() {
             </div>
             <div className="flex items-center gap-4">
               <button
-                onClick={fetchContactStats}
-                disabled={loading}
+                onClick={refetchAll}
+                disabled={refreshBusy}
                 className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold transition-all duration-300 shadow-lg hover:bg-blue-700 hover:scale-105 disabled:opacity-50"
               >
-                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-4 h-4 ${refreshBusy ? 'animate-spin' : ''}`} />
                 Refresh
               </button>
             </div>
           </div>
         </div>
-        </header>
+      </header>
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-8 py-8">
         {/* Welcome Section */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">
-            👥 Contact Management - Backend Integrated
-          </h1>
+          <h1 className="text-4xl font-bold text-gray-900 mb-2">👥 Contact Management - Backend Integrated</h1>
           <p className="text-lg text-gray-600">
             Complete Contact Management System with Real-time Data and API Integration
           </p>
           <p className="text-sm text-gray-500 mt-2">
-            Last updated: {lastRefresh.toLocaleTimeString()} | Auto-refresh: Every 30 seconds
+            Last updated: {lastRefresh.toLocaleTimeString()} | Auto-refresh: Every 30 seconds (React Query)
           </p>
         </div>
 
@@ -223,7 +165,7 @@ export default function ContactManagement() {
             <BarChart3 className="w-5 h-5" />
             Contact Statistics (API: GET /api/engagement/contacts/stats)
           </h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-4 border border-blue-200">
               <div className="flex items-center justify-between mb-2">
@@ -273,7 +215,7 @@ export default function ContactManagement() {
             <Plus className="w-5 h-5" />
             Add Contact (API: POST /api/engagement/contacts)
           </h2>
-          
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="space-y-4">
               <div>
@@ -286,7 +228,7 @@ export default function ContactManagement() {
                   className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
-              
+
               <div>
                 <label className="text-sm font-medium text-gray-700">Email Address</label>
                 <input
@@ -297,7 +239,7 @@ export default function ContactManagement() {
                   className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
-              
+
               <div>
                 <label className="text-sm font-medium text-gray-700">Phone Number</label>
                 <input
@@ -309,7 +251,7 @@ export default function ContactManagement() {
                 />
               </div>
             </div>
-            
+
             <div className="space-y-4">
               <div>
                 <label className="text-sm font-medium text-gray-700">Company</label>
@@ -321,7 +263,7 @@ export default function ContactManagement() {
                   className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
-              
+
               <div>
                 <label className="text-sm font-medium text-gray-700">Position</label>
                 <input
@@ -332,13 +274,15 @@ export default function ContactManagement() {
                   className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
-              
+
               <button
                 onClick={addContact}
-                disabled={loading || !contactName || !contactEmail || !contactPhone}
+                disabled={
+                  createContactMutation.isPending || !contactName || !contactEmail || !contactPhone
+                }
                 className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold transition-all duration-300 shadow-lg hover:bg-blue-700 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {loading ? 'Adding...' : '[ADD CONTACT]'}
+                {createContactMutation.isPending ? 'Adding...' : '[ADD CONTACT]'}
               </button>
               <p className="text-xs text-gray-500 text-center">POST /api/engagement/contacts</p>
             </div>
@@ -351,7 +295,7 @@ export default function ContactManagement() {
             <Search className="w-5 h-5" />
             Search & Filters (API: GET /api/engagement/contacts?search=&status=)
           </h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="text-sm font-medium text-gray-700">Search Contacts</label>
@@ -366,7 +310,7 @@ export default function ContactManagement() {
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
               </div>
             </div>
-            
+
             <div>
               <label className="text-sm font-medium text-gray-700">Filter by Status</label>
               <select
@@ -380,13 +324,12 @@ export default function ContactManagement() {
                 <option value="pending">Pending</option>
               </select>
             </div>
-            
+
             <div className="flex items-end">
               <button
-                onClick={() => {
-                  fetchContacts()
-                }}
-                className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold transition-all duration-300 shadow-lg hover:bg-blue-700 hover:scale-105"
+                onClick={() => void contactsQuery.refetch()}
+                disabled={contactsQuery.isFetching}
+                className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold transition-all duration-300 shadow-lg hover:bg-blue-700 hover:scale-105 disabled:opacity-50"
               >
                 Apply Filters
               </button>
@@ -400,7 +343,7 @@ export default function ContactManagement() {
             <Users className="w-5 h-5" />
             Contacts Table (API: GET /api/engagement/contacts)
           </h2>
-          
+
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>

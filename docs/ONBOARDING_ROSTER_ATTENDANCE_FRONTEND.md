@@ -1,31 +1,15 @@
-# Onboarding & roster management — frontend
+# Onboarding, roster, and attendance (frontend)
 
-**Last updated:** 2026-04-03  
+Domain work is concentrated in **`packages/hrms-mfe`** (roster, attendance, workday, related `src/app/api` segments).
 
-This repo implements HR **work mode** and **attendance policy** on onboarding step 2, employee create (`POST /api/hr/employees`), employee edit, and HR proxy routes for the dedicated HR paths below.
+## Machine-backed references
 
-## API surface (HRMS MFE)
+| Artifact | Purpose |
+|----------|---------|
+| `docs/generated/PART_07_hrms_mfe_routes_api_core.md` | Segment histogram for `src/app/api/*` (e.g. `attendance`, `roster`, `hr`, `payroll`) |
+| `docs/generated/PART_07b_hrms_attendance_payroll_api_verbs.md` | HTTP verbs for attendance + payroll route handlers |
+| `docs/generated/MANIFEST_hrms_pages.txt` | Discover UI entry routes |
 
-| Purpose | Method | App route | Backend (via `getHrApiUrl()`) |
-|--------|--------|-----------|----------------------------------|
-| Employee create (includes `workMode`, `attendancePolicy`) | POST | `/api/hr/employees` | `{HR}/employees` |
-| Work details (Joi `workDetailsSchema`) | POST | `/api/hr/onboarding/work-details` | `{HR}/onboarding/work-details` |
-| Work details alias | POST | `/api/hr/work-details` | `{HR}/work-details` |
+## Flow-level narrative
 
-Use `postHrOnboardingWorkDetails()` in `@/lib/services/onboarding-api` when you must hit the onboarding path explicitly.
-
-## Enums (shared)
-
-Defined in `@etelios/shared/utils` (`attendance-work-profile.ts`):
-
-- **workMode:** `STORE_BOUND` | `BACKOFFICE` | `ROAMING`
-- **attendancePolicy:** `STRICT_GEOFENCE` | `NO_GEOFENCE` | `FLEXI_SHIFT`
-
-**Defaults when store is `backoffice` or `office` (case-insensitive):** `BACKOFFICE` + `NO_GEOFENCE` (see `resolveAttendanceDefaultsFromStoreId`).  
-**Otherwise:** `STORE_BOUND` + `STRICT_GEOFENCE`.
-
-**UX copy:** `attendanceClockInUxHint` / `isNonStoreBoundProfile` for employee vs store-bound messaging (admin mark-attendance screen uses this).
-
-## Related
-
-- [MANAGEMENT_BACKOFFICE_RBAC_FRONTEND.md](./MANAGEMENT_BACKOFFICE_RBAC_FRONTEND.md) — labels and RBAC notes.
+After code changes, refresh **`docs/generated/FLOW_LEVEL_SYSTEM_BEHAVIOR_CODE_TRUTH.md`** (HRMS attendance section) via a focused audit if you need prose tied to specific components.

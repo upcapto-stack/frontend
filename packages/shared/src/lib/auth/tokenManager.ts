@@ -63,6 +63,29 @@ export function getAccessToken(): string | null {
   return null
 }
 
+/**
+ * Token to append on cross-origin Shell → MFE navigations when `getAccessToken()` is empty
+ * because the JWT omits fields required by {@link hasRequiredAccessClaims} but is still a valid bearer.
+ */
+export function getAccessTokenForCrossOriginHandoff(): string | null {
+  const strict = getAccessToken()
+  if (strict) return strict
+  if (typeof window === 'undefined') return null
+  try {
+    for (const key of ACCESS_KEYS) {
+      for (const store of [localStorage.getItem(key), sessionStorage.getItem(key)]) {
+        const t = store?.trim()
+        if (!t || !isPlausibleAccessToken(t)) continue
+        const parts = t.split('.')
+        if (parts.length === 3 && parts.every((p) => p.length > 0)) return t
+      }
+    }
+  } catch {
+    /* storage blocked */
+  }
+  return null
+}
+
 export function setAccessToken(token: string): void {
   if (typeof window === 'undefined') return
   try {

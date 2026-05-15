@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { appendShellAuthToCrossOriginUrl } from '@/lib/append-shell-auth-cross-origin'
 import { getFinancialUrl, getShellUrl } from '@/lib/microservice-urls'
 import { getShellDashboardUrlForStoredUser } from '@/lib/permission-redirect'
 
@@ -69,8 +70,8 @@ export default function FinancialPage() {
         sessionStorage.setItem('financial_referrer', referrerUrl)
       }
 
-      // Different origin - redirect to full URL
-      window.location.href = FINANCIAL_URL
+      // Different origin - redirect with session handoff (Financial MFE cannot read Shell cookies)
+      window.location.href = appendShellAuthToCrossOriginUrl(FINANCIAL_URL, window.location.origin)
     } catch (err) {
       console.error('Error redirecting to Financial:', err)
       setError('Failed to redirect to Financial. Please check configuration.')

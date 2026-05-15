@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Layout from '@/components/layout/Layout'
 import { Loader2 } from 'lucide-react'
+import { useShellStoreDashboard } from '@/hooks/useShellStoreDashboard'
 import {
   useAuthClient as useAuth,
   hasAnyPermission,
@@ -31,86 +32,24 @@ import {
   CheckCircle,
   Clock,
   BarChart3,
-  PieChart,
   Activity,
   Target,
-  Calendar,
   MapPin,
   Phone,
   Mail,
   RefreshCw,
-  Eye,
   ArrowRight,
   User,
   Building2,
   Truck,
   Receipt,
-  CreditCard
 } from 'lucide-react'
-
-interface StoreStats {
-  dailySales: number
-  monthlySales: number
-  monthlyTarget: number
-  salesGrowth: number
-  inventoryValue: number
-  lowStockItems: number
-  totalStaff: number
-  activeStaff: number
-  customerVisits: number
-  transactions: number
-}
-
-interface StoreInfo {
-  id: string
-  name: string
-  code: string
-  location: string
-  address: string
-  phone: string
-  email: string
-  manager: string
-  status: 'active' | 'inactive' | 'maintenance'
-}
-
-interface RecentTransaction {
-  id: string
-  type: 'sale' | 'return' | 'transfer'
-  amount: number
-  items: number
-  customer?: string
-  time: string
-  status: 'completed' | 'pending' | 'cancelled'
-}
-
-interface LowStockItem {
-  id: string
-  name: string
-  sku: string
-  currentStock: number
-  minStock: number
-  category: string
-}
-
-interface StaffMember {
-  id: string
-  name: string
-  role: string
-  status: 'active' | 'on-break' | 'off'
-  shift: string
-}
 
 export default function StoreDashboardPage() {
   const { user, isAuthenticated, loading, isReady } = useAuth()
   const router = useRouter()
   const [activeTab, setActiveTab] = useState('overview')
-  const [storeInfo, setStoreInfo] = useState<StoreInfo | null>(null)
-  const [stats, setStats] = useState<StoreStats | null>(null)
-  const [recentTransactions, setRecentTransactions] = useState<RecentTransaction[]>([])
-  const [lowStockItems, setLowStockItems] = useState<LowStockItem[]>([])
-  const [staffMembers, setStaffMembers] = useState<StaffMember[]>([])
-  const [loadingData, setLoadingData] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
+  const storeQuery = useShellStoreDashboard(user ?? null, isAuthenticated)
 
   // CRITICAL FIX: Only redirect if auth is ready AND not authenticated
   useEffect(() => {
@@ -141,178 +80,15 @@ export default function StoreDashboardPage() {
     }
   }, [isReady, loading, isAuthenticated, user, router])
 
-  // Load store dashboard data
-  useEffect(() => {
-    if (user && isAuthenticated) {
-      loadStoreData()
-    }
-  }, [user, isAuthenticated])
-
-  const loadStoreData = async () => {
-    try {
-      setLoadingData(true)
-      
-      const u = user as { permissions?: string[] }
-      const useManagerEndpoint = hasAnyPermission(u, [
-        'store:manager',
-        'route:/store-management',
-        'store_manager',
-      ])
-      const apiEndpoint = useManagerEndpoint
-        ? '/api/dashboard/store-manager'
-        : '/api/dashboard/store-staff'
-
-      // Fetch dashboard data
-      const response = await fetch(apiEndpoint, {
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        
-        // Set store info
-        if (data.store) {
-          setStoreInfo(data.store)
-        } else {
-          // Mock store info if not available
-          setStoreInfo({
-            id: 'ST-001',
-            name: user?.storeName || 'Main Store',
-            code: 'ST-001',
-            location: 'Mumbai',
-            address: '123 Main Street, Mumbai, Maharashtra 400001',
-            phone: '+91 98765 43210',
-            email: 'store@company.com',
-            manager: user?.name || 'Store Manager',
-            status: 'active'
-          })
-        }
-
-        // Set stats
-        if (data.stats) {
-          setStats(data.stats)
-        } else {
-          // Mock stats if not available
-          setStats({
-            dailySales: 50000,
-            monthlySales: 1200000,
-            monthlyTarget: 1500000,
-            salesGrowth: 8.5,
-            inventoryValue: 200000,
-            lowStockItems: 5,
-            totalStaff: 12,
-            activeStaff: 8,
-            customerVisits: 150,
-            transactions: 45
-          })
-        }
-
-        // Set recent transactions
-        if (data.recentTransactions) {
-          setRecentTransactions(data.recentTransactions)
-        } else {
-          // Mock transactions
-          setRecentTransactions([
-            { id: 'TXN-001', type: 'sale', amount: 2500, items: 3, customer: 'Customer A', time: '10:30 AM', status: 'completed' },
-            { id: 'TXN-002', type: 'sale', amount: 1500, items: 2, customer: 'Customer B', time: '10:15 AM', status: 'completed' },
-            { id: 'TXN-003', type: 'return', amount: 800, items: 1, customer: 'Customer C', time: '10:00 AM', status: 'completed' },
-            { id: 'TXN-004', type: 'sale', amount: 3200, items: 5, customer: 'Customer D', time: '9:45 AM', status: 'completed' },
-            { id: 'TXN-005', type: 'sale', amount: 1800, items: 2, time: '9:30 AM', status: 'pending' }
-          ])
-        }
-
-        // Set low stock items
-        if (data.lowStockItems) {
-          setLowStockItems(data.lowStockItems)
-        } else {
-          // Mock low stock items
-          setLowStockItems([
-            { id: '1', name: 'Product A', sku: 'SKU-001', currentStock: 5, minStock: 10, category: 'Electronics' },
-            { id: '2', name: 'Product B', sku: 'SKU-002', currentStock: 3, minStock: 15, category: 'Clothing' },
-            { id: '3', name: 'Product C', sku: 'SKU-003', currentStock: 8, minStock: 20, category: 'Accessories' }
-          ])
-        }
-
-        // Set staff members
-        if (data.staff) {
-          setStaffMembers(data.staff)
-        } else {
-          // Mock staff
-          setStaffMembers([
-            { id: '1', name: 'John Doe', role: 'Cashier', status: 'active', shift: 'Morning' },
-            { id: '2', name: 'Jane Smith', role: 'Sales Associate', status: 'active', shift: 'Morning' },
-            { id: '3', name: 'Bob Wilson', role: 'Store Associate', status: 'on-break', shift: 'Afternoon' },
-            { id: '4', name: 'Alice Brown', role: 'Cashier', status: 'active', shift: 'Afternoon' }
-          ])
-        }
-      } else {
-        // Use mock data if API fails
-        setStoreInfo({
-          id: 'ST-001',
-          name: user?.storeName || 'Main Store',
-          code: 'ST-001',
-          location: 'Mumbai',
-          address: '123 Main Street, Mumbai, Maharashtra 400001',
-          phone: '+91 98765 43210',
-          email: 'store@company.com',
-          manager: user?.name || 'Store Manager',
-          status: 'active'
-        })
-        setStats({
-          dailySales: 50000,
-          monthlySales: 1200000,
-          monthlyTarget: 1500000,
-          salesGrowth: 8.5,
-          inventoryValue: 200000,
-          lowStockItems: 5,
-          totalStaff: 12,
-          activeStaff: 8,
-          customerVisits: 150,
-          transactions: 45
-        })
-      }
-    } catch (error) {
-      console.error('Error loading store data:', error)
-      // Use mock data on error
-      setStoreInfo({
-        id: 'ST-001',
-        name: user?.storeName || 'Main Store',
-        code: 'ST-001',
-        location: 'Mumbai',
-        address: '123 Main Street, Mumbai, Maharashtra 400001',
-        phone: '+91 98765 43210',
-        email: 'store@company.com',
-        manager: user?.name || 'Store Manager',
-        status: 'active'
-      })
-      setStats({
-        dailySales: 50000,
-        monthlySales: 1200000,
-        monthlyTarget: 1500000,
-        salesGrowth: 8.5,
-        inventoryValue: 200000,
-        lowStockItems: 5,
-        totalStaff: 12,
-        activeStaff: 8,
-        customerVisits: 150,
-        transactions: 45
-      })
-    } finally {
-      setLoadingData(false)
-    }
-  }
-
   const handleRefresh = async () => {
-    setRefreshing(true)
-    await loadStoreData()
-    setRefreshing(false)
+    await storeQuery.refetch()
   }
+
+  const bundle = storeQuery.data
+  const refreshing = storeQuery.isFetching && Boolean(bundle)
 
   // Show loading state
-  if (loading || loadingData) {
+  if (loading || (isAuthenticated && !!user && storeQuery.isLoading)) {
     return (
       <Layout>
         <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
@@ -326,9 +102,11 @@ export default function StoreDashboardPage() {
   }
 
   // If not authenticated, redirect handled in useEffect
-  if (!isAuthenticated || !user || !storeInfo || !stats) {
+  if (!isAuthenticated || !user || !bundle) {
     return null
   }
+
+  const { storeInfo, stats, recentTransactions, lowStockItems, staffMembers } = bundle
 
   const salesTargetPercentage = stats.monthlyTarget > 0 
     ? (stats.monthlySales / stats.monthlyTarget) * 100 
@@ -673,7 +451,7 @@ export default function StoreDashboardPage() {
               <Card>
                 <CardHeader>
                   <CardTitle>Daily Sales Trend</CardTitle>
-                  <CardDescription>Today's performance</CardDescription>
+                  <CardDescription>Today&apos;s performance</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">

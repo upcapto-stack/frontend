@@ -2,6 +2,7 @@
  * Proxy: browser → /api/financial/* → gateway /api/financial/* (Bearer + X-Tenant-Id + optional X-Company-Id).
  */
 import { NextRequest, NextResponse } from 'next/server'
+import { normalizeTenantIdForUpstream } from '@etelios/shared/lib/tenant-resolver'
 import { getApiBaseUrl, getBackendApiUrl } from '@/lib/api-config-helper'
 import {
   getTenantIdFromRequest,
@@ -30,11 +31,14 @@ function forwardHeaders(req: NextRequest, method: string): Record<string, string
   }
   const auth = resolveAuthorizationForUpstream(req)
   if (auth) h.Authorization = auth
-  let tid =
+  const rawTid =
     req.headers.get('x-tenant-id') ||
     req.headers.get('X-Tenant-Id') ||
     getTenantIdFromRequest(req)
-  if (tid) h['X-Tenant-Id'] = tid
+  if (rawTid) {
+    const tid = normalizeTenantIdForUpstream(rawTid) || rawTid.trim()
+    if (tid) h['X-Tenant-Id'] = tid
+  }
   const company =
     req.headers.get('x-company-id') || req.headers.get('X-Company-Id')
   if (company) h['X-Company-Id'] = company
@@ -55,13 +59,14 @@ async function proxy(req: NextRequest, pathSegments: string[]): Promise<NextResp
       ? undefined
       : await req.arrayBuffer()
 
-  const candidates: string[] = []
+  const rawCandidates: string[] = []
   if (BACKEND) {
-    candidates.push(buildFinancialUrl(BACKEND, tail, search))
+    rawCandidates.push(buildFinancialUrl(BACKEND, tail, search))
   }
   if (API_BASE) {
-    candidates.push(buildFinancialUrl(API_BASE, tail, search))
+    rawCandidates.push(buildFinancialUrl(API_BASE, tail, search))
   }
+  const candidates = [...new Set(rawCandidates.filter(Boolean))]
 
   if (candidates.length === 0) {
     return NextResponse.json(
@@ -71,7 +76,8 @@ async function proxy(req: NextRequest, pathSegments: string[]): Promise<NextResp
   }
 
   let lastStatus = 502
-  for (const url of candidates) {
+  for (let i = 0; i < candidates.length; i++) {
+    const url = candidates[i]!
     try {
       const res = await fetch(url, {
         method,
@@ -94,6 +100,10 @@ async function proxy(req: NextRequest, pathSegments: string[]): Promise<NextResp
       if ([400, 401, 403, 404, 409, 412, 422, 429].includes(res.status)) {
         const buf = await res.arrayBuffer()
         const ct = res.headers.get('content-type') || 'application/json'
+        // First host may 404 (e.g. local stub); try remaining distinct upstreams before giving up.
+        if (res.status === 404 && i < candidates.length - 1) {
+          continue
+        }
         return new NextResponse(buf, {
           status: res.status,
           headers: { 'Content-Type': ct },

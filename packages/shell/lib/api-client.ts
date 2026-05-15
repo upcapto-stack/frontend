@@ -180,7 +180,7 @@ apiClient.interceptors.response.use(
       const endpoint = originalRequest?.url || 'unknown endpoint'
       
       // Extract error message with fallbacks
-      let message = responseData?.message || responseData?.error || responseData?.detail || 'An error occurred'
+      const message = responseData?.message || responseData?.error || responseData?.detail || 'An error occurred'
       
       // Include additional error details if available
       const errorDetails = responseData?.errors ? JSON.stringify(responseData.errors) : null

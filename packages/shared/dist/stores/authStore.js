@@ -14,7 +14,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { extractTenantIdFromClaims, normalizeTenantIdValue, resolveTenantSafe } from '../lib/tenant-resolver';
 import { clearTokens as clearAllAuthStorage, getAccessToken, getRefreshToken, readUserDataJson, setAccessToken, setRefreshToken as persistRefreshToken, setUserDataJson, } from '../lib/auth/tokenManager';
-import { mergePermissionsFromJwtPayload, parseEffectiveCodesFromPermissionPayload, effectivePermissionSet, hasAnyPermission, hasWildcard, PLATFORM_SUPER_ADMIN_PERMISSION_CODES, } from '../lib/permissions';
+import { mergePermissionsFromJwtPayload, parseEffectiveCodesFromPermissionPayload, effectivePermissionSet, hasAnyPermission, hasWildcard, PLATFORM_SUPER_ADMIN_IDENTITY_CODES, } from '../lib/permissions';
 /** Compare tenant ids case-insensitively (backend / JWT casing may differ). */
 function tenantKeysMatch(a, b) {
     return String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
@@ -243,7 +243,7 @@ export const useAuthStore = create()(persist((set, get) => {
                             const synth = { permissions: codes };
                             if (codes.length > 0 &&
                                 (hasWildcard(effectivePermissionSet(synth)) ||
-                                    hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES]))) {
+                                    hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES]))) {
                                 platformSuperWithoutTenant = true;
                             }
                         }
@@ -286,13 +286,13 @@ export const useAuthStore = create()(persist((set, get) => {
                     state.isAuthenticated = false;
                     if (typeof window !== 'undefined') {
                         clearAllAuthStorage();
-                        try {
-                            const { getShellLoginUrl } = require('../lib/auth-redirect');
-                            window.location.href = getShellLoginUrl();
-                        }
-                        catch {
+                        void import('../lib/auth-redirect')
+                            .then((m) => {
+                            window.location.href = m.getShellLoginUrl();
+                        })
+                            .catch(() => {
                             window.location.href = '/auth/login';
-                        }
+                        });
                     }
                 }
             }

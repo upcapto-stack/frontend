@@ -21,9 +21,7 @@ export function initSentry() {
                 replaysSessionSampleRate: 0.1, // 10% of sessions
                 replaysOnErrorSampleRate: 1.0, // 100% of error sessions
                 integrations: [
-                    // @ts-ignore - Sentry types may vary
                     Sentry.BrowserTracing && new Sentry.BrowserTracing(),
-                    // @ts-ignore - Sentry types may vary
                     Sentry.Replay && new Sentry.Replay(),
                 ].filter(Boolean),
                 beforeSend(event, hint) {

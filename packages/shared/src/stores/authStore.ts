@@ -374,12 +374,13 @@ export const useAuthStore = create<AuthState>()(
               state.isAuthenticated = false
               if (typeof window !== 'undefined') {
                 clearAllAuthStorage()
-                try {
-                  const { getShellLoginUrl } = require('../lib/auth-redirect')
-                  window.location.href = getShellLoginUrl()
-                } catch {
-                  window.location.href = '/auth/login'
-                }
+                void import('../lib/auth-redirect')
+                  .then((m) => {
+                    window.location.href = m.getShellLoginUrl()
+                  })
+                  .catch(() => {
+                    window.location.href = '/auth/login'
+                  })
               }
             }
           }

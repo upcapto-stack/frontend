@@ -1,11 +1,14 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
-import { getHRMSUrl } from '../lib/microservice-urls'
-import { getEndpointUrl, getWebSocketUrl } from '../lib/microservice-registry'
-import { 
+import { shellQueryKeys } from '../core/api/queryKeys'
+import type { ShellPayrollDeduction } from '../core/api/shellPayrollDeductionsModel'
+import { useShellPayrollDeductionsQuery } from '../hooks/useShellPayrollDeductionsQuery'
+import { getWebSocketUrl } from '../lib/microservice-registry'
+import {
   DollarSign,
   Loader2,
   Calendar,
@@ -15,142 +18,93 @@ import {
   TrendingDown
 } from 'lucide-react'
 
-interface Deduction {
-  id: string
-  employeeCode?: string
-  type: string
-  amount: number
-  description: string
-  category: string
-  effectiveDate: string
-  isActive: boolean
-  month?: number
-  year?: number
-}
-
 interface RealTimeDeductionsProps {
   employeeCode?: string
   showHeader?: boolean
   hrmsUrl?: string
 }
 
-export default function RealTimeDeductions({ 
-  employeeCode, 
+export default function RealTimeDeductions({
+  employeeCode,
   showHeader = true,
-  hrmsUrl
 }: RealTimeDeductionsProps) {
-  // Use helper function if hrmsUrl prop is not provided
-  const effectiveHrmsUrl = hrmsUrl || getHRMSUrl()
-  const [loading, setLoading] = useState(true)
-  const [deductions, setDeductions] = useState<Deduction[]>([])
+  const qc = useQueryClient()
+  const deductionsQuery = useShellPayrollDeductionsQuery(employeeCode)
+  const deductions: ShellPayrollDeduction[] = deductionsQuery.data ?? []
+  const loading = deductionsQuery.isPending
+  const lastUpdated =
+    deductionsQuery.dataUpdatedAt > 0 ? new Date(deductionsQuery.dataUpdatedAt) : null
+
   const [isRealtimeConnected, setIsRealtimeConnected] = useState(false)
-  const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
   useEffect(() => {
-    fetchDeductions()
-    setupRealtimeConnection()
-    
-    return () => {
-      // Cleanup
+    const key = shellQueryKeys.payrollSalaryDeductions(employeeCode ?? '')
+
+    const patchList = (fn: (prev: ShellPayrollDeduction[]) => ShellPayrollDeduction[]) => {
+      qc.setQueryData<ShellPayrollDeduction[]>(key, (prev) => fn(prev ?? []))
     }
-  }, [employeeCode, effectiveHrmsUrl])
 
-  const setupRealtimeConnection = () => {
-    // Check if WebSocket is available
-    if (typeof window !== 'undefined' && (window as any).io) {
-      try {
-        const io = (window as any).io
-        const socketUrl = getWebSocketUrl()
-        
-        const socket = io(socketUrl, {
-          transports: ['websocket', 'polling'],
-          reconnection: true
-        })
+    if (typeof window === 'undefined') return
 
-        socket.on('connect', () => {
-          setIsRealtimeConnected(true)
-          // Join employee-specific room if employeeCode provided
-          if (employeeCode) {
-            socket.emit('join:employee:deductions', { employeeCode })
-          }
-        })
-
-        socket.on('disconnect', () => {
-          setIsRealtimeConnected(false)
-          })
-
-        // Listen for deduction updates
-        socket.on('deduction:created', (data: Deduction) => {
-          if (!employeeCode || data.employeeCode === employeeCode) {
-            setDeductions(prev => {
-              // Check if already exists
-              const exists = prev.find(d => d.id === data.id)
-              if (exists) return prev
-              return [data, ...prev]
-            })
-            setLastUpdated(new Date())
-          }
-        })
-
-        socket.on('deduction:updated', (data: Deduction) => {
-          if (!employeeCode || data.employeeCode === employeeCode) {
-            setDeductions(prev => prev.map(d => d.id === data.id ? data : d))
-            setLastUpdated(new Date())
-          }
-        })
-
-        socket.on('deduction:deleted', (data: { id: string }) => {
-          setDeductions(prev => prev.filter(d => d.id !== data.id))
-          setLastUpdated(new Date())
-        })
-
-        return () => {
-          socket.disconnect()
-        }
-      } catch (error) {
-        setIsRealtimeConnected(false)
-        // Fallback to polling
-        const interval = setInterval(() => {
-          fetchDeductions()
-        }, 10000) // Poll every 10 seconds
-        return () => clearInterval(interval)
-      }
-    } else {
-      // Fallback to polling if WebSocket not available
-      const interval = setInterval(() => {
-        fetchDeductions()
-      }, 10000)
-      return () => clearInterval(interval)
+    type DeductionSocket = {
+      on: (event: string, cb: (...args: unknown[]) => void) => void
+      emit: (event: string, payload?: unknown) => void
+      disconnect: () => void
     }
-  }
 
-  const fetchDeductions = async () => {
+    const ioFactory = (window as unknown as { io?: (url: string, opts?: object) => DeductionSocket }).io
+    if (!ioFactory) {
+      setIsRealtimeConnected(false)
+      return
+    }
+
     try {
-      setLoading(true)
-      const params = new URLSearchParams()
-      if (employeeCode) {
-        params.append('employeeCode', employeeCode)
-      }
-      // Get current month/year
-      const now = new Date()
-      params.append('month', (now.getMonth() + 1).toString())
-      params.append('year', now.getFullYear().toString())
+      const socket = ioFactory(getWebSocketUrl(), {
+        transports: ['websocket', 'polling'],
+        reconnection: true,
+      })
 
-      // Use centralized endpoint resolution
-      const endpointUrl = getEndpointUrl(`/api/payroll/salary/deductions?${params}`)
-      const response = await fetch(endpointUrl)
-      const data = await response.json()
+      socket.on('connect', () => {
+        setIsRealtimeConnected(true)
+        if (employeeCode) {
+          socket.emit('join:employee:deductions', { employeeCode })
+        }
+      })
 
-      if (data.success) {
-        setDeductions(data.data || [])
-        setLastUpdated(new Date())
+      socket.on('disconnect', () => {
+        setIsRealtimeConnected(false)
+      })
+
+      socket.on('deduction:created', (raw: unknown) => {
+        const data = raw as ShellPayrollDeduction
+        if (!employeeCode || data.employeeCode === employeeCode) {
+          patchList((prev) => {
+            if (prev.find((d) => d.id === data.id)) return prev
+            return [data, ...prev]
+          })
+        }
+      })
+
+      socket.on('deduction:updated', (raw: unknown) => {
+        const data = raw as ShellPayrollDeduction
+        if (!employeeCode || data.employeeCode === employeeCode) {
+          patchList((prev) => prev.map((d) => (d.id === data.id ? data : d)))
+        }
+      })
+
+      socket.on('deduction:deleted', (raw: unknown) => {
+        const data = raw as { id: string }
+        patchList((prev) => prev.filter((d) => d.id !== data.id))
+      })
+
+      return () => {
+        socket.disconnect()
       }
-    } catch (error) {
-      console.error('Error fetching deductions:', error)
-    } finally {
-      setLoading(false)
+    } catch {
+      setIsRealtimeConnected(false)
     }
-  }
+    return undefined
+  }, [employeeCode, qc])
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-IN', {
@@ -207,7 +161,8 @@ export default function RealTimeDeductions({
                 </div>
               )}
               <button
-                onClick={fetchDeductions}
+                type="button"
+                onClick={() => void deductionsQuery.refetch()}
                 className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
                 title="Refresh"
               >
@@ -215,11 +170,11 @@ export default function RealTimeDeductions({
               </button>
             </div>
           </div>
-          {lastUpdated && (
+          {lastUpdated ? (
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               Last updated: {lastUpdated.toLocaleTimeString()}
             </p>
-          )}
+          ) : null}
         </CardHeader>
       )}
       <CardContent>
@@ -240,7 +195,6 @@ export default function RealTimeDeductions({
           </div>
         ) : (
           <div className="space-y-3">
-            {/* Summary */}
             <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3 mb-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-red-800 dark:text-red-200">
@@ -252,7 +206,6 @@ export default function RealTimeDeductions({
               </div>
             </div>
 
-            {/* Deductions List */}
             <div className="space-y-2">
               {activeDeductions.map((deduction) => (
                 <div
@@ -294,4 +247,3 @@ export default function RealTimeDeductions({
     </Card>
   )
 }
-

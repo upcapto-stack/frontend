@@ -1,7 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useProducts } from '@etelios/shared/hooks/useProducts'
+import type { Product as SharedProduct } from '@etelios/shared/api/products'
 import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -24,157 +26,41 @@ import {
   Box,
 } from 'lucide-react'
 
-interface Product {
-  id: string
-  name: string
-  sku: string
-  category: string
-  brand?: string
-  price: number
-  stock: number
-  status: 'in_stock' | 'low_stock' | 'out_of_stock'
-  image?: string
-  description?: string
-  barcode?: string
+function toLocalProduct(p: SharedProduct): SharedProduct {
+  const stock = typeof p.stock === 'number' ? p.stock : 0
+  const status: SharedProduct['status'] =
+    p.status ?? (stock === 0 ? 'out_of_stock' : stock < 10 ? 'low_stock' : 'in_stock')
+  return {
+    id: p.id,
+    name: p.name,
+    sku: p.sku ?? '',
+    category: p.category ?? 'Uncategorized',
+    brand: p.brand,
+    price: typeof p.price === 'number' ? p.price : 0,
+    stock,
+    status,
+    image: p.image,
+    description: p.description,
+    barcode: p.barcode,
+  }
 }
 
 export default function POSProductsPage() {
   const router = useRouter()
   const [searchQuery, setSearchQuery] = useState('')
-  const [products, setProducts] = useState<Product[]>([])
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<'all' | 'in_stock' | 'low_stock' | 'out_of_stock'>('all')
-  const [loading, setLoading] = useState(true)
 
-  // Inventory Microservice URL
-  const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3004'
-
-  useEffect(() => {
-    // Fetch products from Inventory microservice
-    const fetchProducts = async () => {
-      try {
-        setLoading(true)
-        // In a real app, you would fetch from Inventory API
-        // const response = await fetch(`${INVENTORY_URL}/api/products`)
-        // const data = await response.json()
-        
-        // Mock data for now - replace with actual API call
-        const mockProducts: Product[] = [
-          {
-            id: '1',
-            name: 'Ray-Ban Aviator Classic',
-            sku: 'RB-3025-001',
-            category: 'Sunglasses',
-            brand: 'Ray-Ban',
-            price: 5999,
-            stock: 45,
-            status: 'in_stock',
-            barcode: '1234567890123',
-            description: 'Classic aviator sunglasses with polarized lenses',
-          },
-          {
-            id: '2',
-            name: 'Oakley Holbrook',
-            sku: 'OK-HB-001',
-            category: 'Sunglasses',
-            brand: 'Oakley',
-            price: 8999,
-            stock: 12,
-            status: 'low_stock',
-            barcode: '1234567890124',
-            description: 'Modern frame with Prizm lens technology',
-          },
-          {
-            id: '3',
-            name: 'Tom Ford TF5156',
-            sku: 'TF-5156-001',
-            category: 'Eyeglasses',
-            brand: 'Tom Ford',
-            price: 24999,
-            stock: 8,
-            status: 'low_stock',
-            barcode: '1234567890125',
-            description: 'Premium acetate frame',
-          },
-          {
-            id: '4',
-            name: 'Gucci GG0061S',
-            sku: 'GC-0061S-001',
-            category: 'Sunglasses',
-            brand: 'Gucci',
-            price: 17999,
-            stock: 0,
-            status: 'out_of_stock',
-            barcode: '1234567890126',
-            description: 'Designer sunglasses with logo details',
-          },
-          {
-            id: '5',
-            name: 'Warby Parker Winston',
-            sku: 'WP-WIN-001',
-            category: 'Eyeglasses',
-            brand: 'Warby Parker',
-            price: 12999,
-            stock: 25,
-            status: 'in_stock',
-            barcode: '1234567890127',
-            description: 'Modern round frame',
-          },
-          {
-            id: '6',
-            name: 'Persol PO3019S',
-            sku: 'PS-3019S-001',
-            category: 'Sunglasses',
-            brand: 'Persol',
-            price: 14999,
-            stock: 30,
-            status: 'in_stock',
-            barcode: '1234567890128',
-            description: 'Iconic Italian design',
-          },
-          {
-            id: '7',
-            name: 'Maui Jim Peahi',
-            sku: 'MJ-PEA-001',
-            category: 'Sunglasses',
-            brand: 'Maui Jim',
-            price: 11999,
-            stock: 5,
-            status: 'low_stock',
-            barcode: '1234567890129',
-            description: 'Polarized lenses with color enhancement',
-          },
-          {
-            id: '8',
-            name: 'Prada PR 01VS',
-            sku: 'PR-01VS-001',
-            category: 'Sunglasses',
-            brand: 'Prada',
-            price: 21999,
-            stock: 15,
-            status: 'in_stock',
-            barcode: '1234567890130',
-            description: 'Luxury frame with logo',
-          },
-        ]
-        setProducts(mockProducts)
-      } catch (error) {
-        console.error('Error fetching products:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchProducts()
-  }, [])
+  const { data, isLoading, isError, error } = useProducts()
+  const products: SharedProduct[] = (data ?? []).map(toLocalProduct)
 
   const filteredProducts = products.filter((product) => {
     const matchesSearch =
       product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.sku.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (product.sku ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.barcode?.includes(searchQuery) ||
       product.brand?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.category.toLowerCase().includes(searchQuery.toLowerCase())
+      (product.category ?? '').toLowerCase().includes(searchQuery.toLowerCase())
 
     const matchesCategory = categoryFilter === 'all' || product.category === categoryFilter
     const matchesStatus = statusFilter === 'all' || product.status === statusFilter
@@ -189,26 +75,25 @@ export default function POSProductsPage() {
     inStock: products.filter((p) => p.status === 'in_stock').length,
     lowStock: products.filter((p) => p.status === 'low_stock').length,
     outOfStock: products.filter((p) => p.status === 'out_of_stock').length,
-    totalValue: products.reduce((sum, p) => sum + p.price * p.stock, 0),
-    totalStock: products.reduce((sum, p) => sum + p.stock, 0),
+    totalValue: products.reduce((sum, p) => sum + (p.price ?? 0) * (p.stock ?? 0), 0),
+    totalStock: products.reduce((sum, p) => sum + (p.stock ?? 0), 0),
   }
 
+  // TODO: confirm exact inventory-mfe routes for view / edit / add product —
+  // current paths assume inventory-mfe exposes /catalog/products/* under basePath /inventory.
   const handleViewDetails = (productId: string) => {
-    // Open product details in Inventory microservice
-    window.open(`${INVENTORY_URL}/catalog/products/${productId}`, '_blank')
+    window.open(`/inventory/catalog/products/${productId}`, '_blank')
   }
 
   const handleEditProduct = (productId: string) => {
-    // Open product edit in Inventory microservice
-    window.open(`${INVENTORY_URL}/catalog/products/${productId}/edit`, '_blank')
+    window.open(`/inventory/catalog/products/${productId}/edit`, '_blank')
   }
 
   const handleAddProduct = () => {
-    // Open add product in Inventory microservice
-    window.open(`${INVENTORY_URL}/catalog/products/new`, '_blank')
+    window.open('/inventory/catalog/products/new', '_blank')
   }
 
-  const handleAddToSale = (product: Product) => {
+  const handleAddToSale = (product: SharedProduct) => {
     // Navigate to billing with product selected
     router.push(`/pos/billing?productId=${product.id}`)
   }
@@ -239,7 +124,7 @@ export default function POSProductsPage() {
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
-              onClick={() => window.open(`${INVENTORY_URL}/catalog/products`, '_blank')}
+              onClick={() => window.open('/inventory/catalog/products', '_blank')}
             >
               <ExternalLink className="h-4 w-4 mr-2" />
               Open Full Catalog
@@ -400,9 +285,13 @@ export default function POSProductsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {loading ? (
+            {isLoading ? (
               <div className="text-center py-12 text-gray-500">
                 Loading products...
+              </div>
+            ) : isError ? (
+              <div className="text-center py-12 text-red-600">
+                {error?.message ?? 'Failed to load products.'}
               </div>
             ) : filteredProducts.length === 0 ? (
               <div className="text-center py-12 text-gray-500">
@@ -455,16 +344,16 @@ export default function POSProductsPage() {
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-gray-600 dark:text-gray-400">Price:</span>
                         <span className="text-lg font-bold text-gray-900 dark:text-white">
-                          ₹{product.price.toLocaleString()}
+                          ₹{(product.price ?? 0).toLocaleString()}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-gray-600 dark:text-gray-400">Stock:</span>
                         <span
                           className={`text-sm font-semibold ${
-                            product.stock > 20
+                            (product.stock ?? 0) > 20
                               ? 'text-green-600'
-                              : product.stock > 0
+                              : (product.stock ?? 0) > 0
                               ? 'text-orange-600'
                               : 'text-red-600'
                           }`}

@@ -69,7 +69,6 @@ export const TENANT_CUSTOMIZATION_RULES = {
   // Pages that ALWAYS use Etelios theme (before login)
   globalThemedPages: [
     '/login',
-    '/register',
     '/forgot-password',
     '/reset-password',
     '/verify-email'

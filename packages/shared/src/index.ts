@@ -38,10 +38,17 @@ export { GlobalThemeToggle, SimpleGlobalThemeToggle } from './components/GlobalT
 export { 
   getModuleUrl, 
   buildModuleUrl, 
+  buildModuleAbsoluteUrl,
   navigateToModule, 
   getModuleReferrer, 
   navigateBackToReferrer 
 } from './lib/cross-module-navigation';
+export {
+  REPORT_HUB_CATALOG,
+  reportHubShellPath,
+  type ReportHubCatalogEntry,
+  type ReportHubPresentation,
+} from './lib/report-hub-catalog';
 export type { ModuleType } from './lib/cross-module-navigation';
 export * from './config/routes';
 
@@ -51,6 +58,7 @@ export {
   resolveShellReferrerUrl,
   resolveShellReferrerUrlFromBrowserStorage,
   hydrateUserPermissionsFromBrowserStorage,
+  isShellMfeRedirectGatewayPath,
   type BrowserStoredUser,
 } from './lib/shell-referrer-from-permissions';
 export * from './lib/rbac';

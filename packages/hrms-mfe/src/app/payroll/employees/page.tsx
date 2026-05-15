@@ -1,0 +1,165 @@
+'use client'
+
+import { useState, useEffect, useMemo } from 'react'
+import Link from 'next/link'
+import AppLayout from '@/components/AppLayout'
+import { usePayrollEmployeesPageQuery } from '@/core/hooks'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Badge } from '@/components/ui/badge'
+import { ArrowLeft, Users, Search, Download, Plus, Edit, Eye, DollarSign, UserCheck, Building, MapPin, Calendar, ChevronLeft, ChevronRight, Filter, Settings } from 'lucide-react'
+
+export default function EmployeeSalaryManagementPage() {
+  const [searchTerm, setSearchTerm] = useState('')
+  const [selectedDepartment, setSelectedDepartment] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('')
+  const [selectedStatus, setSelectedStatus] = useState('')
+  const [selectedLocation, setSelectedLocation] = useState('')
+  const [selectedRecords, setSelectedRecords] = useState<string[]>([])
+  const [selectAll, setSelectAll] = useState(false)
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 10,
+    totalRecords: 0,
+    totalPages: 0,
+    hasNext: false,
+    hasPrev: false
+  })
+
+  const queryParams = useMemo(() => {
+    const p: Record<string, string> = {
+      page: String(pagination.page),
+      limit: String(pagination.limit),
+    }
+    if (searchTerm) p.search = searchTerm
+    if (selectedDepartment && selectedDepartment !== 'All') p.department = selectedDepartment
+    if (selectedCategory && selectedCategory !== 'All') p.category = selectedCategory
+    if (selectedStatus && selectedStatus !== 'All') p.status = selectedStatus
+    if (selectedLocation && selectedLocation !== 'All') p.location = selectedLocation
+    return p
+  }, [
+    pagination.page,
+    pagination.limit,
+    searchTerm,
+    selectedDepartment,
+    selectedCategory,
+    selectedStatus,
+    selectedLocation,
+  ])
+
+  const { data, isPending: loading } = usePayrollEmployeesPageQuery(queryParams)
+  const employees = data?.employees ?? []
+
+  useEffect(() => {
+    if (data?.pagination) {
+      setPagination((prev) => ({
+        ...prev,
+        ...data.pagination,
+      }))
+    }
+  }, [data?.pagination])
+
+  const [departments, setDepartments] = useState<string[]>(['All'])
+  const [categories, setCategories] = useState<string[]>(['All'])
+  const statuses = ['All', 'Active', 'Inactive', 'Pending', 'Suspended']
+  const [locations, setLocations] = useState<string[]>(['All'])
+  const handleSelectRecord = (recordId: string) => {
+    if (selectedRecords.includes(recordId)) {
+      setSelectedRecords(selectedRecords.filter(id => id !== recordId))
+    } else {
+      setSelectedRecords([...selectedRecords, recordId])
+    }
+  }
+
+  const handleSelectAll = () => {
+    if (selectAll) {
+      setSelectedRecords([])
+      setSelectAll(false)
+    } else {
+      setSelectedRecords(employees.map((employee: { id: string }) => employee.id))
+      setSelectAll(true)
+    }
+  }
+
+  const handleBulkEdit = () => {
+    if (selectedRecords.length === 0) {
+      alert('Please select employees first')
+      return
+    }
+    alert(`Bulk editing ${selectedRecords.length} employees`)
+  }
+
+  const handleBulkExport = () => {
+    alert('Exporting selected employee salary data...')
+  }
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0
+    }).format(amount)
+  }
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'Active':
+        return <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">Active</Badge>
+      case 'Inactive':
+        return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">Inactive</Badge>
+      case 'Pending':
+        return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">Pending</Badge>
+      case 'Suspended':
+        return <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">Suspended</Badge>
+      default:
+        return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">{status}</Badge>
+    }
+  }
+
+  return (
+    <AppLayout>
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="mb-4 sm:mb-6 lg:mb-8">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
+            <Link href="/payroll">
+              <Button variant="outline" size="sm" className="flex items-center gap-2">
+                <ArrowLeft className="h-4 w-4" />
+                Back to Payroll
+              </Button>
+            </Link>
+          </div>
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Employee Salary Management</h1>
+            <p className="text-gray-600 dark:text-gray-400 mt-2">Manage employee salaries and compensation</p>
+          </div>
+        </div>
+
+        {/* Content */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Employee Salaries</CardTitle>
+            <CardDescription>View and manage employee salary information</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <p className="text-center py-8">Loading...</p>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-gray-600 dark:text-gray-400">
+                  {employees.length > 0 
+                    ? `Showing ${employees.length} employees`
+                    : 'No employees found'}
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </AppLayout>
+  )
+}

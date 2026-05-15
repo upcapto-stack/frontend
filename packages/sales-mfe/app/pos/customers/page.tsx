@@ -24,19 +24,7 @@ import {
   ExternalLink,
 } from 'lucide-react'
 
-interface Customer {
-  id: string
-  name: string
-  phone: string
-  email: string
-  location?: string
-  status: 'active' | 'inactive'
-  totalOrders: number
-  totalSpent: number
-  lastOrder?: string
-  loyaltyPoints?: number
-  avatar?: string
-}
+import type { Customer } from '@etelios/shared/api/customers'
 
 export default function POSCustomersPage() {
   const router = useRouter()
@@ -61,9 +49,13 @@ export default function POSCustomersPage() {
         const mockCustomers: Customer[] = [
           {
             id: '1',
-            name: 'Raj Kumar',
+            fullName: 'Raj Kumar',
             phone: '+91 98765 43210',
             email: 'raj@example.com',
+            customerType: 'Individual',
+            city: '',
+            state: '',
+            pinCode: '',
             location: 'Mumbai',
             status: 'active',
             totalOrders: 15,
@@ -73,9 +65,13 @@ export default function POSCustomersPage() {
           },
           {
             id: '2',
-            name: 'Priya Sharma',
+            fullName: 'Priya Sharma',
             phone: '+91 87654 32109',
             email: 'priya@example.com',
+            customerType: 'Individual',
+            city: '',
+            state: '',
+            pinCode: '',
             location: 'Delhi',
             status: 'active',
             totalOrders: 8,
@@ -85,9 +81,13 @@ export default function POSCustomersPage() {
           },
           {
             id: '3',
-            name: 'Amit Shah',
+            fullName: 'Amit Shah',
             phone: '+91 76543 21098',
             email: 'amit@example.com',
+            customerType: 'Individual',
+            city: '',
+            state: '',
+            pinCode: '',
             location: 'Bangalore',
             status: 'active',
             totalOrders: 22,
@@ -97,9 +97,13 @@ export default function POSCustomersPage() {
           },
           {
             id: '4',
-            name: 'Sneha Patel',
+            fullName: 'Sneha Patel',
             phone: '+91 65432 10987',
             email: 'sneha@example.com',
+            customerType: 'Individual',
+            city: '',
+            state: '',
+            pinCode: '',
             location: 'Pune',
             status: 'active',
             totalOrders: 12,
@@ -109,9 +113,13 @@ export default function POSCustomersPage() {
           },
           {
             id: '5',
-            name: 'Vikram Singh',
+            fullName: 'Vikram Singh',
             phone: '+91 54321 09876',
             email: 'vikram@example.com',
+            customerType: 'Individual',
+            city: '',
+            state: '',
+            pinCode: '',
             location: 'Chennai',
             status: 'inactive',
             totalOrders: 5,
@@ -133,9 +141,9 @@ export default function POSCustomersPage() {
 
   const filteredCustomers = customers.filter((customer) => {
     const matchesSearch =
-      customer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      customer.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       customer.phone.includes(searchQuery) ||
-      customer.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (customer.email ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       customer.location?.toLowerCase().includes(searchQuery.toLowerCase())
 
     const matchesFilter = filter === 'all' || customer.status === filter
@@ -147,8 +155,8 @@ export default function POSCustomersPage() {
     total: customers.length,
     active: customers.filter((c) => c.status === 'active').length,
     inactive: customers.filter((c) => c.status === 'inactive').length,
-    totalSpent: customers.reduce((sum, c) => sum + c.totalSpent, 0),
-    totalOrders: customers.reduce((sum, c) => sum + c.totalOrders, 0),
+    totalSpent: customers.reduce((sum, c) => sum + (c.totalSpent ?? 0), 0),
+    totalOrders: customers.reduce((sum, c) => sum + (c.totalOrders ?? 0), 0),
   }
 
   const handleViewDetails = (customerId: string) => {
@@ -346,7 +354,7 @@ export default function POSCustomersPage() {
                         {customer.avatar ? (
                           <img
                             src={customer.avatar}
-                            alt={customer.name}
+                            alt={customer.fullName}
                             className="w-full h-full rounded-full object-cover"
                           />
                         ) : (
@@ -356,7 +364,7 @@ export default function POSCustomersPage() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                           <h3 className="font-semibold text-gray-900 dark:text-white text-lg">
-                            {customer.name}
+                            {customer.fullName}
                           </h3>
                           <Badge
                             className={
@@ -389,7 +397,7 @@ export default function POSCustomersPage() {
                             <TrendingUp className="h-3 w-3" />
                             {customer.totalOrders} orders
                           </span>
-                          <span>₹{customer.totalSpent.toLocaleString()} spent</span>
+                          <span>₹{(customer.totalSpent ?? 0).toLocaleString()} spent</span>
                           {customer.loyaltyPoints && (
                             <span>⭐ {customer.loyaltyPoints} points</span>
                           )}

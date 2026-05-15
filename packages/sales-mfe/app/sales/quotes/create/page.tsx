@@ -20,12 +20,9 @@ import {
   Calendar
 } from 'lucide-react'
 
-interface Customer {
-  id: string
-  name: string
-  phone: string
-  email: string
-}
+import type { Customer } from '@etelios/shared/api/customers'
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
+import { salesMfeApiUrl } from '@/lib/sales-mfe-base-path'
 
 interface Product {
   id: string
@@ -43,12 +40,15 @@ export default function CreateQuotePage() {
   const [discount, setDiscount] = useState(0)
   const [validUntil, setValidUntil] = useState('')
   const [notes, setNotes] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [validationError, setValidationError] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   // Mock data
   const mockCustomers: Customer[] = [
-    { id: '1', name: 'Raj Kumar', phone: '+91 98765 43210', email: 'raj@example.com' },
-    { id: '2', name: 'Priya S.', phone: '+91 87654 32109', email: 'priya@example.com' },
-    { id: '3', name: 'Amit Patel', phone: '+91 76543 21098', email: 'amit@example.com' },
+    { id: '1', fullName: 'Raj Kumar', phone: '+91 98765 43210', email: 'raj@example.com', customerType: 'Individual', city: '', state: '', pinCode: '' },
+    { id: '2', fullName: 'Priya S.', phone: '+91 87654 32109', email: 'priya@example.com', customerType: 'Individual', city: '', state: '', pinCode: '' },
+    { id: '3', fullName: 'Amit Patel', phone: '+91 76543 21098', email: 'amit@example.com', customerType: 'Individual', city: '', state: '', pinCode: '' },
   ]
 
   const mockProducts: Product[] = [
@@ -60,7 +60,7 @@ export default function CreateQuotePage() {
 
   const filteredCustomers = customerSearch 
     ? mockCustomers.filter(c => 
-        c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
+        c.fullName.toLowerCase().includes(customerSearch.toLowerCase()) ||
         c.phone.includes(customerSearch)
       )
     : []
@@ -105,20 +105,24 @@ export default function CreateQuotePage() {
   const grandTotal = subtotal - discountAmount + tax
 
   const handleCreateQuote = async () => {
+    setValidationError(null)
+    setSubmitError(null)
+
     if (!selectedCustomer) {
-      alert('Please select a customer')
+      setValidationError('Please select a customer')
       return
     }
     if (quoteItems.length === 0) {
-      alert('Please add at least one product')
+      setValidationError('Please add at least one product')
       return
     }
     if (!validUntil) {
-      alert('Please set a validity date')
+      setValidationError('Please set a validity date')
       return
     }
 
     try {
+      setIsSubmitting(true)
       const quoteData = {
         customerId: selectedCustomer.id,
         items: quoteItems,
@@ -127,16 +131,29 @@ export default function CreateQuotePage() {
         subtotal,
         grandTotal,
         validUntil,
-        notes
+        notes,
       }
-      
-      // Here you would make an API call
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      
-      // Redirect to quotes list
+
+      const res = await fetchWithBrowserAuth(
+        salesMfeApiUrl('/api/sales/quotes'),
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(quoteData),
+        },
+      )
+      if (!res.ok) throw new Error(`Failed to create quote: ${res.status}`)
+      const json = await res.json()
+      if (json.success === false) {
+        throw new Error(typeof json.message === 'string' ? json.message : 'Failed to create quote')
+      }
+
       router.push('/sales/quotes')
     } catch (error) {
       console.error('Error creating quote:', error)
+      setSubmitError(error instanceof Error ? error.message : 'Failed to create quote')
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -190,7 +207,7 @@ export default function CreateQuotePage() {
                           }}
                           className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 last:border-0"
                         >
-                          <p className="font-medium text-black dark:text-white">{customer.name}</p>
+                          <p className="font-medium text-black dark:text-white">{customer.fullName}</p>
                           <p className="text-sm text-gray-600 dark:text-gray-300">{customer.phone}</p>
                         </button>
                       ))}
@@ -202,7 +219,7 @@ export default function CreateQuotePage() {
                   <div className="p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
                     <div className="flex items-center justify-between mb-2">
                       <div>
-                        <p className="font-medium text-black dark:text-white">👤 {selectedCustomer.name}</p>
+                        <p className="font-medium text-black dark:text-white">👤 {selectedCustomer.fullName}</p>
                         <p className="text-sm text-gray-600 dark:text-gray-300">📱 {selectedCustomer.phone}</p>
                         <p className="text-sm text-gray-600 dark:text-gray-300">✉️ {selectedCustomer.email}</p>
                       </div>
@@ -389,17 +406,25 @@ export default function CreateQuotePage() {
                     variant="outline"
                     onClick={() => router.back()}
                     className="flex-1"
+                    disabled={isSubmitting}
                   >
                     Cancel
                   </Button>
                   <Button
                     onClick={handleCreateQuote}
-                    className="flex-1 bg-orange-400 hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600 text-white"
+                    disabled={isSubmitting}
+                    className="flex-1 bg-orange-400 hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600 text-white disabled:opacity-50"
                   >
                     <Save className="w-4 h-4 mr-2" />
-                    Create Quote
+                    {isSubmitting ? 'Creating...' : 'Create Quote'}
                   </Button>
                 </div>
+                {validationError && (
+                  <div className="text-sm text-red-600 mt-2">{validationError}</div>
+                )}
+                {submitError && (
+                  <div className="text-sm text-red-600 mt-2">{submitError}</div>
+                )}
               </CardContent>
             </Card>
           </div>

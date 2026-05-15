@@ -78,7 +78,7 @@ export default function TenantAnalyticsPage() {
               Tenant Analytics
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              View your company's analytics and metrics
+              View your company&apos;s analytics and metrics
             </p>
           </div>
         </div>

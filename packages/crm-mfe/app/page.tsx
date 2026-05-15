@@ -441,6 +441,18 @@ export default function CRMDashboard() {
               <span className="text-sm">Sales Forecasting</span>
             </button>
 
+            <a
+              href={`${getShellUrl().replace(/\/$/, '')}/reports`}
+              target="_blank"
+              rel="noreferrer"
+              className={`flex items-center space-x-3 p-2 rounded-lg transition-colors w-full text-left ${
+                darkMode ? 'text-gray-300 hover:bg-gray-700 hover:text-white' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+              }`}
+            >
+              <Activity className="h-4 w-4" />
+              <span className="text-sm">Shell reports hub (all modules)</span>
+            </a>
+
             {/* ⚙️ SETTINGS */}
             <h3 className={`text-sm font-semibold mb-3 mt-6 ${darkMode ? 'text-white' : 'text-gray-900'}`}>⚙️ Settings</h3>
 

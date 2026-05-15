@@ -65,13 +65,34 @@ export declare const TENANT_ADMIN_AREA_PERMISSION_CODES: readonly ["route:/tenan
 /** Platform / cross-tenant super-admin MFE (backend must grant one of these). */
 export declare const PLATFORM_SUPER_ADMIN_PERMISSION_CODES: readonly ["platform:super_admin", "super_admin", "admin:platform", "route:/admin/super-admin", "route:/super-admin"];
 /**
+ * Etelios **platform operator** identity only — not `route:*` strings.
+ * Tenants often receive `route:/admin/super-admin` for shell navigation; that must NOT
+ * trigger Admin MFE redirect, “all tenants” navbar, or platform-only shell routes.
+ */
+export declare const PLATFORM_SUPER_ADMIN_IDENTITY_CODES: readonly ["platform:super_admin", "admin:platform"];
+/**
+ * Validates auth-service `defaultLandingPath`: path only, app-root-relative.
+ */
+export declare function parseDefaultLandingPath(raw: unknown): string | null;
+/**
+ * Canonical first path from backend `user.role` when it matches a known product role.
+ * Aligns with HR `getRedirectUrlForRole` intent — **before** wildcard / permission fallbacks.
+ * Returns `null` to continue with {@link resolvePostLoginShellPath} permission logic.
+ */
+export declare function explicitShellPathFromRole(role: unknown): string | null;
+/**
  * Tenant-admin shell area — matches {@link resolvePostLoginShellPath}: permissions first, then admin role fallback.
  */
 export declare function canAccessTenantAdminArea(user: {
     role?: string | null;
     permissions?: string[] | null;
 } | null | undefined): boolean;
-/** Default shell path after login. Super-admin full MFE URL is chosen in LoginForm when needed. */
+/**
+ * Default shell path after login. Auth-service often omits `redirectUrl` — this is the FE contract.
+ * Order: **explicit role map** (superadmin → `/admin/super-admin`, admin → `/tenant-admin`, …) →
+ * wildcard / platform identity / tenant-area permissions → role heuristics → `/dashboard`.
+ * External Admin MFE URL for platform identity is applied in shell `LoginForm` / `/api/auth/login`, not always here.
+ */
 export declare function resolvePostLoginShellPath(user: {
     role?: string | null;
     permissions?: string[] | null;

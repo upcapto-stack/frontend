@@ -4,6 +4,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { classifyError } from '@etelios/shared'
+import { normalizeTenantIdForUpstream } from '@etelios/shared/lib/tenant-resolver'
 
 /**
  * Extract and normalize Authorization header from request
@@ -127,7 +129,10 @@ export function getTenantIdFromRequest(request: NextRequest): string | null {
     request.headers.get('x-tenant-id') ||
     request.headers.get('X-Tenant-Id') ||
     request.headers.get('X-TENANT-ID')
-  if (fromHeader) return fromHeader
+  if (fromHeader) {
+    const n = normalizeTenantIdForUpstream(fromHeader)
+    return n || fromHeader.trim()
+  }
   const authHeader = getAuthHeader(request)
   if (!authHeader) return null
   try {
@@ -257,8 +262,6 @@ export function handleApiError(error: any, response?: Response): { status: numbe
   let classified: { type: string; status: number; message: string; retryable: boolean } | null = null
 
   try {
-    // Dynamic import to avoid circular dependencies
-    const { classifyError } = require('@etelios/shared')
     classified = classifyError(error, response)
   } catch {
     // Fallback to manual classification if import fails

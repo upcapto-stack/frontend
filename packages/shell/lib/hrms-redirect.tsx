@@ -7,6 +7,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { getHRMSUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
+import { appendHrmsShellReturnQueryParam } from '@/lib/hrms-external-return-url'
+import { appendShellAuthToCrossOriginUrl } from '@/lib/append-shell-auth-cross-origin'
 import { resolveShellReferrerUrl } from '@etelios/shared/lib/shell-referrer-from-permissions'
 
 interface HRMSRedirectProps {
@@ -99,8 +101,12 @@ export default function HRMSRedirect({ route }: HRMSRedirectProps) {
       // Mark as redirected to prevent infinite loops
       setHasRedirected(true)
 
-      // Always redirect to full URL (separate app services = different origins)
-      window.location.href = targetUrl
+      // Cross-origin HRMS cannot read Shell sessionStorage — pass return URL once (HRMS strips into hrms_referrer).
+      const targetWithReturn = appendShellAuthToCrossOriginUrl(
+        appendHrmsShellReturnQueryParam(targetUrl, referrerUrl),
+        window.location.origin
+      )
+      window.location.href = targetWithReturn
     } catch (err) {
       console.error('Error redirecting to HRMS:', err)
       setError(`Failed to redirect to HRMS route: ${targetRoute}. Please check configuration.`)

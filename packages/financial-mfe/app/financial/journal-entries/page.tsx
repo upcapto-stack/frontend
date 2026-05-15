@@ -27,20 +27,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 
-interface JournalEntry {
-  id: string;
-  entryNumber: string;
-  date: string;
-  type: 'MANUAL' | 'AUTO' | 'RECURRING' | 'SYSTEM' | 'ADJUSTMENT' | 'CLOSING' | 'REVERSAL' | 'TEMPLATE' | 'BUSINESS' | 'FINANCIAL';
-  description: string;
-  amount: number;
-  status: 'DRAFT' | 'PENDING' | 'APPROVED' | 'POSTED' | 'REJECTED' | 'REVERSED';
-  department: string;
-  requester: string;
-  approver?: string;
-  createdAt: string;
-  updatedAt: string;
-}
+import type { JournalEntry } from '@etelios/shared/api/journalEntry'
 
 interface QuickStats {
   totalEntries: number;

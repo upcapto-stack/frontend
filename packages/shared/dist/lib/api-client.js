@@ -5,10 +5,11 @@
  */
 import axios from 'axios';
 import { useAuthStore } from '../stores/authStore';
-import { resolveTenantSafe } from './tenant-resolver';
+import { normalizeTenantIdForUpstream, resolveTenantSafe } from './tenant-resolver';
 import { getAccessToken, clearTokenKeysOnly } from './auth/tokenManager';
 import { getHrmsAppBasePath } from './auth/hrmsAppBasePath';
 import { refreshAccessTokenSingleFlight, logoutTriggered } from './auth/refreshManager';
+import { redirectToShellLogin } from './auth-redirect';
 // API Configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || '';
 const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000'); // 30 seconds
@@ -256,13 +257,18 @@ apiClient.interceptors.request.use(async (config) => {
         requestUrl.includes('/auth/logout') ||
         requestUrl.includes('/auth/forgot-password') ||
         requestUrl.includes('/auth/reset-password');
-    // CRITICAL: All non-exempt endpoints MUST have tenant context
+    // CRITICAL: All non-exempt endpoints MUST have tenant context.
+    // Prefer JWT tenant (matches gateway TENANT_MISMATCH rules); fallback to store after tenant pick (e.g. superadmin).
     if (!isExemptEndpoint) {
-        let tenantId = user?.tenantId;
-        if (!tenantId && store.token) {
-            const tenantInfo = resolveTenantSafe(store.token);
-            if (tenantInfo?.tenantId)
-                tenantId = tenantInfo.tenantId;
+        let tenantId;
+        if (store.token) {
+            const fromJwt = resolveTenantSafe(store.token);
+            if (fromJwt?.tenantId) {
+                tenantId = normalizeTenantIdForUpstream(fromJwt.tenantId);
+            }
+        }
+        if (!tenantId && user?.tenantId) {
+            tenantId = normalizeTenantIdForUpstream(user.tenantId);
         }
         if (!tenantId) {
             console.error('❌ [api-client] SECURITY: API call blocked - no tenant context', {
@@ -275,7 +281,7 @@ apiClient.interceptors.request.use(async (config) => {
                 `URL: ${requestUrl}. ` +
                 `This is a security error - all tenant-specific APIs require tenantId.`);
         }
-        config.headers['X-Tenant-Id'] = String(tenantId).trim().toLowerCase();
+        config.headers['X-Tenant-Id'] = tenantId;
     }
     // Add idempotency key for POST/PUT/PATCH
     if (['POST', 'PUT', 'PATCH'].includes(config.method?.toUpperCase() || '')) {
@@ -312,11 +318,13 @@ apiClient.interceptors.response.use((response) => {
         if (refreshResult.ok && refreshResult.accessToken) {
             const newToken = refreshResult.accessToken;
             const refreshedStore = useAuthStore.getState();
-            let tenantId = refreshedStore.user?.tenantId;
-            if (!tenantId) {
-                const tenantInfo = resolveTenantSafe(newToken);
-                if (tenantInfo?.tenantId)
-                    tenantId = tenantInfo.tenantId;
+            let tenantId;
+            const fromJwt = resolveTenantSafe(newToken);
+            if (fromJwt?.tenantId) {
+                tenantId = normalizeTenantIdForUpstream(fromJwt.tenantId);
+            }
+            if (!tenantId && refreshedStore.user?.tenantId) {
+                tenantId = normalizeTenantIdForUpstream(refreshedStore.user.tenantId);
             }
             originalRequest.headers = {
                 ...originalRequest.headers,
@@ -335,7 +343,6 @@ apiClient.interceptors.response.use((response) => {
                 !accessStillValid &&
                 !DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE) {
                 s2.logout();
-                const { redirectToShellLogin } = require('./auth-redirect');
                 redirectToShellLogin();
             }
             return Promise.reject(error);
@@ -375,7 +382,11 @@ apiClient.interceptors.response.use((response) => {
                 if (isPermissionDenied) {
                     // GET to optional read endpoints (e.g. time-tracking): log at debug so UI can show empty data without noisy console
                     const method = (originalRequest?.method || '').toLowerCase();
-                    const isOptionalRead = method === 'get' && /\/api\/hr\/time-tracking|\/time-tracking\b/.test(String(endpoint));
+                    const url = String(endpoint);
+                    const isOptionalRead = method === 'get' &&
+                        (/\/api\/hr\/time-tracking|\/time-tracking\b/.test(url) ||
+                            // Managers often cannot call GET /permission/user/:id (admin-only upstream); self-hydration is optional.
+                            /\/api\/permission\/user\/[^/?]+\s*$/i.test(url.split('?')[0] || url));
                     if (isOptionalRead) {
                         console.debug(`Permission denied (optional read) [${endpoint}]:`, message, reqHint);
                     }
@@ -445,13 +456,8 @@ export const apiUtils = {
      * Make authenticated API request
      */
     async request(config) {
-        try {
-            const response = await apiClient(config);
-            return response.data;
-        }
-        catch (error) {
-            throw error;
-        }
+        const response = await apiClient(config);
+        return response.data;
     },
     /**
      * GET request

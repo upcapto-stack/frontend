@@ -1,6 +1,8 @@
 'use client'
 
 import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
+import { useCustomers } from '@etelios/shared/hooks/useCustomers'
+import type { Customer } from '@etelios/shared/api/customers'
 import React, { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '../../../../components/layout/AdminLayout'
@@ -21,14 +23,6 @@ import {
   Eye,
   Loader2
 } from 'lucide-react'
-
-interface Customer {
-  id: string
-  name: string
-  phone: string
-  email: string
-  company?: string
-}
 
 interface Product {
   id: string
@@ -54,49 +48,15 @@ export default function CreateSalesOrderPage() {
   const [isSavingDraft, setIsSavingDraft] = useState(false)
   
   // API data states
-  const [customers, setCustomers] = useState<Customer[]>([])
   const [products, setProducts] = useState<Product[]>([])
-  const [isLoadingCustomers, setIsLoadingCustomers] = useState(false)
   const [isLoadingProducts, setIsLoadingProducts] = useState(false)
 
-  // Fetch customers from API
-  const fetchCustomers = useCallback(async (searchTerm: string) => {
-    if (!searchTerm || searchTerm.length < 2) {
-      setCustomers([])
-      return
-    }
-    
-    setIsLoadingCustomers(true)
-    try {
-      const response = await fetchWithBrowserAuth(`/api/customers?search=${encodeURIComponent(searchTerm)}&limit=10`)
-      if (response.ok) {
-        const data = await response.json()
-        if (data.success && data.data?.customers) {
-          const mappedCustomers = data.data.customers.map((c: any) => ({
-            id: c.id.toString(),
-            name: c.name || c.contact_person || c.company_name || 'Unknown',
-            phone: c.phone || '',
-            email: c.email || '',
-            company: c.company || c.company_name || ''
-          }))
-          setCustomers(mappedCustomers)
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching customers:', error)
-      // Fallback to mock data on error
-      const mockCustomers: Customer[] = [
-        { id: '1', name: 'Raj Kumar', phone: '+91 98765 43210', email: 'raj@example.com' },
-        { id: '2', name: 'Priya S.', phone: '+91 87654 32109', email: 'priya@example.com' },
-      ]
-      setCustomers(mockCustomers.filter(c => 
-        c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        c.phone.includes(searchTerm)
-      ))
-    } finally {
-      setIsLoadingCustomers(false)
-    }
-  }, [])
+  // Customers via shared hook — query only fires once user types ≥ 2 chars
+  const deferredCustomerSearch = React.useDeferredValue(customerSearch)
+  const { data: customersData, isLoading: isLoadingCustomers } = useCustomers(
+    deferredCustomerSearch.length >= 2 ? deferredCustomerSearch : undefined
+  )
+  const customers: Customer[] = customersData ?? []
 
   // Fetch products from API or use mock
   const fetchProducts = useCallback(async (searchTerm: string) => {
@@ -141,19 +101,6 @@ export default function CreateSalesOrderPage() {
     ))
     setIsLoadingProducts(false)
   }, [])
-
-  // Debounced search for customers
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (customerSearch) {
-        fetchCustomers(customerSearch)
-      } else {
-        setCustomers([])
-      }
-    }, 300)
-
-    return () => clearTimeout(timer)
-  }, [customerSearch, fetchCustomers])
 
   // Debounced search for products
   useEffect(() => {
@@ -227,7 +174,7 @@ export default function CreateSalesOrderPage() {
     try {
       const orderData = {
         customerId: selectedCustomer.id,
-        customerName: selectedCustomer.name,
+        customerName: selectedCustomer.fullName,
         items: orderItems.map(item => ({
           productId: item.id,
           productName: item.name,
@@ -286,7 +233,7 @@ export default function CreateSalesOrderPage() {
     try {
       const orderData = {
         customerId: selectedCustomer.id,
-        customerName: selectedCustomer.name,
+        customerName: selectedCustomer.fullName,
         items: orderItems.map(item => ({
           productId: item.id,
           productName: item.name,
@@ -432,11 +379,10 @@ export default function CreateSalesOrderPage() {
                               onClick={() => {
                                 setSelectedCustomer(customer)
                                 setCustomerSearch('')
-                                setCustomers([])
                               }}
                               className="w-full text-left px-4 py-3 hover:bg-[#F9FAFB] border-b border-[#E5E7EB] last:border-0"
                             >
-                              <p className="font-medium text-[#111827]">{customer.name}</p>
+                              <p className="font-medium text-[#111827]">{customer.fullName}</p>
                               <p className="text-sm text-[#6B7280]">{customer.phone}</p>
                               {customer.company && (
                                 <p className="text-xs text-[#6B7280]">{customer.company}</p>
@@ -462,7 +408,7 @@ export default function CreateSalesOrderPage() {
                     <div className="mt-4 p-4 bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg">
                       <div className="flex items-center justify-between mb-2">
                         <div>
-                          <p className="font-medium text-[#111827]">👤 {selectedCustomer.name}</p>
+                          <p className="font-medium text-[#111827]">👤 {selectedCustomer.fullName}</p>
                           <p className="text-sm text-[#6B7280]">📱 {selectedCustomer.phone}</p>
                           <p className="text-sm text-[#6B7280]">✉️ {selectedCustomer.email}</p>
                         </div>
@@ -635,7 +581,7 @@ export default function CreateSalesOrderPage() {
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="text-sm font-medium text-[#065F46]">
-                            ✓ Coupon "{appliedCoupon}" Applied
+                            ✓ Coupon &quot;{appliedCoupon}&quot; Applied
                             {appliedCoupon === 'SAVE10' && ' - 10% Off'}
                             {appliedCoupon === 'SAVE15' && ' - 15% Off'}
                             {appliedCoupon === 'SAVE20' && ' - 20% Off'}

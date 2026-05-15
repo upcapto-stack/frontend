@@ -1,7 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
+import { salesMfeApiUrl } from '@/lib/sales-mfe-base-path'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -238,62 +241,30 @@ export default function OrderManagement() {
     }
   ]
 
-  // Mock orders data
-  useEffect(() => {
-    const mockOrders = [
-      {
-        id: 'ORD-001',
-        customer: 'Raj Kumar',
-        date: '2024-01-15',
-        items: 4,
-        value: 74930,
-        status: 'completed',
-        payment: 'paid',
-        store: 'Store A'
-      },
-      {
-        id: 'ORD-002',
-        customer: 'Priya Sharma',
-        date: '2024-01-15',
-        items: 2,
-        value: 25000,
-        status: 'pending',
-        payment: 'pending',
-        store: 'Store B'
-      },
-      {
-        id: 'ORD-003',
-        customer: 'Amit Singh',
-        date: '2024-01-14',
-        items: 3,
-        value: 45000,
-        status: 'completed',
-        payment: 'paid',
-        store: 'Store A'
-      },
-      {
-        id: 'ORD-004',
-        customer: 'Sarah Wilson',
-        date: '2024-01-14',
-        items: 1,
-        value: 15000,
-        status: 'cancelled',
-        payment: 'failed',
-        store: 'Store C'
-      },
-      {
-        id: 'ORD-005',
-        customer: 'Mike Chen',
-        date: '2024-01-13',
-        items: 5,
-        value: 95000,
-        status: 'completed',
-        payment: 'paid',
-        store: 'Store B'
+  // Fetch orders from the sales BFF proxy. Local `orders` state is kept so
+  // the bulk-action handlers (which already call setOrders) keep working;
+  // a refetch will overwrite local edits, which is the right semantics.
+  const { data: serverOrders, isLoading: isLoadingOrders, isError, error } = useQuery<Record<string, unknown>[], Error>({
+    queryKey: ['sales-orders'],
+    queryFn: async () => {
+      const res = await fetchWithBrowserAuth(salesMfeApiUrl('/api/sales/orders'))
+      if (!res.ok) throw new Error(`Failed to load orders: ${res.status} ${res.statusText}`)
+      const json = await res.json() as Record<string, unknown>
+      if (json.success === false) {
+        throw new Error(typeof json.message === 'string' ? json.message : 'Failed to load orders')
       }
-    ]
-    setOrders(mockOrders)
-  }, [])
+      const payload: unknown = json.data ?? json
+      if (Array.isArray(payload)) return payload as Record<string, unknown>[]
+      if (payload && typeof payload === 'object' && Array.isArray((payload as { orders?: unknown }).orders)) {
+        return (payload as { orders: Record<string, unknown>[] }).orders
+      }
+      throw new Error('Sales orders API returned unexpected payload shape.')
+    },
+  })
+
+  useEffect(() => {
+    if (serverOrders) setOrders(serverOrders)
+  }, [serverOrders])
 
   // Filter options
   const statusOptions = ['All Status', 'Completed', 'Pending', 'Cancelled', 'Processing']
@@ -560,6 +531,16 @@ export default function OrderManagement() {
               </CardDescription>
             </CardHeader>
             <CardContent className="p-4 sm:p-6">
+              {isLoadingOrders && (
+                <div className="text-center py-8 text-sm text-gray-500 dark:text-gray-400">
+                  Loading orders...
+                </div>
+              )}
+              {isError && (
+                <div className="text-center py-8 text-sm text-red-600 dark:text-red-400">
+                  {error?.message ?? 'Failed to load orders.'}
+                </div>
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead className="bg-gray-50 dark:bg-gray-700/50">

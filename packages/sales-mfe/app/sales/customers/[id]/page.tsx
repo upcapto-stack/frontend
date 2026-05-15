@@ -5,48 +5,16 @@ import { useRouter, useParams } from 'next/navigation'
 import AdminLayout from '../../../../components/layout/AdminLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { 
-  ArrowLeft, 
-  Edit, 
+import {
+  ArrowLeft,
+  Edit,
   MoreVertical,
   User,
   Phone,
   Mail,
-  MapPin,
-  Calendar,
-  Store,
-  ShoppingBag,
-  TrendingUp,
-  Award,
   FileText,
-  Eye
 } from 'lucide-react'
-
-interface Customer {
-  id: string
-  name: string
-  phone: string
-  email: string
-  customerId: string
-  type: string
-  address: string
-  city: string
-  state: string
-  pincode: string
-  gstin?: string
-  dob?: string
-  gender?: string
-  preferredStore?: string
-  totalOrders: number
-  lastPurchase: string
-  lastPurchaseAmount: number
-  loyaltyPoints: number
-  lifetimeValue: number
-  avgOrderValue: number
-  totalSpent: number
-  returnsCount: number
-}
+import { useCustomer } from '@etelios/shared/hooks/useCustomers'
 
 export default function CustomerProfilePage() {
   const router = useRouter()
@@ -54,40 +22,37 @@ export default function CustomerProfilePage() {
   const customerId = params?.id != null ? String(params.id) : ''
   const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'prescriptions' | 'activity'>('overview')
 
-  const [customer] = useState<Customer>({
-    id: customerId,
-    name: 'Raj Kumar',
-    phone: '+91 98765 43210',
-    email: 'raj.kumar@example.com',
-    customerId: 'CUST-2024-001',
-    type: 'Individual',
-    address: '123, Main Street',
-    city: 'Mumbai',
-    state: 'Maharashtra',
-    pincode: '400001',
-    dob: '15/05/1990',
-    gender: 'Male',
-    preferredStore: 'Store #1',
-    totalOrders: 15,
-    lastPurchase: '₹5,230',
-    lastPurchaseAmount: 5230,
-    loyaltyPoints: 450,
-    lifetimeValue: 78450,
-    avgOrderValue: 5230,
-    totalSpent: 78450,
-    returnsCount: 2
-  })
+  const { data: customer, isLoading, isError, error } = useCustomer(customerId)
 
-  const orders = [
-    { id: '1234', date: '15/01/24', items: '2 items', amount: '₹5,230', status: 'Delivered' },
-    { id: '1235', date: '10/01/24', items: '1 item', amount: '₹2,450', status: 'Pending' },
-    { id: '1236', date: '05/01/24', items: '3 items', amount: '₹8,750', status: 'Delivered' }
-  ]
+  if (isLoading) {
+    return (
+      <AdminLayout>
+        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
+          <p className="text-[#6B7280]">Loading customer...</p>
+        </div>
+      </AdminLayout>
+    )
+  }
 
-  const prescriptions = [
-    { id: 'RX1', date: '15/01/24', od: '-2.00', os: '-2.50', type: 'Glasses' },
-    { id: 'RX2', date: '20/12/23', od: '-2.25', os: '-2.75', type: 'Contact' }
-  ]
+  if (isError) {
+    return (
+      <AdminLayout>
+        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
+          <p className="text-red-600">{error?.message ?? 'Failed to load customer.'}</p>
+        </div>
+      </AdminLayout>
+    )
+  }
+
+  if (!customer) {
+    return (
+      <AdminLayout>
+        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
+          <p className="text-[#6B7280]">Customer not found.</p>
+        </div>
+      </AdminLayout>
+    )
+  }
 
   return (
     <AdminLayout>
@@ -95,8 +60,8 @@ export default function CustomerProfilePage() {
         {/* Header Bar */}
         <div className="bg-white border-b border-[#E5E7EB] h-16 flex items-center justify-between px-6">
           <div className="flex items-center space-x-4">
-            <Button 
-              variant="ghost" 
+            <Button
+              variant="ghost"
               size="icon"
               onClick={() => router.back()}
               className="h-10 w-10"
@@ -106,7 +71,7 @@ export default function CustomerProfilePage() {
             <h1 className="text-xl font-semibold text-[#111827]">Customer Profile</h1>
           </div>
           <div className="flex items-center space-x-2">
-            <Button 
+            <Button
               variant="outline"
               onClick={() => router.push(`/sales/customers/${customerId}/edit`)}
               className="h-10 px-4 border border-[#E5E7EB] rounded-lg"
@@ -131,7 +96,7 @@ export default function CustomerProfilePage() {
 
               {/* Customer Info */}
               <div className="flex-1 text-white">
-                <h2 className="text-2xl font-bold mb-2">{customer.name}</h2>
+                <h2 className="text-2xl font-bold mb-2">{customer.fullName}</h2>
                 <div className="grid grid-cols-2 gap-4 mb-4">
                   <div className="flex items-center space-x-2">
                     <Phone className="h-4 w-4 opacity-90" />
@@ -147,7 +112,7 @@ export default function CustomerProfilePage() {
                   </div>
                   <div className="flex items-center space-x-2">
                     <User className="h-4 w-4 opacity-90" />
-                    <span className="text-sm opacity-90">Type: {customer.type}</span>
+                    <span className="text-sm opacity-90">Type: {customer.customerType}</span>
                   </div>
                 </div>
 
@@ -155,17 +120,18 @@ export default function CustomerProfilePage() {
                 <div className="grid grid-cols-3 gap-4 mt-4">
                   <div className="bg-white/15 backdrop-blur-sm rounded-lg p-4 border border-white/20">
                     <p className="text-xs opacity-90 mb-1">Total Orders</p>
-                    <p className="text-2xl font-bold">{customer.totalOrders}</p>
-                  </div>
-                  <div className="bg-white/15 backdrop-blur-sm rounded-lg p-4 border border-white/20">
-                    <p className="text-xs opacity-90 mb-1">Last Purchase</p>
-                    <p className="text-xl font-bold">{customer.lastPurchase}</p>
-                    <p className="text-xs opacity-75 mt-1">2 days ago</p>
+                    <p className="text-2xl font-bold">{customer.totalOrders ?? 0}</p>
                   </div>
                   <div className="bg-white/15 backdrop-blur-sm rounded-lg p-4 border border-white/20">
                     <p className="text-xs opacity-90 mb-1">Loyalty Points</p>
-                    <p className="text-2xl font-bold">{customer.loyaltyPoints}</p>
+                    <p className="text-2xl font-bold">{customer.loyaltyPoints ?? 0}</p>
                     <p className="text-xs opacity-75 mt-1">Points</p>
+                  </div>
+                  <div className="bg-white/15 backdrop-blur-sm rounded-lg p-4 border border-white/20">
+                    <p className="text-xs opacity-90 mb-1">Avg Order Value</p>
+                    <p className="text-xl font-bold">
+                      ₹{(customer.avgOrderValue ?? 0).toLocaleString()}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -235,7 +201,7 @@ export default function CustomerProfilePage() {
                     <div>
                       <p className="text-sm text-[#6B7280] mb-1">Address</p>
                       <p className="text-sm font-medium text-[#111827]">
-                        {customer.address}, {customer.city}, {customer.state} - {customer.pincode}
+                        {customer.streetAddress}, {customer.city}, {customer.state} - {customer.pinCode}
                       </p>
                     </div>
                     {customer.gstin && (
@@ -265,25 +231,25 @@ export default function CustomerProfilePage() {
                 <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm">
                   <CardContent className="p-5">
                     <p className="text-xs text-[#6B7280] mb-2">Lifetime Value</p>
-                    <p className="text-2xl font-bold text-[#111827]">₹{customer.lifetimeValue.toLocaleString()}</p>
+                    <p className="text-2xl font-bold text-[#111827]">₹{(customer.lifetimeValue ?? 0).toLocaleString()}</p>
                   </CardContent>
                 </Card>
                 <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm">
                   <CardContent className="p-5">
-                    <p className="text-xs text-[#6B7280] mb-2">Average Order Value</p>
-                    <p className="text-2xl font-bold text-[#111827]">₹{customer.avgOrderValue.toLocaleString()}</p>
+                    <p className="text-xs text-[#6B7280] mb-2">Total Orders</p>
+                    <p className="text-2xl font-bold text-[#111827]">{customer.totalOrders ?? 0}</p>
                   </CardContent>
                 </Card>
                 <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm">
                   <CardContent className="p-5">
                     <p className="text-xs text-[#6B7280] mb-2">Total Spent</p>
-                    <p className="text-2xl font-bold text-[#111827]">₹{customer.totalSpent.toLocaleString()}</p>
+                    <p className="text-2xl font-bold text-[#111827]">₹{(customer.totalSpent ?? 0).toLocaleString()}</p>
                   </CardContent>
                 </Card>
                 <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm">
                   <CardContent className="p-5">
                     <p className="text-xs text-[#6B7280] mb-2">Returns Count</p>
-                    <p className="text-2xl font-bold text-[#111827]">{customer.returnsCount}</p>
+                    <p className="text-2xl font-bold text-[#111827]">{customer.returnsCount ?? 0}</p>
                   </CardContent>
                 </Card>
               </div>
@@ -317,35 +283,12 @@ export default function CustomerProfilePage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {orders.map((order, index) => (
-                        <tr key={order.id} className="h-16 border-b border-[#E5E7EB] hover:bg-[#F9FAFB]">
-                          <td className="px-4 text-sm text-[#111827]">{order.id}</td>
-                          <td className="px-4 text-sm text-[#111827]">{order.date}</td>
-                          <td className="px-4 text-sm text-[#111827]">{order.items}</td>
-                          <td className="px-4 text-sm font-medium text-[#111827]">{order.amount}</td>
-                          <td className="px-4">
-                            <Badge 
-                              className={
-                                order.status === 'Delivered' 
-                                  ? 'bg-[#D1FAE5] text-[#065F46]' 
-                                  : 'bg-[#FEF3C7] text-[#92400E]'
-                              }
-                            >
-                              {order.status}
-                            </Badge>
-                          </td>
-                          <td className="px-4">
-                            <Button 
-                              variant="ghost" 
-                              size="icon"
-                              onClick={() => router.push(`/sales/orders/${order.id}`)}
-                              className="h-8 w-8"
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
+                      <tr>
+                        <td colSpan={6} className="px-4 py-8 text-center text-sm text-[#6B7280]">
+                          {/* TODO: wire to orders-by-customer endpoint — confirm with Rudraksh */}
+                          Orders will appear here once connected to backend.
+                        </td>
+                      </tr>
                     </tbody>
                   </table>
                 </div>
@@ -358,7 +301,7 @@ export default function CustomerProfilePage() {
               <CardHeader className="border-b border-[#E5E7EB]">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-lg font-semibold text-[#111827]">Prescriptions</CardTitle>
-                  <Button 
+                  <Button
                     onClick={() => router.push(`/sales/customers/${customerId}/prescriptions/new`)}
                     className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
                   >
@@ -380,20 +323,12 @@ export default function CustomerProfilePage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {prescriptions.map((rx, index) => (
-                        <tr key={rx.id} className="h-16 border-b border-[#E5E7EB] hover:bg-[#F9FAFB]">
-                          <td className="px-4 text-sm text-[#111827]">{rx.id}</td>
-                          <td className="px-4 text-sm text-[#111827]">{rx.date}</td>
-                          <td className="px-4 text-sm text-[#111827]">{rx.od}</td>
-                          <td className="px-4 text-sm text-[#111827]">{rx.os}</td>
-                          <td className="px-4 text-sm text-[#111827]">{rx.type}</td>
-                          <td className="px-4">
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
+                      <tr>
+                        <td colSpan={6} className="px-4 py-8 text-center text-sm text-[#6B7280]">
+                          {/* TODO: wire to prescriptions-by-customer endpoint */}
+                          Prescriptions will appear here once connected to backend.
+                        </td>
+                      </tr>
                     </tbody>
                   </table>
                 </div>
@@ -407,29 +342,10 @@ export default function CustomerProfilePage() {
                 <CardTitle className="text-lg font-semibold text-[#111827]">Activity Timeline</CardTitle>
               </CardHeader>
               <CardContent className="p-6">
-                <div className="space-y-4">
-                  <div className="flex items-start space-x-4">
-                    <div className="w-2 h-2 rounded-full bg-[#2563EB] mt-2"></div>
-                    <div className="flex-1">
-                      <p className="text-sm text-[#111827]">Order #1234 created</p>
-                      <p className="text-xs text-[#6B7280] mt-1">15/01/2024 10:30 AM</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start space-x-4">
-                    <div className="w-2 h-2 rounded-full bg-[#10B981] mt-2"></div>
-                    <div className="flex-1">
-                      <p className="text-sm text-[#111827]">Payment received ₹5,230</p>
-                      <p className="text-xs text-[#6B7280] mt-1">15/01/2024 10:35 AM</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start space-x-4">
-                    <div className="w-2 h-2 rounded-full bg-[#10B981] mt-2"></div>
-                    <div className="flex-1">
-                      <p className="text-sm text-[#111827]">Prescription RX1 added</p>
-                      <p className="text-xs text-[#6B7280] mt-1">15/01/2024 11:00 AM</p>
-                    </div>
-                  </div>
-                </div>
+                <p className="text-sm text-[#6B7280]">
+                  {/* TODO: wire to customer activity endpoint */}
+                  Activity will appear here once connected to backend.
+                </p>
               </CardContent>
             </Card>
           )}
@@ -438,14 +354,3 @@ export default function CustomerProfilePage() {
     </AdminLayout>
   )
 }
-
-
-
-
-
-
-
-
-
-
-

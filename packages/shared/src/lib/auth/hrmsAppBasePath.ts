@@ -9,7 +9,8 @@ export function getHrmsAppBasePath(): string {
     const runtime = typeof w.__BASE_PATH__ === 'string' ? w.__BASE_PATH__.trim().replace(/\/+$/, '') : ''
     if (runtime) return runtime
     try {
-      if (window.location.pathname.startsWith('/hrms')) return '/hrms'
+      const p = window.location.pathname
+      if (p.startsWith('/hrms')) return '/hrms'
     } catch {
       /* ignore */
     }

@@ -3,6 +3,8 @@
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { getHRMSUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
+import { appendHrmsShellReturnQueryParam } from '@/lib/hrms-external-return-url'
+import { appendShellAuthToCrossOriginUrl } from '@/lib/append-shell-auth-cross-origin'
 import { getShellReferrerForStoredSession } from '@/lib/shell-referrer-from-permissions'
 
 type Props = {
@@ -53,7 +55,10 @@ export function HrmsSegmentCatchAll({ segment, loadingLabel = 'HR module' }: Pro
       }
 
       const targetUrl = buildMicroserviceUrl(HRMS_URL, fullPath)
-      window.location.href = targetUrl
+      window.location.href = appendShellAuthToCrossOriginUrl(
+        appendHrmsShellReturnQueryParam(targetUrl, referrerUrl),
+        window.location.origin
+      )
     } catch (err) {
       console.error('HrmsSegmentCatchAll redirect error:', err)
       const SHELL_URL = getShellUrl()

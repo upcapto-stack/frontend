@@ -92,7 +92,7 @@ export default function TenantBrandingPage() {
               Branding & Theme
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              Customize your company's branding and appearance
+              Customize your company&apos;s branding and appearance
             </p>
           </div>
         </div>
@@ -100,7 +100,7 @@ export default function TenantBrandingPage() {
         <Card className="mb-6">
           <CardHeader>
             <CardTitle>Company Branding</CardTitle>
-            <CardDescription>Configure your company's visual identity</CardDescription>
+            <CardDescription>Configure your company&apos;s visual identity</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div>

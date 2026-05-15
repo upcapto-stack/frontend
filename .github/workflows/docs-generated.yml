@@ -1,0 +1,33 @@
+name: Docs generated drift
+
+on:
+  pull_request:
+    paths:
+      - 'packages/**'
+      - 'tools/**'
+      - 'docs/generated/**'
+      - '.github/workflows/docs-generated.yml'
+      - 'package.json'
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Regenerate docs/generated artifacts
+        run: |
+          node tools/generate-code-manifests.mjs
+          node tools/generate-shell-page-classification.mjs
+          node tools/generate-hrms-attendance-payroll-api-verbs.mjs
+          node tools/merge-full-system-documentation.mjs
+          node tools/build-repo-documentation-complete.mjs
+
+      - name: Fail on drift (generated + repo-wide doc)
+        run: git diff --exit-code docs/generated docs/REPO_DOCUMENTATION_COMPLETE.md

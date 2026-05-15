@@ -134,7 +134,7 @@ class PerformanceMonitor {
     
     // Log slow API calls (sanitize URL to prevent exposing sensitive information)
     if (responseTime > 1000) {
-      const sanitizedUrl = url.replace(/https?:\/\/[^\/]+/, '[backend]')
+      const sanitizedUrl = url.replace(/https?:\/\/[^/]+/, '[backend]')
       console.warn(`Slow API call: ${sanitizedUrl} took ${responseTime}ms`);
     }
   }

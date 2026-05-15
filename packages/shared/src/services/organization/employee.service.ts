@@ -391,7 +391,7 @@ export class EmployeeService {
     includeSubDepartments: boolean = false,
     departments: Department[] = []
   ): Employee[] {
-    let deptIds = [departmentId]
+    const deptIds = [departmentId]
 
     if (includeSubDepartments) {
       const subDepts = DepartmentService.getSubDepartments(departmentId, departments)

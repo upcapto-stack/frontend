@@ -1,8 +1,9 @@
 'use client'
 
-import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { useSalesTerritoriesList } from '@/hooks/useSalesTerritoriesList'
+import { useDeleteSalesTerritory } from '@/hooks/useSalesTerritoryMutations'
 import AdminLayout from '../../../components/layout/AdminLayout'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -45,72 +46,51 @@ interface Territory {
 
 export default function SalesTerritoriesPage() {
   const router = useRouter()
+  const searchTermRef = useRef('')
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [regionFilter, setRegionFilter] = useState<string>('all')
   const [currentPage, setCurrentPage] = useState(1)
-  const [loading, setLoading] = useState(false)
-  const [territories, setTerritories] = useState<Territory[]>([])
-  const [stats, setStats] = useState({
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const itemsPerPage = 20
+
+  const territoriesQuery = useSalesTerritoriesList({
+    search: debouncedSearch,
+    status: statusFilter,
+    region: regionFilter,
+    page: currentPage,
+    limit: itemsPerPage,
+  })
+  const deleteTerritoryMutation = useDeleteSalesTerritory()
+
+  const territories = (territoriesQuery.data?.territories ?? []) as Territory[]
+  const stats = territoriesQuery.data?.stats ?? {
     total: 0,
     active: 0,
     pending: 0,
     totalCustomers: 0,
     totalRevenue: 0,
-    targetRevenue: 0
-  })
-  const itemsPerPage = 20
-
-  // Fetch territories from API
-  const fetchTerritories = async () => {
-    setLoading(true)
-    try {
-      const params = new URLSearchParams()
-      if (searchTerm) params.append('search', searchTerm)
-      if (statusFilter !== 'all') params.append('status', statusFilter)
-      if (regionFilter !== 'all') params.append('region', regionFilter)
-      params.append('page', currentPage.toString())
-      params.append('limit', itemsPerPage.toString())
-
-      const response = await fetchWithBrowserAuth(`/api/territories?${params.toString()}`)
-      const result = await response.json()
-      
-      if (result.success) {
-        setTerritories(result.data.territories || [])
-        // Calculate stats
-        const allTerritories = result.data.territories || []
-        setStats({
-          total: result.data.pagination?.total || allTerritories.length,
-          active: allTerritories.filter((t: Territory) => t.status === 'Active').length,
-          pending: allTerritories.filter((t: Territory) => t.status === 'Pending').length,
-          totalCustomers: allTerritories.reduce((sum: number, t: Territory) => sum + t.totalCustomers, 0),
-          totalRevenue: allTerritories.reduce((sum: number, t: Territory) => sum + t.totalRevenue, 0),
-          targetRevenue: allTerritories.reduce((sum: number, t: Territory) => sum + t.targetRevenue, 0)
-        })
-      }
-    } catch (error) {
-      console.error('Error fetching territories:', error)
-    } finally {
-      setLoading(false)
-    }
+    targetRevenue: 0,
   }
+  const loading = territoriesQuery.isPending
+
+  searchTermRef.current = searchTerm
 
   useEffect(() => {
-    fetchTerritories()
-  }, [currentPage, statusFilter, regionFilter])
-
-  // Debounce search
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (currentPage === 1) {
-        fetchTerritories()
-      } else {
-        setCurrentPage(1)
-      }
-    }, 500)
-
+    const timer = setTimeout(() => setDebouncedSearch(searchTermRef.current), 500)
     return () => clearTimeout(timer)
   }, [searchTerm])
+
+  useEffect(() => {
+    if (currentPage !== 1) {
+      setCurrentPage(1)
+    }
+  }, [debouncedSearch])
+
+  /** When status/region changes, legacy fetch used latest `searchTerm` immediately (not debounced). */
+  useEffect(() => {
+    setDebouncedSearch(searchTermRef.current)
+  }, [statusFilter, regionFilter])
 
   const filteredTerritories = territories.filter(territory => {
     const matchesSearch = 
@@ -160,15 +140,9 @@ export default function SalesTerritoriesPage() {
 
   const handleDeleteTerritory = async (territoryId: string) => {
     if (!confirm('Are you sure you want to delete this territory?')) return
-    
+
     try {
-      const response = await fetchWithBrowserAuth(`/api/territories/${territoryId}`, {
-        method: 'DELETE'
-      })
-      
-      if (response.ok) {
-        fetchTerritories()
-      }
+      await deleteTerritoryMutation.mutateAsync(territoryId)
     } catch (error) {
       console.error('Error deleting territory:', error)
     }
@@ -487,6 +461,7 @@ export default function SalesTerritoriesPage() {
                                       e.stopPropagation()
                                       handleDeleteTerritory(territory.id)
                                     }}
+                                    disabled={deleteTerritoryMutation.isPending}
                                     className="h-8 w-8 rounded-md hover:bg-red-50"
                                     title="Delete Territory"
                                   >

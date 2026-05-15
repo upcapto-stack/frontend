@@ -35,3 +35,4 @@ export { resolveTenantFromToken, resolveTenantSafe, normalizeTenantIdForUpstream
 export type { TenantInfo } from './lib/tenant-resolver';
 export { TenantProvider, useTenantContext, useTenantId, useTenantIdSafe } from './contexts/TenantContext';
 export { toDisplayTime, toDisplayLocation, safeAttendanceDisplay } from './lib/format-attendance';
+export { stripEmptyStringGpsFields } from './lib/attendance-request-sanitize';

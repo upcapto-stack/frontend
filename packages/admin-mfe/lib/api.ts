@@ -2,6 +2,7 @@
 // All URLs are constructed from a single base URL: NEXT_PUBLIC_API_BASE_URL
 
 import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
+import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
 // Set this in your Azure App Service Configuration:
 // - NEXT_PUBLIC_API_BASE_URL = https://your-api-url.com/api
 
@@ -11,7 +12,6 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 function readAccessToken(): string | null {
   if (typeof window === 'undefined') return null
   try {
-    const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
     return getAccessToken()
   } catch {
     return localStorage.getItem('auth-token') || localStorage.getItem('access_token')
