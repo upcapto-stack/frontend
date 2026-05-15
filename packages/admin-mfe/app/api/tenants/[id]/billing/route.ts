@@ -22,37 +22,15 @@ function getTenantFromToken(token: string): string | null {
   }
 }
 
-const EMPTY_PAGINATION = { page: 1, per_page: 25, total: 0, total_pages: 0 }
-
-async function safeFetch(url: string, token: string, tenantId: string | null): Promise<Response | null> {
-  try {
-    return await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-        ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
-      },
-      credentials: 'include',
-      signal: AbortSignal.timeout(3000),
-    })
-  } catch {
-    return null
-  }
-}
+const EMPTY_SUMMARY = { mrr: 0, overdue_count: 0, overdue_amount: 0, total_invoices: 0 }
+const EMPTY_BILLING = { success: true, summary: EMPTY_SUMMARY, invoices: [], total: 0 }
 
 /**
- * GET /api/tenants/[id]/billing - per-tenant billing history.
+ * GET /api/tenants/[id]/billing — per-tenant billing (admin v1).
  *
- * Consumer is `getTenantBilling()` typed as
- * `Promise<{ data: BillingRecord[]; pagination: Pagination }>` — so we
- * return `{ data: <array>, pagination: <obj> }` at the top level (no
- * envelope-wrap of the typed payload, just an additional `success` field
- * alongside for clients that read it).
- *
- * Tries /tenants/:id/billing first; falls back to the platform-wide
- * billing/transactions endpoint filtered by tenantId. Both miss → empty
- * array so the UI renders the zero-state instead of erroring out.
+ * Backend ships `{ success, tenantId, summary, invoices, total, page, limit }`
+ * which is the contract the page consumes directly — we spread it through.
+ * 404 / unreachable backend → empty summary + invoices so the UI renders.
  */
 export async function GET(
   request: NextRequest,
@@ -68,34 +46,36 @@ export async function GET(
   }
   const tenantId = getTenantFromToken(token)
 
-  // Primary: dedicated per-tenant billing endpoint.
-  const primary = await safeFetch(`${BACKEND}/tenants/${encodeURIComponent(id)}/billing`, token, tenantId)
-  if (primary?.ok) {
-    const body = await primary.json().catch(() => ({}))
-    const list = Array.isArray(body?.data) ? body.data : Array.isArray(body) ? body : []
-    return NextResponse.json({
-      success: true,
-      data: list,
-      pagination: body?.pagination ?? { ...EMPTY_PAGINATION, total: list.length },
-    })
-  }
+  try {
+    const res = await fetch(
+      `${BACKEND}/admin/v1/tenants/${encodeURIComponent(id)}/billing`,
+      {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+          ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+        },
+        credentials: 'include',
+        signal: AbortSignal.timeout(3000),
+      }
+    )
 
-  // Fallback: platform billing transactions filtered by tenantId.
-  const fallback = await safeFetch(
-    `${BACKEND}/admin/v1/billing/transactions?tenantId=${encodeURIComponent(id)}`,
-    token,
-    tenantId,
-  )
-  if (fallback?.ok) {
-    const body = await fallback.json().catch(() => ({}))
-    const list = Array.isArray(body?.data) ? body.data : Array.isArray(body?.transactions) ? body.transactions : []
-    return NextResponse.json({
-      success: true,
-      data: list,
-      pagination: body?.pagination ?? { ...EMPTY_PAGINATION, total: list.length },
-    })
-  }
+    if (res.ok) {
+      const body = await res.json().catch(() => ({}))
+      return NextResponse.json({ success: true, ...body })
+    }
 
-  // Both endpoints missing — return empty so the UI renders.
-  return NextResponse.json({ success: true, data: [], pagination: EMPTY_PAGINATION })
+    if (res.status === 404) {
+      return NextResponse.json(EMPTY_BILLING)
+    }
+
+    const body = await res.json().catch(() => ({}))
+    return NextResponse.json(
+      { success: false, error: body?.error ?? `Backend error (${res.status})` },
+      { status: res.status }
+    )
+  } catch {
+    return NextResponse.json(EMPTY_BILLING)
+  }
 }

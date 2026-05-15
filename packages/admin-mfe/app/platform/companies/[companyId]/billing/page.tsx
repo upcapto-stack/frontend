@@ -12,7 +12,7 @@ import {
   AlertTriangle, RefreshCw, CheckCircle, Clock, Ban, ExternalLink, Receipt
 } from 'lucide-react'
 import { getTenantBilling } from '@/lib/api/super-admin-api'
-import type { BillingRecord } from '@/lib/api/super-admin.types'
+import type { BillingRecord, TenantBillingSummary } from '@/lib/api/super-admin.types'
 
 interface CompanyBillingPageProps {
   params: Promise<{ companyId: string }>
@@ -28,7 +28,7 @@ function formatDate(iso: string | null): string {
   return new Date(iso).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
-function statusBadge(status: BillingRecord['status']) {
+function statusBadge(status: BillingRecord['status'] | undefined) {
   switch (status) {
     case 'paid':
       return <Badge className="bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400"><CheckCircle className="h-3 w-3 mr-1" />Paid</Badge>
@@ -40,13 +40,16 @@ function statusBadge(status: BillingRecord['status']) {
       return <Badge className="bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400"><Ban className="h-3 w-3 mr-1" />Failed</Badge>
     case 'refunded':
       return <Badge className="bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-300">Refunded</Badge>
+    default:
+      return <Badge variant="outline">Unknown</Badge>
   }
 }
 
 export default function CompanyBillingPage({ params }: CompanyBillingPageProps) {
   const router = useRouter()
   const resolvedParams = use(params)
-  const [records, setRecords] = useState<BillingRecord[]>([])
+  const [summary, setSummary] = useState<TenantBillingSummary | null>(null)
+  const [invoices, setInvoices] = useState<BillingRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -55,7 +58,8 @@ export default function CompanyBillingPage({ params }: CompanyBillingPageProps) 
       setLoading(true)
       setError(null)
       const res = await getTenantBilling(resolvedParams.companyId)
-      setRecords(Array.isArray(res?.data) ? res.data : [])
+      setSummary(res?.summary ?? null)
+      setInvoices(Array.isArray(res?.invoices) ? res.invoices : [])
     } catch (err: unknown) {
       const e = err as { error?: { message?: string } }
       setError(e?.error?.message ?? 'Failed to load billing data')
@@ -65,17 +69,6 @@ export default function CompanyBillingPage({ params }: CompanyBillingPageProps) 
   }, [resolvedParams.companyId])
 
   useEffect(() => { fetchBilling() }, [fetchBilling])
-
-  // Summary derived from invoice list (per-tenant MRR/LTV aren't returned by backend)
-  const totalPaid = records
-    .filter((r) => r?.status === 'paid')
-    .reduce((sum, r) => sum + (r?.amount ?? 0), 0)
-  const totalPending = records
-    .filter((r) => r?.status === 'pending')
-    .reduce((sum, r) => sum + (r?.amount ?? 0), 0)
-  const totalOverdue = records
-    .filter((r) => r?.status === 'overdue')
-    .reduce((sum, r) => sum + (r?.amount ?? 0), 0)
 
   if (loading) {
     return (
@@ -113,6 +106,11 @@ export default function CompanyBillingPage({ params }: CompanyBillingPageProps) 
       </AdminLayout>
     )
   }
+
+  const mrr = summary?.mrr ?? 0
+  const overdueAmount = summary?.overdue_amount ?? 0
+  const overdueCount = summary?.overdue_count ?? 0
+  const totalInvoices = summary?.total_invoices ?? (invoices ?? []).length
 
   return (
     <AdminLayout>
@@ -159,60 +157,64 @@ export default function CompanyBillingPage({ params }: CompanyBillingPageProps) 
           </p>
         </div>
 
-        {/* Summary cards (derived from invoice list) */}
+        {/* Summary cards (from backend summary) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 lg:mb-8">
 
           <Card className="bg-white dark:bg-white/10 backdrop-blur-sm border-gray-200 dark:border-gray-700">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Paid</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">MRR</CardTitle>
               <div className="bg-green-100 dark:bg-green-900/20 p-2 rounded-lg">
                 <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">{formatINR(totalPaid)}</div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">All-time successful payments</p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">{formatINR(mrr)}</div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Monthly recurring revenue</p>
             </CardContent>
           </Card>
 
           <Card className="bg-white dark:bg-white/10 backdrop-blur-sm border-gray-200 dark:border-gray-700">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Pending</CardTitle>
-              <div className="bg-amber-100 dark:bg-amber-900/20 p-2 rounded-lg">
-                <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">{formatINR(totalPending)}</div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Awaiting payment</p>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white dark:bg-white/10 backdrop-blur-sm border-gray-200 dark:border-gray-700">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Overdue</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Overdue Amount</CardTitle>
               <div className="bg-red-100 dark:bg-red-900/20 p-2 rounded-lg">
                 <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className={`text-2xl font-bold ${totalOverdue > 0 ? 'text-red-600' : 'text-gray-900 dark:text-white'}`}>
-                {formatINR(totalOverdue)}
+              <div className={`text-2xl font-bold ${overdueAmount > 0 ? 'text-red-600' : 'text-gray-900 dark:text-white'}`}>
+                {formatINR(overdueAmount)}
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Past due date</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Past due payments</p>
             </CardContent>
           </Card>
 
           <Card className="bg-white dark:bg-white/10 backdrop-blur-sm border-gray-200 dark:border-gray-700">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Invoices</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Overdue Invoices</CardTitle>
+              <div className="bg-amber-100 dark:bg-amber-900/20 p-2 rounded-lg">
+                <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className={`text-2xl font-bold ${overdueCount > 0 ? 'text-red-600' : 'text-gray-900 dark:text-white'}`}>
+                {(overdueCount ?? 0).toLocaleString('en-IN')}
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Count past due</p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white dark:bg-white/10 backdrop-blur-sm border-gray-200 dark:border-gray-700">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Invoices</CardTitle>
               <div className="bg-blue-100 dark:bg-blue-900/20 p-2 rounded-lg">
                 <Receipt className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">{records.length.toLocaleString('en-IN')}</div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Total billing records</p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">
+                {(totalInvoices ?? 0).toLocaleString('en-IN')}
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">All-time billing records</p>
             </CardContent>
           </Card>
 
@@ -227,7 +229,7 @@ export default function CompanyBillingPage({ params }: CompanyBillingPageProps) 
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {records.length === 0 ? (
+            {(invoices ?? []).length === 0 ? (
               <div className="flex items-center justify-center py-12">
                 <div className="text-center">
                   <Receipt className="h-12 w-12 text-gray-400 mx-auto mb-3" />
@@ -237,9 +239,9 @@ export default function CompanyBillingPage({ params }: CompanyBillingPageProps) 
               </div>
             ) : (
               <div className="space-y-3">
-                {records.map((r) => (
+                {(invoices ?? []).map((r) => (
                   <div
-                    key={r._id}
+                    key={r?._id}
                     className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700"
                   >
                     <div className="flex items-start space-x-4 min-w-0 flex-1">
@@ -247,22 +249,22 @@ export default function CompanyBillingPage({ params }: CompanyBillingPageProps) 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <p className="font-medium text-gray-900 dark:text-white truncate">
-                            {r.gateway_payment_id || r._id}
+                            {r?.gateway_payment_id || r?._id || '—'}
                           </p>
-                          <Badge variant="outline" className="text-xs capitalize">{r.gateway}</Badge>
-                          <Badge variant="outline" className="text-xs capitalize">{r.plan_type}</Badge>
+                          {r?.gateway && <Badge variant="outline" className="text-xs capitalize">{r.gateway}</Badge>}
+                          {r?.plan_type && <Badge variant="outline" className="text-xs capitalize">{r.plan_type}</Badge>}
                         </div>
                         <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {r.billing_period_start && r.billing_period_end
+                          {r?.billing_period_start && r?.billing_period_end
                             ? `${formatDate(r.billing_period_start)} → ${formatDate(r.billing_period_end)}`
-                            : `Created ${formatDate(r.createdAt)}`}
+                            : `Created ${formatDate(r?.createdAt ?? null)}`}
                         </p>
-                        {r.paid_at && (
+                        {r?.paid_at && (
                           <p className="text-xs text-gray-400 mt-0.5">
                             Paid on {formatDate(r.paid_at)}
                           </p>
                         )}
-                        {r.failure_reason && (
+                        {r?.failure_reason && (
                           <p className="text-xs text-red-600 mt-0.5">
                             Failure: {r.failure_reason}
                           </p>
@@ -272,11 +274,11 @@ export default function CompanyBillingPage({ params }: CompanyBillingPageProps) 
                     <div className="flex items-center space-x-3 flex-shrink-0 ml-3">
                       <div className="text-right">
                         <p className="text-lg font-semibold text-gray-900 dark:text-white">
-                          {formatINR(r.amount)}
+                          {formatINR(r?.amount)}
                         </p>
-                        <div className="mt-1">{statusBadge(r.status)}</div>
+                        <div className="mt-1">{statusBadge(r?.status)}</div>
                       </div>
-                      {r.invoice_url && (
+                      {r?.invoice_url && (
                         <a
                           href={r.invoice_url}
                           target="_blank"

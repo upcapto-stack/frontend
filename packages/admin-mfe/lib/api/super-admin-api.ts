@@ -1,10 +1,10 @@
 import type {
   TenantListResponse, TenantDetail, TenantEvent, BillingOverview,
-  BillingRecord, HealthOverview, HealthError, SecuritySession,
-  AuditLogEntry, SecurityAlert, IntegrationListResponse, Integration,
-  OverviewResponse, Pagination, AnalyticsResponse, PlatformSettings,
-  TenantBranding, TenantBrandingUpdate, CloudinarySignature,
-  CreateTenantPayload, CreateTenantResponse
+  BillingRecord, TenantBillingResponse, HealthOverview, HealthError,
+  SecuritySession, AuditLogEntry, SecurityAlert, IntegrationListResponse,
+  Integration, OverviewResponse, Pagination, AnalyticsResponse,
+  PlatformSettings, TenantBranding, TenantBrandingUpdate,
+  CloudinarySignature, CreateTenantPayload, CreateTenantResponse
 } from './super-admin.types'
 
 const BASE = '/api'
@@ -78,7 +78,7 @@ export const getBillingTransactions = (params: {
   apiFetch<{ data: BillingRecord[]; pagination: Pagination }>(`/billing/transactions${buildQuery(params)}`)
 
 export const getTenantBilling = (tenantId: string) =>
-  apiFetch<{ data: BillingRecord[]; pagination: Pagination }>(`/tenants/${tenantId}/billing`)
+  apiFetch<TenantBillingResponse>(`/tenants/${tenantId}/billing`)
 
 // Health
 export const getHealth = () =>

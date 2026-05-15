@@ -89,6 +89,25 @@ export interface BillingOverview {
   currency: string
 }
 
+export interface TenantBillingSummary {
+  mrr: number
+  overdue_count: number
+  overdue_amount: number
+  total_invoices: number
+}
+
+// Matches the spread response from /admin/v1/tenants/:id/billing —
+// `{ success, tenantId, summary, invoices, total, page, limit }`.
+export interface TenantBillingResponse {
+  success: boolean
+  tenantId?: string
+  summary: TenantBillingSummary
+  invoices: BillingRecord[]
+  total: number
+  page?: number
+  limit?: number
+}
+
 export interface HealthOverview {
   status: 'healthy' | 'degraded' | 'critical'
   error_rate_1h: number
