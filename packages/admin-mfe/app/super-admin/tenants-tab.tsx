@@ -221,7 +221,7 @@ export default function TenantsTab() {
             Tenants
           </CardTitle>
           <CardDescription>
-            {pagination ? `Showing ${tenants.length} of ${pagination.total}` : 'Loading…'}
+            {pagination ? `Showing ${tenants.length} of ${pagination.total ?? 0}` : 'Loading…'}
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -302,7 +302,7 @@ export default function TenantsTab() {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-1 text-gray-900 dark:text-white">
                             <Users className="h-3 w-3 text-gray-400" />
-                            {t.user_count.toLocaleString('en-IN')} / {t.max_users.toLocaleString('en-IN')}
+                            {(t.user_count ?? 0).toLocaleString('en-IN')} / {(t.max_users ?? 0).toLocaleString('en-IN')}
                           </div>
                         </td>
                         <td className="px-4 py-3 text-gray-900 dark:text-white">
@@ -372,7 +372,7 @@ export default function TenantsTab() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <p className="text-sm text-gray-600 dark:text-gray-400">
-                Page {pagination.page} of {pagination.total_pages} · {pagination.total.toLocaleString('en-IN')} total
+                Page {pagination.page ?? 1} of {pagination.total_pages ?? 1} · {(pagination.total ?? 0).toLocaleString('en-IN')} total
               </p>
               <div className="flex items-center gap-2">
                 <Button
