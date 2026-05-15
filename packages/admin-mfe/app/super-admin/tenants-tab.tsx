@@ -49,7 +49,10 @@ const PER_PAGE = 20
  */
 function getTenantId(t: Tenant): string {
   const r = t as unknown as { _id?: string; tenantId?: string; id?: string; slug?: string }
-  return r._id || r.tenantId || r.id || r.slug || ''
+  // Prefer tenantId (registry-service canonical) → id → slug → _id. The
+  // backend's /tenants/:id resolves tenantId most reliably; _id (Mongo
+  // ObjectId) only works on certain backend paths.
+  return r.tenantId || r.id || r.slug || r._id || ''
 }
 
 export default function TenantsTab() {
