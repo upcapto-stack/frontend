@@ -158,103 +158,86 @@ export async function GET(request: NextRequest) {
 }
 
 /**
- * POST /api/tenants - Create new company (tenant)
- * Platform Admin operation - Only company lifecycle management allowed
+ * POST /api/tenants - Create new tenant.
+ *
+ * Forwards the full wizard payload (businessType, gstNumber, panNumber,
+ * contact, address, plan, maxStores, maxUsers, modules, branding) to the
+ * backend, preserving any adminUser / superAdminUser credentials the
+ * backend ships back so the credentials modal can surface them.
+ *
+ * Canonical pattern — no hardcoded Host header (the previous variant
+ * forced `Host: api.etelios.com` which broke local-backend calls).
  */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
 
-    // Validate authentication using helper
     const authHeader = getAuthHeader(request)
-
     if (!authHeader) {
-      console.warn('[Admin MFE] POST /api/tenants - No auth token found')
       return NextResponse.json(
         { success: false, error: 'UNAUTHORIZED', message: 'Authentication required' },
         { status: 401 }
       )
     }
-    
-    console.log('🔑 [Admin MFE] POST /api/tenants - Auth present')
 
-    // Validate required fields
     if (!body.name || !body.email) {
       return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Validation failed',
-          message: 'Name and email are required'
-        },
+        { success: false, error: 'Validation failed', message: 'Name and email are required' },
         { status: 400 }
       )
     }
 
-    // CRITICAL: Direct backend call (service layer uses localStorage - not available server-side!)
-    // Try multiple backend endpoints - IP address first (works!), then domain fallback
-    const possibleEndpoints = [
-      `${BACKEND_IP_URL}/api/tenants`,           // ✅ THIS WORKS!
-      `${BACKEND_IP_URL}/api/admin/tenants`,     // Alternate IP endpoint
-      `${BACKEND_API_URL}/tenants`,              // Domain fallback
-      `${API_BASE_URL}/api/tenants`,             // Domain fallback
-      `${ADMIN_API_URL}/tenants`,                // Domain fallback
-      `${BACKEND_API_URL}/admin/tenants`         // Domain fallback
-    ]
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/tenants`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': authHeader,
+        },
+        body: JSON.stringify(body),
+        credentials: 'include',
+        signal: AbortSignal.timeout(15000),
+      })
 
-    let response: Response | null = null
-    let lastError: Error | null = null
+      const result = await res.json().catch(() => ({}))
 
-    for (const backendUrl of possibleEndpoints) {
-      try {
-        console.log(`🔄 [Admin MFE] Attempting to create tenant at: ${backendUrl}`)
-        
-        response = await fetch(backendUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': authHeader,
-            'Host': 'api.etelios.com'  // CRITICAL: Required by backend
-          },
-          body: JSON.stringify(body),
-          credentials: 'include',
-          signal: AbortSignal.timeout(15000)
-        })
-
-        console.log(`📡 Response from ${backendUrl}: ${response.status}`)
-        
-        if (response.ok || response.status === 201) {
-          const result = await response.json()
-          console.log(`✅ Tenant created successfully via ${backendUrl}`)
-          return NextResponse.json({
+      if (res.ok || res.status === 201) {
+        // Preserve adminUser / superAdminUser at the top level so the
+        // credentials modal can read them from either location.
+        return NextResponse.json(
+          {
             success: true,
-            data: result.data || result,
-            message: result.message || 'Company created successfully'
-          }, { status: 201 })
-        }
-      } catch (error) {
-        lastError = error as Error
-        console.error(`❌ Failed at ${backendUrl}:`, error)
-        continue
+            data: result.data ?? result,
+            adminUser: result.adminUser ?? result.data?.adminUser,
+            superAdminUser: result.superAdminUser ?? result.data?.superAdminUser,
+            message: result.message || 'Tenant created successfully',
+          },
+          { status: 201 }
+        )
       }
-    }
 
-    console.error(`❌ All backend endpoints failed. Last error:`, lastError?.message)
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Failed to create company in backend', 
-        message: 'Backend API is unavailable. Company was not saved. Please try again later.' 
-      },
-      { status: 503 }
-    )
+      return NextResponse.json(
+        {
+          success: false,
+          error: result?.error ?? `Backend error (${res.status})`,
+          message: result?.message ?? 'Tenant creation failed',
+        },
+        { status: res.status }
+      )
+    } catch (err: unknown) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Backend unavailable',
+          message: (err as Error).message,
+        },
+        { status: 503 }
+      )
+    }
   } catch (error) {
-    console.error('Error creating company:', error)
+    console.error('Error creating tenant:', error)
     return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Failed to create company',
-        message: 'Internal server error'
-      },
+      { success: false, error: 'Failed to create tenant', message: 'Internal server error' },
       { status: 500 }
     )
   }
