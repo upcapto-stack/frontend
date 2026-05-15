@@ -23,15 +23,9 @@ function getTenantFromToken(token: string): string | null {
 }
 
 /**
- * Empty-state fallback. Shape matches OverviewResponse in
- * `super-admin.types.ts` so the OverviewTab component (which reads
- * deeply-nested fields like overview.billing.mrr,
- * overview.health.error_rate_1h, overview.security.open_alerts, etc.)
- * renders zero/idle state instead of throwing on undefined access.
- *
- * `health.status: 'healthy'` keeps the platform-health card green when
- * the only thing missing is backend support for the aggregate endpoint
- * (the dashboard is up, we just have no metrics yet to report).
+ * Empty-state fallback. Shape matches OverviewResponse in super-admin.types.ts
+ * so OverviewTab can deep-read overview.billing.mrr / overview.security.open_alerts etc.
+ * without crashing on undefined access.
  */
 const EMPTY_OVERVIEW = {
   tenants: { total: 0, active: 0, suspended: 0, trial: 0 },
@@ -47,9 +41,46 @@ const EMPTY_OVERVIEW = {
   }>,
 }
 
+/** Unwrap `{success, data: X}` envelope if present; else return body. */
+function unwrap(body: unknown): Record<string, unknown> {
+  if (body && typeof body === 'object') {
+    const b = body as Record<string, unknown>
+    if ('data' in b && b.data && !('error' in b)) {
+      return (b.data as Record<string, unknown>) ?? {}
+    }
+    return b
+  }
+  return {}
+}
+
+async function safeFetch(url: string, token: string, tenantId: string | null): Promise<Record<string, unknown> | null> {
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+        ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+      },
+      credentials: 'include',
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!res.ok) return null
+    const body = await res.json().catch(() => null)
+    if (!body) return null
+    return unwrap(body)
+  } catch {
+    return null
+  }
+}
+
 /**
- * GET /api/overview - platform overview aggregate
- * Tries the backend's /admin/overview; falls back to empty structure if missing.
+ * GET /api/overview - platform overview aggregate.
+ *
+ * No single backend endpoint exposes the OverviewResponse shape, so this
+ * BFF fans out to 5 supervision endpoints with Promise.allSettled and
+ * stitches the response together. Each source independently null-fallbacks
+ * so a single backend outage doesn't break the dashboard.
  */
 export async function GET(request: NextRequest) {
   const token = getToken(request)
@@ -60,34 +91,75 @@ export async function GET(request: NextRequest) {
     )
   }
   const tenantId = getTenantFromToken(token)
-  const endpoints = [`${BACKEND}/admin/overview`, `${BACKEND}/analytics/dashboard`]
 
-  for (const url of endpoints) {
-    try {
-      const res = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-          ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
-        },
-        credentials: 'include',
-        signal: AbortSignal.timeout(10000),
-      })
-      if (res.ok) {
-        const body = await res.json()
-        // Spread the typed payload at the top level so consumers can read
-        // flat fields (e.g. result.billing, result.health) directly.
-        // OverviewResponse has no `data` field of its own, so a `{success, data: X}`
-        // wrapper would force consumers to read `.data.X` (the API client doesn't unwrap).
-        const inner = body && typeof body === 'object' && 'data' in body && !('error' in body) ? body.data : body
-        return NextResponse.json({ success: true, ...inner })
-      }
-      if (res.status === 404) continue
-    } catch {
-      continue
-    }
+  const [analytics, billing, health, security, tenants] = await Promise.all([
+    safeFetch(`${BACKEND}/admin/v1/analytics?range=30d`, token, tenantId),
+    safeFetch(`${BACKEND}/admin/v1/billing/overview`, token, tenantId),
+    safeFetch(`${BACKEND}/admin/v1/system/health`, token, tenantId),
+    safeFetch(`${BACKEND}/admin/v1/security/alerts`, token, tenantId),
+    safeFetch(`${BACKEND}/tenants`, token, tenantId),
+  ])
+
+  const tenantList: Array<Record<string, unknown>> = Array.isArray(tenants?.data)
+    ? (tenants!.data as Array<Record<string, unknown>>)
+    : Array.isArray(tenants)
+      ? (tenants as unknown as Array<Record<string, unknown>>)
+      : []
+  const tenantTotal =
+    typeof tenants?.total === 'number'
+      ? tenants.total
+      : tenantList.length
+
+  const alertList: unknown[] = Array.isArray(security?.alerts)
+    ? (security!.alerts as unknown[])
+    : Array.isArray(security?.data)
+      ? (security!.data as unknown[])
+      : []
+
+  const tenantGrowthList: Array<Record<string, unknown>> = Array.isArray(analytics?.tenant_growth)
+    ? (analytics!.tenant_growth as Array<Record<string, unknown>>)
+    : []
+
+  const overview = {
+    tenants: {
+      total: tenantTotal,
+      active: tenantList.filter(t => String(t?.status ?? '').toLowerCase() === 'active').length,
+      suspended: tenantList.filter(t => String(t?.status ?? '').toLowerCase() === 'suspended').length,
+      trial: tenantList.filter(t => String(t?.plan ?? t?.plan_type ?? '').toLowerCase() === 'trial').length,
+    },
+    billing: {
+      mrr: typeof billing?.mrr === 'number' ? billing.mrr : 0,
+      overdue_count: typeof billing?.overdue_count === 'number' ? billing.overdue_count : 0,
+      overdue_amount: typeof billing?.overdue_amount === 'number' ? billing.overdue_amount : 0,
+    },
+    health: {
+      status: typeof health?.status === 'string' ? health.status : EMPTY_OVERVIEW.health.status,
+      error_rate_1h: typeof health?.error_rate_1h === 'number' ? health.error_rate_1h : 0,
+      p95_latency_ms: typeof health?.p95_latency_ms === 'number' ? health.p95_latency_ms : 0,
+    },
+    security: {
+      open_alerts: alertList.length,
+      active_sessions: typeof security?.total === 'number' ? security.total : 0,
+      failed_logins_1h: 0,
+    },
+    integrations: {
+      error_count: 0,
+      total_connections: 0,
+    },
+    recent_events: tenantGrowthList.slice(0, 5).map((t) => ({
+      tenant_name: typeof t?.name === 'string' ? t.name : '',
+      event_type: 'tenant_created',
+      severity: 'info',
+      createdAt: typeof t?.date === 'string' ? t.date : new Date().toISOString(),
+    })),
   }
-  // Backend doesn't expose this aggregate yet — return empty so the UI can render.
-  return NextResponse.json({ success: true, ...EMPTY_OVERVIEW })
+
+  // If literally every source failed, return the canonical empty so the UI
+  // still renders the zero-state instead of a stuck spinner.
+  const allEmpty = !analytics && !billing && !health && !security && !tenants
+  if (allEmpty) {
+    return NextResponse.json({ success: true, ...EMPTY_OVERVIEW })
+  }
+
+  return NextResponse.json({ success: true, ...overview })
 }

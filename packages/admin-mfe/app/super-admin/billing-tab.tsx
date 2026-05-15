@@ -42,7 +42,7 @@ export default function BillingTab() {
         getBillingTransactions({ per_page: 10 }),
       ])
       setOverview(ov)
-      setTransactions(tx.data)
+      setTransactions(Array.isArray(tx?.data) ? tx.data : [])
     } catch (err: unknown) {
       const e = err as { error?: { message?: string } }
       setError(e?.error?.message ?? 'Failed to load billing data')
@@ -92,9 +92,9 @@ export default function BillingTab() {
   }
 
   // Incomplete-payload guard: backend may ship a partial response during
-  // deploy/migration. Re-show the spinner rather than crash on the
-  // .toFixed() / formatINR() calls below.
-  if (typeof overview.mrr !== 'number' || typeof overview.churn_rate_30d !== 'number') {
+  // deploy/migration. The only field we treat as critical is `mrr` (the
+  // primary card). All other numeric fields have ?? 0 fallbacks below.
+  if (overview.mrr === undefined || overview.mrr === null) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full" />

@@ -1,88 +1,97 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-// API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || ''
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const ADMIN_API_URL = `${BACKEND_API_URL}/admin`
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000').replace(/\/+$/, '')
+const BACKEND = API_BASE.endsWith('/api') ? API_BASE : `${API_BASE}/api`
 
-// GET /api/admin/settings - Get system settings
-export async function GET(request: NextRequest) {
+function getToken(request: NextRequest): string | null {
+  return request.cookies.get('access_token')?.value ||
+         request.cookies.get('auth-token')?.value ||
+         request.headers.get('authorization')?.replace('Bearer ', '') ||
+         null
+}
+
+function getTenantFromToken(token: string): string | null {
   try {
-    const { searchParams } = new URL(request.url)
-    const category = searchParams.get('category') || ''
-    const tenantId = searchParams.get('tenantId') || ''
-
-    // Build query parameters
-    const params = new URLSearchParams()
-    if (category) params.append('category', category)
-    if (tenantId) params.append('tenantId', tenantId)
-
-    // Try to fetch from backend API
-    const possibleEndpoints = [
-      `${ADMIN_API_URL}/settings${params.toString() ? '?' + params.toString() : ''}`,
-      `${BACKEND_API_URL}/admin/settings${params.toString() ? '?' + params.toString() : ''}`,
-      `${API_BASE_URL}/api/admin/settings${params.toString() ? '?' + params.toString() : ''}`
-    ]
-
-    let response: Response | null = null
-    let lastError: Error | null = null
-
-    for (const backendUrl of possibleEndpoints) {
-      try {
-        console.log('🔍 Trying to fetch settings from backend endpoint')
-        
-        response = await fetch(backendUrl, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            }),
-            ...(request.headers.get('x-tenant-id') && {
-              'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
-            })
-          },
-          credentials: 'include',
-          signal: AbortSignal.timeout(10000)
-        })
-
-        if (response.ok) {
-          const result = await response.json()
-          console.log('✅ Successfully fetched settings from backend endpoint')
-          return NextResponse.json({
-            success: true,
-            data: result.data || result,
-            message: result.message || 'Settings retrieved successfully'
-          })
-        }
-      } catch (error) {
-        lastError = error as Error
-        console.warn('❌ Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
-        continue
-      }
-    }
-
-    // All backend endpoints failed
-    console.error(`All backend endpoints failed for settings. Last error:`, lastError?.message)
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Failed to fetch settings from backend', 
-        message: 'Backend API is unavailable. Please try again later.' 
-      },
-      { status: 503 }
-    )
-
-  } catch (error) {
-    console.error('Error fetching settings:', error)
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Failed to fetch settings',
-        message: 'Internal server error'
-      },
-      { status: 500 }
-    )
+    const parts = token.split('.')
+    if (parts.length !== 3) return null
+    const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+    const p = JSON.parse(raw)
+    return p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+  } catch {
+    return null
   }
 }
 
+/**
+ * Empty PlatformSettings — matches the nested shape in super-admin.types.ts
+ * so SettingsTab can read settings.general.platformName / .features.maintenanceMode / etc.
+ * without crashing on undefined access.
+ */
+const EMPTY_SETTINGS = {
+  general: {
+    platformName: 'Etelios HRMS',
+    supportEmail: '',
+    timezone: 'Asia/Kolkata',
+  },
+  features: {
+    maintenanceMode: false,
+    allowRegistration: true,
+    emailNotifications: true,
+  },
+  integrations: {
+    smtpHost: '',
+    smtpPort: 587,
+  },
+  branding: {
+    primaryColor: '#3b82f6',
+    logoUrl: '',
+  },
+}
+
+/**
+ * GET /api/settings - platform settings. Falls back to defaults if backend
+ * doesn't expose a platform-settings endpoint (returns 404 or any error).
+ */
+export async function GET(request: NextRequest) {
+  const token = getToken(request)
+  if (!token) {
+    return NextResponse.json(
+      { success: false, error: 'UNAUTHORIZED', message: 'Authentication required' },
+      { status: 401 }
+    )
+  }
+  const tenantId = getTenantFromToken(token)
+  const endpoints = [
+    `${BACKEND}/admin/v1/settings`,
+    `${BACKEND}/admin/settings`,
+    `${BACKEND}/settings`,
+  ]
+
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+          ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+        },
+        credentials: 'include',
+        signal: AbortSignal.timeout(10000),
+      })
+      if (res.ok) {
+        const body = await res.json()
+        const inner = body && typeof body === 'object' && 'data' in body && !('error' in body) ? body.data : body
+        // Spread the nested PlatformSettings at the top level so the consumer
+        // reads result.general.X directly (API client does not unwrap).
+        return NextResponse.json({ success: true, ...inner })
+      }
+      if (res.status === 404) continue
+    } catch {
+      continue
+    }
+  }
+  // Backend doesn't expose platform settings — return defaults so the
+  // settings tab renders editable fields instead of showing an error.
+  return NextResponse.json({ success: true, ...EMPTY_SETTINGS })
+}
