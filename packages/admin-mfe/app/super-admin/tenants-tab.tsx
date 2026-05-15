@@ -43,12 +43,13 @@ const PER_PAGE = 20
 /**
  * Tenant IDs may come back as `_id` (Mongo), `tenantId` (registry service),
  * or `id` (some normalised responses) depending on which backend path served
- * the data. Falls back to a stable random key as a last resort so React
- * doesn't warn during transient null states.
+ * the data. Falls back to `slug` so the [companyId] route segment always
+ * gets a non-empty value — backend's /tenants/:id typically resolves by any
+ * of these.
  */
 function getTenantId(t: Tenant): string {
-  const r = t as unknown as { _id?: string; tenantId?: string; id?: string }
-  return r._id || r.tenantId || r.id || ''
+  const r = t as unknown as { _id?: string; tenantId?: string; id?: string; slug?: string }
+  return r._id || r.tenantId || r.id || r.slug || ''
 }
 
 export default function TenantsTab() {
@@ -100,7 +101,14 @@ export default function TenantsTab() {
   useEffect(() => { setPage(1) }, [debouncedSearch, statusFilter, planFilter])
 
   const handleAdd = () => router.push('/platform/companies/new')
-  const handleView = (t: Tenant) => router.push(`/platform/companies/${t.slug}/overview`)
+  const handleView = (t: Tenant) => {
+    const id = getTenantId(t)
+    if (!id) {
+      window.alert(`Cannot open tenant detail — no identifier on "${t.name}"`)
+      return
+    }
+    router.push(`/platform/companies/${encodeURIComponent(id)}/overview`)
+  }
 
   const handleSuspend = async (t: Tenant) => {
     const reason = window.prompt(`Reason for suspending "${t.name}"?`)
