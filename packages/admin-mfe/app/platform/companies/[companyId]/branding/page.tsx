@@ -62,9 +62,9 @@ export default function TenantBrandingPage() {
       setError(null)
       const data = await getTenantBranding(companyId)
       setBranding(data)
-      setPrimaryColor(data.primary_color || '#3b82f6')
-      setLogoUrl(data.logo_url || null)
-      setDisplayName(data.company_display_name || '')
+      setPrimaryColor(data?.primary_color || '#3b82f6')
+      setLogoUrl(data?.logo_url || null)
+      setDisplayName(data?.company_display_name || '')
     } catch (err: unknown) {
       const e = err as { error?: { message?: string } }
       setError(e?.error?.message ?? 'Failed to load branding')

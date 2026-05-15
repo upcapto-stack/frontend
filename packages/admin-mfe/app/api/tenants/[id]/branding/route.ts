@@ -59,10 +59,14 @@ export async function GET(
     })
     if (res.ok) {
       const body = await res.json()
-      return NextResponse.json({ success: true, data: body.data ?? body })
+      const inner = body && typeof body === 'object' && 'data' in body && !('error' in body) ? body.data : body
+      // Spread typed payload at top level — getTenantBranding() is typed
+      // Promise<TenantBranding> (flat), so consumer reads result.primary_color
+      // directly. An envelope wrap would force result.data.primary_color.
+      return NextResponse.json({ success: true, ...inner })
     }
     if (res.status === 404) {
-      return NextResponse.json({ success: true, data: EMPTY_BRANDING })
+      return NextResponse.json({ success: true, ...EMPTY_BRANDING })
     }
     const errBody = await res.json().catch(() => ({}))
     return NextResponse.json(
@@ -70,7 +74,7 @@ export async function GET(
       { status: res.status }
     )
   } catch {
-    return NextResponse.json({ success: true, data: EMPTY_BRANDING })
+    return NextResponse.json({ success: true, ...EMPTY_BRANDING })
   }
 }
 
@@ -107,13 +111,14 @@ export async function PATCH(
     })
     if (res.ok) {
       const payload = await res.json()
-      return NextResponse.json({ success: true, data: payload.data ?? payload })
+      const inner = payload && typeof payload === 'object' && 'data' in payload && !('error' in payload) ? payload.data : payload
+      return NextResponse.json({ success: true, ...inner })
     }
     if (res.status === 404) {
       // Backend hasn't shipped the endpoint — echo body so the form's
       // optimistic-success UX still works. Persistence will follow when
       // the backend route lands.
-      return NextResponse.json({ success: true, data: body })
+      return NextResponse.json({ success: true, ...body })
     }
     const errBody = await res.json().catch(() => ({}))
     return NextResponse.json(
@@ -121,6 +126,6 @@ export async function PATCH(
       { status: res.status }
     )
   } catch {
-    return NextResponse.json({ success: true, data: body })
+    return NextResponse.json({ success: true, ...body })
   }
 }
