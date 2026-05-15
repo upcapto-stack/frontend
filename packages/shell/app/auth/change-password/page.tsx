@@ -63,6 +63,7 @@ export default function ChangePasswordPage() {
     if (!currentPassword) { setError('Current password is required'); return false }
     if (newPassword.length < 8) { setError('New password must be at least 8 characters'); return false }
     if (!/[A-Z]/.test(newPassword)) { setError('Must contain at least one uppercase letter'); return false }
+    if (!/[a-z]/.test(newPassword)) { setError('Must contain at least one lowercase letter'); return false }
     if (!/[0-9]/.test(newPassword)) { setError('Must contain at least one number'); return false }
     if (newPassword !== confirmPassword) { setError('Passwords do not match'); return false }
     return true
@@ -91,7 +92,9 @@ export default function ChangePasswordPage() {
         const msg =
           (typeof data.message === 'string' && data.message) ||
           (typeof data.error === 'string' && data.error) ||
-          'Failed to change password'
+          (res.status === 400
+            ? 'Password does not meet requirements: min 8 chars, uppercase, lowercase, and number required'
+            : 'Failed to change password')
         setError(msg)
         return
       }
@@ -261,6 +264,9 @@ export default function ChangePasswordPage() {
                     <p className={`text-xs mt-1 font-medium ${strengthColor}`}>{strengthLabel}</p>
                   </div>
                 )}
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  Requires: uppercase, lowercase, number, min 8 characters
+                </p>
               </div>
 
               {/* Confirm Password */}
